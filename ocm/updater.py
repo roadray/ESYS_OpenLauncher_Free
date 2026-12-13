@@ -311,8 +311,8 @@ def launcher_check():
         # Older installs predate the commit marker. Establish a baseline safely; subsequent
         # pushes are detected automatically without replacing the user's current install.
         try:
-            with open(SOURCE_MARKER, "w", encoding="ascii", newline="\\n") as f:
-                f.write(latest_sha + "\\n")
+            with open(SOURCE_MARKER, "w", encoding="ascii", newline="\n") as f:
+                f.write(latest_sha + "\n")
         except OSError as e:
             raise UpdateError(f"cannot save update baseline: {e}") from e
         return cur, cur, False
