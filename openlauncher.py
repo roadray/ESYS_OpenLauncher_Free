@@ -74,15 +74,15 @@ class OpenLauncher(tk.Tk):
     def __init__(self):
         super().__init__()
         self.withdraw()
-        self.title(f"ESYS_OpenLauncher_Free {VERSION} - Open CAFD Map".replace("  ", " "))
+        self.title(f"ESYS_OpenLauncher_Free {VERSION}".strip())
         appicon.apply(self)
         self._startup_splash = appicon.show_splash(self)
         # 1120x780 where it fits; on a smaller screen, as big as the screen allows (the pages scroll)
         sw, sh = self.winfo_screenwidth(), self.winfo_screenheight()
         self.geometry(f"{min(1120, sw - 40)}x{min(780, sh - 90)}")
         self.minsize(min(980, sw - 40), min(480, sh - 90))
-        self.f = ui.apply(self)
         self.cfg = config.load()
+        self.f = ui.apply(self, self.cfg.get("ui_theme", "dark"))
         self.vars = {}
         self.busy = False
         self.q = queue.Queue()
@@ -416,6 +416,17 @@ class OpenLauncher(tk.Tk):
 
         o = ui.card(page, padding=(22, 16))
         o.outer.pack(fill="x", pady=(14, 0))
+        ttk.Label(o, text="Appearance", style="CardH.TLabel").pack(anchor="w", pady=(0, 6))
+        theme_row = ttk.Frame(o, style="Card.TFrame")
+        theme_row.pack(fill="x", pady=(0, 12))
+        ttk.Label(theme_row, text="Color theme", style="CardBold.TLabel").pack(side="left")
+        self.theme_var = tk.StringVar(value=self.cfg.get("ui_theme", "dark"))
+        theme_box = ttk.Combobox(theme_row, textvariable=self.theme_var, state="readonly", width=18,
+                                 values=list(ui.THEME_NAMES))
+        theme_box.pack(side="left", padx=(14, 8))
+        theme_box.bind("<<ComboboxSelected>>", self.change_theme)
+        ttk.Label(theme_row, text="Applies immediately and is saved automatically.",
+                  style="CardMuted.TLabel").pack(side="left")
         ttk.Label(o, text="Options", style="CardH.TLabel").pack(anchor="w", pady=(0, 8))
         self.all_versions = tk.BooleanVar(value=bool(self.cfg.get("export_all_versions")))
         ttk.Checkbutton(o, text="Export every CAFD version (bigger; otherwise the newest 3 plus the versions in your "
@@ -470,7 +481,19 @@ class OpenLauncher(tk.Tk):
         if p:
             self.vars[key].set(os.path.normpath(p))
 
+    def change_theme(self, _event=None):
+        selected = self.theme_var.get()
+        if selected not in ui.THEME_NAMES:
+            return
+        self.cfg["ui_theme"] = selected
+        config.save(self.cfg)
+        self.f = ui.apply(self, selected)
+        ui.dark_titlebar(self)
+        self.write(f"Appearance theme changed: {ui.THEME_NAMES[selected]}")
+
     def save(self, quiet=False):
+        if hasattr(self, "theme_var"):
+            self.cfg["ui_theme"] = self.theme_var.get()
         for key, *_ in FIELDS:
             self.cfg[key] = self.vars[key].get().strip()
         self.cfg["series"] = series_code(self.cfg["series"]) or "G020"
