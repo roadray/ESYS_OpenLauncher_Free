@@ -130,6 +130,7 @@ function Install-Python315 {
 }
 
 Say 'ESYS_OpenLauncher_Free 설치 프로그램' 'Cyan'
+Say 'Installer build: Python315-only-r2' 'DarkGray'
 Say '버전: GitHub 최신 커밋'
 Say "저장소: $RepoUrl`n"
 $default = if ($env:OCM_SETUP_DIR) { $env:OCM_SETUP_DIR } else { Join-Path $env:LOCALAPPDATA 'ESYS_OpenLauncher_Free' }
@@ -147,38 +148,7 @@ function Refresh-PythonEnvironment {
     $env:Path = @($machinePath, $userPath) -join ';'
 }
 
-function Install-PythonIfMissing {
-    $winget = Get-Command winget.exe -ErrorAction SilentlyContinue
-    if (-not $winget) { $winget = Get-Command winget -ErrorAction SilentlyContinue }
-    if (-not $winget) {
-        Fail '사용 가능한 Python이 없고 winget도 찾을 수 없습니다. Microsoft Store의 App Installer를 설치하거나 https://www.python.org/downloads/windows/ 에서 Python 3.12 이상을 설치하세요.'
-    }
-
-    Say '사용 가능한 Python이 없습니다. Python 3.12를 자동으로 설치하거나 복구합니다.' 'Yellow'
-    $wingetArgs = @(
-        'install', '--id', 'Python.Python.3.12', '--exact', '--scope', 'user',
-        '--force', '--silent', '--accept-package-agreements', '--accept-source-agreements'
-    )
-    & $winget.Source @wingetArgs
-    $installExit = $LASTEXITCODE
-    Refresh-PythonEnvironment
-    Start-Sleep -Seconds 3
-
-    $found = Find-Python
-    if ($found) { return $found }
-
-    # Some winget installations finish without refreshing the Python Launcher
-    # registration. Probe the standard per-user install path directly.
-    $standard = Join-Path $env:LOCALAPPDATA 'Programs\Python\Python312\python.exe'
-    if (Test-Path -LiteralPath $standard) {
-        try {
-            & $standard -c 'import sys, tkinter; print(sys.version)' 2>&1 | Out-Null
-            if ($LASTEXITCODE -eq 0) { return $standard }
-        } catch { }
-    }
-
-    Fail "Python 자동 설치/복구 후에도 Python 3.10 이상과 tkinter를 사용할 수 없습니다. winget 종료 코드: $installExit. Windows 설정의 설치된 앱에서 Python 3.12를 복구하거나 https://www.python.org/downloads/windows/ 에서 Python 3.12 이상을 설치한 뒤 다시 실행하세요."
-}
+# Python 3.12/winget fallback removed. This installer requires Python 3.15 only.
 
 $py = Find-Python315
 if (-not $py) {
