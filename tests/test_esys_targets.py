@@ -43,14 +43,24 @@ class ConnectionTargets(unittest.TestCase):
     def test_every_chassis_has_one_target(self):
         self.assertEqual(len(T.CHASSIS_TARGET), sum(len(v) for v in T.TARGET_CHASSIS.values()))
 
-    def test_istep_vehicleinfo_and_series_lookup(self):
+    def test_istep_vehicleinfo_and_series_lookup_uses_configured_psdzdata(self):
+        import tempfile
+        from pathlib import Path
+
         if "F001" not in T.TARGET_CHASSIS:
-            self.skipTest("F001 target is not shipped in this psdzdata")
-        self.assertEqual(
-            T.explain_istep("F001_26_03_550_V_004_000_000"),
-            "VehicleInfo=F001  >  Series= F001, F002, F003, F004, F007, RR04, RR05, RR06",
-        )
-        self.assertEqual(T.explain_istep("not-an-istep"),
+            self.skipTest("F001 mapping is not in the bundled reference table")
+        with tempfile.TemporaryDirectory() as root:
+            project = Path(root) / "mainseries" / "F001" / "F001_26_03_550_V_004_000_000"
+            project.mkdir(parents=True)
+            self.assertEqual(
+                T.explain_istep("F001_26_03_550_V_004_000_000", psdzdata_dir=root),
+                "VehicleInfo=F001  >  Series= F001, F002, F003, F004, F007, RR04, RR05, RR06",
+            )
+            self.assertIn("not found in configured PSdZData",
+                          T.explain_istep("F010_26_03_550_V_004_000_000", psdzdata_dir=root))
+        self.assertIn("PSdZData path is not configured",
+                      T.explain_istep("F001_26_03_550_V_004_000_000"))
+        self.assertEqual(T.explain_istep("not-an-istep", psdzdata_dir=root),
                          "Enter an I-step, e.g. F001_26_03_550_V_004_000_000")
 
 
