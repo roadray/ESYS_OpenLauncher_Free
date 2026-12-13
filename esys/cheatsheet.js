@@ -1,4 +1,4 @@
-// Cheat Sheet window (OpenLauncher section in E-Sys): E-Sys's own FDL Editor on the left, community and local cheat
+// Cheat Sheet window (ESYS_OpenLauncher_Free section in E-Sys): E-Sys's own FDL Editor on the left, community and local cheat
 // sheets on the right, each entry checked against the CAFD version open in the editor.
 //
 //   Go to   selects the entry's function in the FDL tree.
@@ -11,28 +11,17 @@
   var Sw = javax.swing;
   var Awt = java.awt;
   var log = h.log;
-  var UI_LANG = String(h.uiLanguage || "ko");
-  var UI_TEXT = {
-    ko: {"✓ compatible":"✓ 호환됨","● already set":"● 이미 설정됨","◐ partly compatible":"◐ 일부 호환","✎ custom value":"✎ 사용자 지정 값","✗ not in this version":"✗ 이 버전에 없음","✗ value not in this version":"✗ 이 버전에 값 없음","✗ not for this version":"✗ 이 버전에 적용 불가","Cheat sheets (Open CAFD Map)":"치트시트 (Open CAFD Map)","Load an NCD (or CAF) in the FDL editor on the left.":"왼쪽 FDL 편집기에서 NCD(또는 CAF)를 여세요.","Compatible":"호환 항목","All for this CAFD":"이 CAFD의 전체 항목","Show:":"표시:","Sheet:":"시트:","Search:":"검색:","Refresh":"새로 고침","Status":"상태","Description":"설명","Sheet":"시트","Group":"그룹","Function":"함수","Byte / mask":"바이트 / 마스크","Current":"현재 값","Target":"목표 값","Sheet comment":"시트 설명","Go to":"이동","Apply":"적용","Pick an entry first.":"항목을 먼저 선택하세요.","Select one or more cheat codes first.":"치트 코드를 하나 이상 선택하세요.","No selected function exists in this CAFD version.":"선택한 함수가 현재 CAFD 버전에 없습니다.","Moved to":"이동 위치","All sheets":"모든 시트"},
-    ja: {"✓ compatible":"✓ 対応","● already set":"● 設定済み","◐ partly compatible":"◐ 一部対応","✎ custom value":"✎ カスタム値","✗ not in this version":"✗ このバージョンにありません","✗ value not in this version":"✗ このバージョンに値がありません","✗ not for this version":"✗ このバージョンには非対応","Cheat sheets (Open CAFD Map)":"チートシート (Open CAFD Map)","Load an NCD (or CAF) in the FDL editor on the left.":"左側のFDLエディターでNCD（またはCAF）を開いてください。","Compatible":"互換あり","All for this CAFD":"このCAFDのすべて","Show:":"表示:","Sheet:":"シート:","Search:":"検索:","Refresh":"更新","Status":"状態","Description":"説明","Sheet":"シート","Group":"グループ","Function":"機能","Byte / mask":"バイト / マスク","Current":"現在値","Target":"目標値","Sheet comment":"コメント","Go to":"移動","Apply":"適用","Pick an entry first.":"項目を選択してください。","Select one or more cheat codes first.":"チートコードを選択してください。","No selected function exists in this CAFD version.":"選択した機能はこのCAFDバージョンにありません。","Moved to":"移動先","All sheets":"すべてのシート"},
-    zh: {"✓ compatible":"✓ 兼容","● already set":"● 已设置","◐ partly compatible":"◐ 部分兼容","✎ custom value":"✎ 自定义值","✗ not in this version":"✗ 此版本不存在","✗ value not in this version":"✗ 此版本没有该值","✗ not for this version":"✗ 不适用于此版本","Cheat sheets (Open CAFD Map)":"作弊代码表 (Open CAFD Map)","Load an NCD (or CAF) in the FDL editor on the left.":"请在左侧 FDL 编辑器中加载 NCD（或 CAF）。","Compatible":"兼容项","All for this CAFD":"此 CAFD 的全部项目","Show:":"显示：","Sheet:":"表：","Search:":"搜索：","Refresh":"刷新","Status":"状态","Description":"描述","Sheet":"表","Group":"组","Function":"功能","Byte / mask":"字节 / 掩码","Current":"当前值","Target":"目标值","Sheet comment":"表备注","Go to":"定位","Apply":"应用","Pick an entry first.":"请先选择项目。","Select one or more cheat codes first.":"请至少选择一个项目。","No selected function exists in this CAFD version.":"所选功能在此 CAFD 版本中不存在。","Moved to":"已定位到","All sheets":"所有表"},
-    es: {"✓ compatible":"✓ compatible","● already set":"● ya establecido","◐ partly compatible":"◐ parcialmente compatible","✎ custom value":"✎ valor personalizado","✗ not in this version":"✗ no está en esta versión","✗ value not in this version":"✗ valor no disponible","✗ not for this version":"✗ no compatible con esta versión","Cheat sheets (Open CAFD Map)":"Hojas de trucos (Open CAFD Map)","Load an NCD (or CAF) in the FDL editor on the left.":"Carga un NCD (o CAF) en el editor FDL de la izquierda.","Compatible":"Compatibles","All for this CAFD":"Todos para este CAFD","Show:":"Mostrar:","Sheet:":"Hoja:","Search:":"Buscar:","Refresh":"Actualizar","Status":"Estado","Description":"Descripción","Sheet":"Hoja","Group":"Grupo","Function":"Función","Byte / mask":"Byte / máscara","Current":"Actual","Target":"Destino","Sheet comment":"Comentario","Go to":"Ir a","Apply":"Aplicar","Pick an entry first.":"Selecciona una entrada primero.","Select one or more cheat codes first.":"Selecciona uno o más códigos.","No selected function exists in this CAFD version.":"Ninguna función seleccionada existe en esta versión CAFD.","Moved to":"Ir a","All sheets":"Todas las hojas"},
-    fr: {"✓ compatible":"✓ compatible","● already set":"● déjà défini","◐ partly compatible":"◐ partiellement compatible","✎ custom value":"✎ valeur personnalisée","✗ not in this version":"✗ absent de cette version","✗ value not in this version":"✗ valeur absente de cette version","✗ not for this version":"✗ incompatible avec cette version","Cheat sheets (Open CAFD Map)":"Fiches de codage (Open CAFD Map)","Load an NCD (or CAF) in the FDL editor on the left.":"Chargez un NCD (ou CAF) dans l’éditeur FDL à gauche.","Compatible":"Compatibles","All for this CAFD":"Tout pour ce CAFD","Show:":"Afficher :","Sheet:":"Fiche :","Search:":"Rechercher :","Refresh":"Actualiser","Status":"État","Description":"Description","Sheet":"Fiche","Group":"Groupe","Function":"Fonction","Byte / mask":"Octet / masque","Current":"Actuel","Target":"Cible","Sheet comment":"Commentaire","Go to":"Aller à","Apply":"Appliquer","Pick an entry first.":"Sélectionnez d’abord une entrée.","Select one or more cheat codes first.":"Sélectionnez au moins un code.","No selected function exists in this CAFD version.":"Aucune fonction sélectionnée n’existe dans cette version CAFD.","Moved to":"Positionné sur","All sheets":"Toutes les fiches"},
-    ru: {"✓ compatible":"✓ совместимо","● already set":"● уже установлено","◐ partly compatible":"◐ частично совместимо","✎ custom value":"✎ своё значение","✗ not in this version":"✗ нет в этой версии","✗ value not in this version":"✗ значение отсутствует","✗ not for this version":"✗ не подходит для версии","Cheat sheets (Open CAFD Map)":"Шпаргалки (Open CAFD Map)","Load an NCD (or CAF) in the FDL editor on the left.":"Откройте NCD (или CAF) в редакторе FDL слева.","Compatible":"Совместимые","All for this CAFD":"Все для этого CAFD","Show:":"Показать:","Sheet:":"Лист:","Search:":"Поиск:","Refresh":"Обновить","Status":"Статус","Description":"Описание","Sheet":"Лист","Group":"Группа","Function":"Функция","Byte / mask":"Байт / маска","Current":"Текущее","Target":"Цель","Sheet comment":"Комментарий","Go to":"Перейти","Apply":"Применить","Pick an entry first.":"Сначала выберите запись.","Select one or more cheat codes first.":"Выберите один или несколько кодов.","No selected function exists in this CAFD version.":"Выбранной функции нет в этой версии CAFD.","Moved to":"Переход к","All sheets":"Все листы"},
-    de: {"✓ compatible":"✓ kompatibel","● already set":"● bereits gesetzt","◐ partly compatible":"◐ teilweise kompatibel","✎ custom value":"✎ eigener Wert","✗ not in this version":"✗ nicht in dieser Version","✗ value not in this version":"✗ Wert nicht in dieser Version","✗ not for this version":"✗ nicht für diese Version","Cheat sheets (Open CAFD Map)":"Codierlisten (Open CAFD Map)","Load an NCD (or CAF) in the FDL editor on the left.":"Laden Sie links im FDL-Editor eine NCD- (oder CAF-)Datei.","Compatible":"Kompatibel","All for this CAFD":"Alle für dieses CAFD","Show:":"Anzeigen:","Sheet:":"Liste:","Search:":"Suchen:","Refresh":"Aktualisieren","Status":"Status","Description":"Beschreibung","Sheet":"Liste","Group":"Gruppe","Function":"Funktion","Byte / mask":"Byte / Maske","Current":"Aktuell","Target":"Ziel","Sheet comment":"Kommentar","Go to":"Gehe zu","Apply":"Anwenden","Pick an entry first.":"Wählen Sie zuerst einen Eintrag.","Select one or more cheat codes first.":"Wählen Sie mindestens einen Code aus.","No selected function exists in this CAFD version.":"Keine ausgewählte Funktion ist in dieser CAFD-Version vorhanden.","Moved to":"Gewechselt zu","All sheets":"Alle Listen"}
-  };
-  function T(s) { var d = UI_TEXT[UI_LANG] || {}; return d[s] || s; }
 
   var GREEN = new Awt.Color(0x0B, 0x7A, 0x3E), BLUE = new Awt.Color(0x2A, 0x5D, 0xA8),
       ORANGE = new Awt.Color(0xB5, 0x5A, 0x00), RED = new Awt.Color(0xB4, 0x23, 0x18);
   var STATUS = {
-    ok:      { text: T("✓ compatible"), color: GREEN },
-    set:     { text: T("● already set"), color: BLUE },
-    partial: { text: T("◐ partly compatible"), color: ORANGE },
-    custom:  { text: T("✎ custom value"), color: ORANGE },
-    nofunc:  { text: T("✗ not in this version"), color: RED },
-    noval:   { text: T("✗ value not in this version"), color: RED },
-    bad:     { text: T("✗ not for this version"), color: RED }
+    ok:      { text: "✓ compatible", color: GREEN },
+    set:     { text: "● already set", color: BLUE },
+    partial: { text: "◐ partly compatible", color: ORANGE },
+    custom:  { text: "✎ custom value", color: ORANGE },
+    nofunc:  { text: "✗ not in this version", color: RED },
+    noval:   { text: "✗ value not in this version", color: RED },
+    bad:     { text: "✗ not for this version", color: RED }
   };
 
   // ------------------------------------------------------------------ cheat sheets
@@ -256,11 +245,23 @@
   }
 
   // ------------------------------------------------------------------ FDL editor access (E-Sys's own controller)
+  // The controller whose setValue(AttributeWrapper, value) sets a value like an edit by hand: the FDL module's
+  // FDLController up to E-Sys 25.x (getFDLController()); from 26.04 on, the FdlTreeController the FDL module
+  // (FdlEditorController) keeps in its private field fdlTreeController, with the same setValue.
   function fdlController() {
     var ctl = h.cls("com.bmw.esys.gui.control.EsysController");
     var inst = h.field(null, ctl, "instance").get(null);
     var mc = inst.getCachedModules().get("FDLEditor");
-    return mc ? mc.getFDLController() : null;
+    if (!mc) return null;
+    if (typeof mc.getFDLController === "function") return mc.getFDLController();
+    for (var c = mc.getClass(); c !== null; c = c.getSuperclass()) {
+      try {
+        var f = c.getDeclaredField("fdlTreeController");
+        f.setAccessible(true);
+        return f.get(mc);
+      } catch (eF) {}
+    }
+    return null;
   }
 
   function goTo(tree, node) {
@@ -341,29 +342,29 @@
     p.setMinimumSize(new Awt.Dimension(320, 100));
 
     var head = new Sw.JPanel(new Awt.GridBagLayout());
-    head.setBorder(Sw.BorderFactory.createTitledBorder(T("Cheat sheets (Open CAFD Map)")));
+    head.setBorder(Sw.BorderFactory.createTitledBorder("Cheat sheets (Open CAFD Map)"));
     var GBC = Awt.GridBagConstraints;
     function gbc(x, y, wx, w) {
       var c = new GBC(); c.gridx = x; c.gridy = y; c.weightx = wx; c.gridwidth = w || 1;
       c.fill = wx ? GBC.HORIZONTAL : GBC.NONE; c.anchor = GBC.WEST; c.insets = new Awt.Insets(2, 4, 2, 4); return c;
     }
-    var info = new Sw.JLabel(T("Load an NCD (or CAF) in the FDL editor on the left."));
-    var show = new Sw.JComboBox(Java.to([T("Compatible"), T("All for this CAFD")], "java.lang.Object[]"));
+    var info = new Sw.JLabel("Load an NCD (or CAF) in the FDL editor on the left.");
+    var show = new Sw.JComboBox(Java.to(["Compatible", "All for this CAFD"], "java.lang.Object[]"));
     var sheetBox = new Sw.JComboBox();
     var search = new Sw.JTextField();
-    var refresh = new Sw.JButton(T("Refresh"));
+    var refresh = new Sw.JButton("Refresh");
     head.add(info, gbc(0, 0, 1, 4));
-    head.add(new Sw.JLabel(T("Show:")), gbc(0, 1, 0));
+    head.add(new Sw.JLabel("Show:"), gbc(0, 1, 0));
     head.add(show, gbc(1, 1, 0));
-    head.add(new Sw.JLabel(T("Sheet:")), gbc(2, 1, 0));
+    head.add(new Sw.JLabel("Sheet:"), gbc(2, 1, 0));
     head.add(sheetBox, gbc(3, 1, 1));
-    head.add(new Sw.JLabel(T("Search:")), gbc(0, 2, 0));
+    head.add(new Sw.JLabel("Search:"), gbc(0, 2, 0));
     head.add(search, gbc(1, 2, 1, 2));
     head.add(refresh, gbc(3, 2, 0));
     p.add(head, Awt.BorderLayout.NORTH);
 
-    var state = { ix: null, tree: null, codes: [], view: [], sel: null, selected: [], steps: [] };
-    var codeCols = ["Status", "Description", "Sheet"].map(T);
+    var state = { ix: null, tree: null, codes: [], view: [], sel: null };
+    var codeCols = ["Status", "Description", "Sheet"];
     var codeModel = new Sw.table.AbstractTableModel({
       getRowCount: function () { return state.view.length; },
       getColumnCount: function () { return 3; },
@@ -373,13 +374,13 @@
         return c === 0 ? STATUS[x.status].text : c === 1 ? x.code.desc : x.code.sheet;
       }
     });
-    var stepCols = ["Status", "Group", "Function", "Byte / mask", "Current", "Target", "Sheet comment"].map(T);
+    var stepCols = ["Status", "Group", "Function", "Byte / mask", "Current", "Target", "Sheet comment"];
     var stepModel = new Sw.table.AbstractTableModel({
-      getRowCount: function () { return state.steps.length; },
+      getRowCount: function () { return state.sel ? state.sel.results.length : 0; },
       getColumnCount: function () { return stepCols.length; },
       getColumnName: function (c) { return stepCols[c]; },
       getValueAt: function (r, c) {
-        var item = state.steps[r], x = item.result, s = x.step;
+        var x = state.sel.results[r], s = x.step;
         switch (c) {
           case 0: return STATUS[x.status].text;
           case 1: return s.addr + (x.hit && x.hit.group ? "  " + x.hit.group : "");
@@ -403,15 +404,15 @@
     }
     var codeTable = new Sw.JTable(codeModel);
     codeTable.setDefaultRenderer(java.lang.Object.class, statusRenderer(function (r) { return state.view[r].status; }));
-    codeTable.setSelectionMode(Sw.ListSelectionModel.MULTIPLE_INTERVAL_SELECTION);
+    codeTable.setSelectionMode(Sw.ListSelectionModel.SINGLE_SELECTION);
     codeTable.getColumnModel().getColumn(0).setPreferredWidth(130);
     codeTable.getColumnModel().getColumn(1).setPreferredWidth(330);
     codeTable.getColumnModel().getColumn(2).setPreferredWidth(110);
     var stepTable = new Sw.JTable(stepModel);
-    stepTable.setDefaultRenderer(java.lang.Object.class, statusRenderer(function (r) { return state.steps[r].result.status; }));
+    stepTable.setDefaultRenderer(java.lang.Object.class, statusRenderer(function (r) { return state.sel.results[r].status; }));
     stepTable.setSelectionMode(Sw.ListSelectionModel.SINGLE_SELECTION);
     var detail = new Sw.JLabel(" ");
-    var bGo = new Sw.JButton(T("Go to")), bApply = new Sw.JButton(T("Apply")), status = new Sw.JLabel(" ");
+    var bGo = new Sw.JButton("Go to"), bApply = new Sw.JButton("Apply"), status = new Sw.JLabel(" ");
     bGo.setToolTipText("Select this function in the FDL tree (the selected step, or the first one)");
     bApply.setToolTipText("Pick these values in the FDL editor (only the open NCD changes; save and code in E-Sys as usual)");
     if (h.applyEnabled === false) {                 // untested E-Sys version without "Try anyway"
@@ -436,12 +437,12 @@
       var mode = show.getSelectedIndex(), sh = sheetBox.getSelectedItem(), q = String(search.getText() || "").toLowerCase();
       state.view = state.codes.filter(function (x) {
         if (mode === 0 && x.status === "bad") return false;
-        if (sh && String(sh) !== T("All sheets") && x.code.sheet !== String(sh)) return false;
+        if (sh && String(sh) !== "All sheets" && x.code.sheet !== String(sh)) return false;
         if (q && (x.code.desc + " " + x.code.sheet + " " + x.results.map(function (r) { return r.fname + " " + r.step.comment; }).join(" ")).toLowerCase().indexOf(q) < 0) return false;
         return true;
       });
       codeModel.fireTableDataChanged();
-      state.sel = null; state.selected = []; state.steps = []; stepModel.fireTableDataChanged(); detail.setText(" ");
+      state.sel = null; stepModel.fireTableDataChanged(); detail.setText(" ");
     }
     function recheck(keepSel) {
       if (!state.ix) return;
@@ -453,7 +454,7 @@
       var n = state.codes.filter(function (x) { return x.status !== "bad"; }).length;
       info.setText("<html><b>" + state.ix.ecu + "  CAFD_" + state.ix.cid + "_" + state.ix.ver + "</b>: " + state.codes.length +
                    " cheat sheet entries, " + n + " fit this version</html>");
-      var sheets = [T("All sheets")];
+      var sheets = ["All sheets"];
       state.codes.forEach(function (x) { if (sheets.indexOf(x.code.sheet) < 0) sheets.push(x.code.sheet); });
       var cur = sheetBox.getSelectedItem();
       sheetBox.setModel(new Sw.DefaultComboBoxModel(Java.to(sheets, "java.lang.Object[]")));
@@ -471,70 +472,35 @@
     }
     codeTable.getSelectionModel().addListSelectionListener(function (e) {
       if (e.getValueIsAdjusting()) return;
-      var rows = codeTable.getSelectedRows();
-      state.selected = [];
-      state.steps = [];
-      for (var n = 0; n < rows.length; n++) {
-        var entry = state.view[codeTable.convertRowIndexToModel(rows[n])];
-        if (!entry) continue;
-        state.selected.push(entry);
-        entry.results.forEach(function (r) { state.steps.push({ result: r, code: entry.code }); });
-      }
-      state.sel = state.selected.length ? state.selected[0] : null;
+      var i = codeTable.getSelectedRow();
+      state.sel = i >= 0 ? state.view[i] : null;
       stepModel.fireTableDataChanged();
-      detail.setText(state.selected.length
-        ? "<html><b>" + state.selected.length + " cheat code(s) selected</b> — " +
-          state.selected.map(function (x) { return x.code.desc; }).join(" / ") + "</html>" : " ");
+      detail.setText(state.sel ? "<html><b>" + state.sel.code.desc + "</b>  (" + state.sel.code.sheet + ", " + state.sel.code.kind + ")</html>" : " ");
     });
     show.addActionListener(function () { filterView(); });
     sheetBox.addActionListener(function () { filterView(); });
     search.addActionListener(function () { filterView(); });
     refresh.addActionListener(function () { if (sheetsByCafd !== null) loadSheets(); ui.reload(); });
     bGo.addActionListener(function () {
-      if (!state.selected.length) { status.setText(T("Select one or more cheat codes first.")); return; }
-      var picked = stepTable.getSelectedRow(), candidates = [];
-      if (picked >= 0) candidates.push(state.steps[picked]);
-      state.selected.forEach(function (entry) {
-        entry.results.forEach(function (r) {
-          if (picked < 0 || !candidates.length || candidates[0].result !== r)
-            candidates.push({ result: r, code: entry.code });
-        });
-      });
-      var item = null;
-      for (var i = 0; i < candidates.length; i++) {
-        if (candidates[i] && candidates[i].result && candidates[i].result.hit) { item = candidates[i]; break; }
-      }
-      if (!item) { status.setText(T("No selected function exists in this CAFD version.")); return; }
-      goTo(state.tree, item.result.hit.node);
-      status.setText(T("Moved to") + ": " + item.result.fname);
+      if (!state.sel) { status.setText("Pick an entry first."); return; }
+      var i = Math.max(0, stepTable.getSelectedRow()), r = state.sel.results[i];
+      if (!r || !r.hit) { status.setText("That function isn't in this CAFD version."); return; }
+      goTo(state.tree, r.hit.node);
+      status.setText(" ");
     });
     bApply.addActionListener(function () {
-      if (!state.selected.length) { status.setText(T("Select one or more cheat codes first.")); return; }
-      var selected = state.selected.slice(), done = 0, skipped = [], errs = [], labels = [];
-      selected.forEach(function (entry) {
-        labels.push(entry.code.desc);
-        entry.code.steps.forEach(function (step) {
-          // Re-read the current FDL value before every operation. Earlier steps in a multi-selection
-          // may have changed the editor, so cached compatibility results must never be reused.
-          var r;
-          try { r = checkStep(indexCaf(state.tree), step); }
-          catch (checkError) { errs.push(step.addr + "/" + step.start + ": " + checkError); return; }
-          if (r.status === "ok" || r.status === "custom") {
-            try {
-              if (r.status === "ok") applyStep(state.tree, r);
-              else applyCustom(state.tree, r);
-              done++;
-            } catch (e) { errs.push((r.fname || step.addr + "/" + step.start) + ": " + e); }
-          } else if (r.status !== "set") {
-            skipped.push((r.fname || step.addr + "/" + step.start) + " (" + STATUS[r.status].text + ")");
-          }
-        });
+      if (!state.sel) { status.setText("Pick an entry first."); return; }
+      var done = 0, skipped = [], errs = [];
+      state.sel.results.forEach(function (r) {
+        if (r.status === "ok" || r.status === "custom") {
+          try { if (r.status === "ok") applyStep(state.tree, r); else applyCustom(state.tree, r); done++; }
+          catch (e) { errs.push(r.fname + ": " + e); }
+        } else if (r.status !== "set") skipped.push((r.fname || r.step.addr + "/" + r.step.start) + " (" + STATUS[r.status].text + ")");
       });
-      log("Cheat Sheet: applied " + labels.length + " selected code(s) [" + labels.join("; ") + "]: " + done + " value(s)" +
+      log("Cheat Sheet: applied '" + state.sel.code.desc + "' (" + state.sel.code.sheet + "): " + done + " value(s)" +
           (skipped.length ? ", skipped " + skipped.join(", ") : "") + (errs.length ? ", errors " + errs.join("; ") : ""));
-      recheck(false);
-      status.setText(done + " value(s) set from " + labels.length + " code(s)" +
-                     (skipped.length ? ", " + skipped.length + " skipped" : "") +
+      recheck(true);
+      status.setText(done + " value(s) set in the FDL editor" + (skipped.length ? ", " + skipped.length + " skipped" : "") +
                      (errs.length ? ", " + errs.join("; ") : "") + (done ? ". Save and code in E-Sys as usual." : ""));
     });
     return { panel: p, load: load, recheck: recheck, state: state };
@@ -544,8 +510,9 @@
   var split = null, lastCaf = null;
 
   function open() {
-    var ctl = Java.type("com.bmw.esys.gui.control.EsysController");
-    var inst = h.field(null, h.cls("com.bmw.esys.gui.control.EsysController"), "instance").get(null);
+    var ctlClass = h.cls("com.bmw.esys.gui.control.EsysController");     // EsysGUIController on E-Sys 26.04
+    var ctl = Java.type(ctlClass.getName());                             // static openModule(...) below
+    var inst = h.field(null, ctlClass, "instance").get(null);
     var frame = h.esysFrame();
     var curField = h.field(null, h.cls("com.bmw.esys.gui.control.EsysFrame"), "currentView");
     // Is E-Sys's FDL editor view (or our split around it) what's on screen? E-Sys's "current module" isn't enough: one
@@ -612,5 +579,8 @@
     }
   }
 
-  return { open: open, tick: tick, view: function () { return split; } };   // view: for the section's selection mark
+  return { open: open, tick: tick, view: function () { return split; },   // view: for the section's selection mark
+           // for tests (esys/test_apply.js): Apply's own steps on whatever CAFD the FDL editor shows
+           test: { findTree: findTree, indexCaf: indexCaf, applyStep: applyStep, applyCustom: applyCustom,
+                   fdlController: fdlController, tvalueHex: tvalueHex } };
 });
