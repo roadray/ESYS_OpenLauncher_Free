@@ -1,32 +1,61 @@
 @echo off
-rem ESYS_OpenLauncher_Free - robust Windows installer / updater
-rem Extract the embedded PowerShell payload to a temporary .ps1 file.
-setlocal
+setlocal EnableExtensions
+rem Always run in a persistent console so errors remain visible.
+if /i not "%~1"=="--esys-run" (
+    start "ESYS_OpenLauncher_Free 설치" "%ComSpec%" /k ""%~f0" --esys-run"
+    exit /b 0
+)
 chcp 65001 >nul
+title ESYS_OpenLauncher_Free 설치 프로그램
 set "OCM_SETUP_SELF=%~f0"
 set "OCM_SETUP_PS1=%TEMP%\ESYS_OpenLauncher_Free-Setup-%RANDOM%-%RANDOM%.ps1"
 
-echo ESYS_OpenLauncher_Free 설치 프로그램을 준비하고 있습니다...
-powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -Command "$ErrorActionPreference='Stop'; try { $s=[IO.File]::ReadAllText($env:OCM_SETUP_SELF,[Text.Encoding]::UTF8); $m='#'+'PS-START'; $i=$s.IndexOf($m); if($i -lt 0){ throw 'PowerShell installer marker was not found.' }; [IO.File]::WriteAllText($env:OCM_SETUP_PS1,$s.Substring($i+9),[Text.Encoding]::UTF8) } catch { Write-Host ('[준비 오류] '+$_.Exception.Message) -ForegroundColor Red; exit 1 }"
-if errorlevel 1 goto :bootstrap_error
+echo ============================================================
+echo   ESYS_OpenLauncher_Free 설치 프로그램
+echo ============================================================
+echo.
+echo [1/3] 설치 스크립트를 준비합니다...
 
+where powershell.exe >nul 2>&1
+if errorlevel 1 (
+    echo [오류] Windows PowerShell을 찾을 수 없습니다.
+    echo 이 창은 닫지 말고 오류 내용을 확인하세요.
+    goto :finish_error
+)
+
+powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -Command "$ErrorActionPreference='Stop'; try { $s=[IO.File]::ReadAllText($env:OCM_SETUP_SELF,[Text.Encoding]::UTF8); $m='#'+'PS-START'; $i=$s.IndexOf($m); if($i -lt 0){ throw 'Embedded PowerShell marker not found' }; $p=$s.Substring($i+9); [IO.File]::WriteAllText($env:OCM_SETUP_PS1,$p,[Text.UTF8Encoding]::new($false)); if(-not (Test-Path $env:OCM_SETUP_PS1)){ throw 'Temporary script was not created' } } catch { Write-Host ('[준비 오류] '+$_.Exception.Message) -ForegroundColor Red; exit 1 }"
+if errorlevel 1 goto :finish_error
+if not exist "%OCM_SETUP_PS1%" (
+    echo [오류] 임시 설치 스크립트 파일이 생성되지 않았습니다.
+    goto :finish_error
+)
+
+echo [2/3] 설치 프로그램을 실행합니다...
+echo.
 powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File "%OCM_SETUP_PS1%"
 set "RC=%ERRORLEVEL%"
 del "%OCM_SETUP_PS1%" >nul 2>&1
-if not "%OCM_SETUP_NO_PAUSE%"=="1" (
-  echo.
-  if not "%RC%"=="0" echo [오류] 설치가 실패했습니다. 위 메시지와 로그를 확인하세요.
-  if "%RC%"=="0" echo 설치 프로그램이 종료되었습니다.
-  pause
-)
-exit /b %RC%
 
-:bootstrap_error
-if not "%OCM_SETUP_NO_PAUSE%"=="1" (
-  echo.
-  echo [오류] 설치 스크립트를 준비하지 못했습니다.
-  pause
+if not "%RC%"=="0" (
+    echo.
+    echo [설치 실패] 종료 코드: %RC%
+    echo 위의 오류 메시지를 확인하세요.
+    echo 로그 위치: %TEMP%\ESYS_OpenLauncher_Free-Setup.log
+    goto :finish_error
 )
+
+echo.
+echo [3/3] 설치 작업이 정상 종료되었습니다.
+echo 이 창은 결과 확인을 위해 열어 둡니다.
+goto :eof
+
+:finish_error
+echo.
+echo ============================================================
+echo 설치가 중단되었습니다. 이 창을 닫지 말고 오류 내용을 확인하세요.
+echo ============================================================
+echo.
+pause
 exit /b 1
 
 #PS-START
