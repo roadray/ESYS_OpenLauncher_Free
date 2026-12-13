@@ -268,7 +268,7 @@ try {
             Set-Content -LiteralPath $installStamp -Encoding ASCII
         Say "최초 설치 날짜 기록: $($installDateUtc.ToLocalTime().ToString('yyyy-MM-dd'))"
     }
-    if ($sourceCommit -and $sourceCommit -match '^[0-9a-fA-F]{40}        Set-Content -LiteralPath (Join-Path $dir '.source_commit') -Value $sourceCommit.ToLowerInvariant() -Encoding ASCII
+    if ($sourceCommit -and $sourceCommit -match '^[0-9a-fA-F]{40}$') {
     }
     Get-ChildItem $dir -Recurse -File | Unblock-File -ErrorAction SilentlyContinue
     $iconScript = Join-Path $dir 'assets\make_icon.py'
