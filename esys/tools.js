@@ -28,12 +28,29 @@
     "com.bmw.esys.gui.control.EsysController": "com.bmw.esys.gui.control.guicontroller.EsysGUIController",
     "com.bmw.esys.gui.fdl.Fdl1TreeNode": "com.bmw.esys.gui.fdl.model.Fdl1TreeNode"
   };
+  // E-Sys 26.x loads some GUI classes through its application/context class loader.
+  // Class.forName(name) alone can return ClassNotFoundException even when the class is on E-Sys's runtime classpath.
+  function loadClass(name) {
+    var thread = java.lang.Thread.currentThread(), loaders = [];
+    try { loaders.push(thread.getContextClassLoader()); } catch (e0) {}
+    try { loaders.push(java.lang.ClassLoader.getSystemClassLoader()); } catch (e1) {}
+    for (var i = 0; i < loaders.length; i++) {
+      if (!loaders[i]) continue;
+      try { return java.lang.Class.forName(name, true, loaders[i]); } catch (e2) {}
+    }
+    try { return java.lang.Class.forName(name); } catch (e3) {}
+    // Nashorn's Java.type uses its active type resolver and can see classes missed by Class.forName.
+    try { return Java.type(name).class; } catch (e4) {}
+    return null;
+  }
   function cls(name) {
-    try { return java.lang.Class.forName(name); } catch (e) {}
-    try { return MOVED[name] ? java.lang.Class.forName(MOVED[name]) : null; } catch (e2) { return null; }
+    var found = loadClass(name);
+    if (found) return found;
+    return MOVED[name] ? loadClass(MOVED[name]) : null;
   }
 
   function field(obj, clazz, name) {
+    if (!clazz) throw new Error("E-Sys class not found while resolving field '" + name + "'");
     var f = clazz.getDeclaredField(name);
     f.setAccessible(true);
     return f;
