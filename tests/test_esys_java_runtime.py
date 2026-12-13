@@ -62,7 +62,7 @@ class ESys2610Compatibility(unittest.TestCase):
                 f.write(
                     'javaw.exe --add-opens java.base/java.lang=ALL-UNNAMED '
                     '--add-exports=java.base/sun.nio.ch=ALL-UNNAMED '
-                    '-Xmx4g -cp "lib/*" com.bmw.esys.gui.control.Framework\\n'
+                    '-Xmx4g -cp "lib/*" com.bmw.esys.gui.control.Framework\n'
                 )
             spec = esys.parse_bat(folder)
             self.assertEqual(spec["main"], "com.bmw.esys.gui.control.Framework")
