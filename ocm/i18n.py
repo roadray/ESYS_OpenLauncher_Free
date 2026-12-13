@@ -405,6 +405,8 @@ def install():
             for key in ("text", "title"):
                 if key in kw and isinstance(kw[key], str):
                     kw[key] = tr(kw[key])
+            if isinstance(kw.get("values"), (tuple, list)):
+                kw["values"] = tuple(tr(item) if isinstance(item, str) else item for item in kw["values"])
         return original_options(self, cnf, kw)
     tk.Misc._options = translated_options
 
@@ -439,7 +441,7 @@ def install():
     for name in ("showinfo", "showwarning", "showerror", "askyesno", "askokcancel", "askretrycancel", "askquestion"):
         original = getattr(messagebox, name)
         def make_wrapper(fn):
-            def wrapper(title=None, message=None, **kwargs):
-                return fn(tr(title), tr(message), **kwargs)
+            def wrapper(title=None, message=None, *args, **kwargs):
+                return fn(tr(title), tr(message), *args, **kwargs)
             return wrapper
         setattr(messagebox, name, make_wrapper(original))
