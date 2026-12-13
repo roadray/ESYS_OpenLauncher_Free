@@ -21,7 +21,7 @@ exit /b %RC%
 #PS-START
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
-$Repo = 'roadray/ESYS_ESYS_OpenLauncher_Free_Free'          # fixed on purpose: setup only installs from this repository
+$Repo = 'roadray/ESYS_OpenLauncher_Free'          # fixed on purpose: setup only installs from this repository
 $Quiet = $env:OCM_SETUP_QUIET -eq '1'
 $Keep = @('workspace', 'config.json')     # never touched by an upgrade
 
@@ -52,11 +52,11 @@ function Find-Python {
     return $null
 }
 
-Say "ESYS_OpenLauncher_Free setup - ESYS ESYS_OpenLauncher_Free Free" 'Cyan'
+Say "ESYS_OpenLauncher_Free setup - ESYS_OpenLauncher_Free" 'Cyan'
 Say "Readable coding names for E-Sys, built from your own psdzdata. https://github.com/$Repo`n"
 
 # ---- install folder
-$default = if ($env:OCM_SETUP_DIR) { $env:OCM_SETUP_DIR } else { Join-Path $env:LOCALAPPDATA 'ESYS_ESYS_OpenLauncher_Free_Free' }
+$default = if ($env:OCM_SETUP_DIR) { $env:OCM_SETUP_DIR } else { Join-Path $env:LOCALAPPDATA 'ESYS_OpenLauncher_Free' }
 $dir = [IO.Path]::GetFullPath((Ask 'Install folder' $default))
 $upgrade = Test-Path (Join-Path $dir 'openlauncher.py')
 if (Test-Path (Join-Path $dir '.git')) { Fail "$dir is a git clone - update it with 'git pull' instead." }
