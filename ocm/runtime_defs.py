@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 r"""Definitions on demand: no "Build definitions" needed to code with E-Sys.
 
-When E-Sys (started by OpenLauncher) opens a CAFD that has no definition file yet, esys\agent.js saves that CAFD
+When E-Sys (started by ESYS_OpenLauncher_Free) opens a CAFD that has no definition file yet, esys\agent.js saves that CAFD
 as E-Sys loaded it from your psdzdata to workspace\runtime_cafd\<series>\cafd_<id>_<ver>.xml.gz and runs this
 script. It labels the CAFD with exactly the same code as a full build (rules -> value labels, reference vehicle,
 names\*.tsv, BMW untrimmed names, contributed definitions, cheat sheets, my_names.tsv) and writes
@@ -12,7 +12,7 @@ CAFD_<id>_<ver>.xml to the workspace's definitions folder. The agent then relabe
                                                      definitions updates)
     python ocm\runtime_defs.py --all --series F030   the same for another main series' runtime_cafd\F030
     python ocm\runtime_defs.py --prepare             FA->FP mapping (option-code labels) + FP_<series>.xml,
-                                                     run by OpenLauncher before E-Sys starts
+                                                     run by ESYS_OpenLauncher_Free before E-Sys starts
     python ocm\runtime_defs.py --prepare --series F030 [--esys-dir <dir>]
                                                      the same for another main series, into definitions\<series>:
                                                      the agent runs it when E-Sys shows the FP (vehicle profile) of a
