@@ -238,7 +238,7 @@ def parse_bat(esys_dir):
                 if t.startswith("-splash:"):
                     pass                            # we show our own splash
                 elif t.startswith(KEEP_PREFIXES):
-                    opts.append(t.replace("/", "\\"))
+                    opts.append(t if t.startswith("--") else t.replace("/", "\\"))
                 elif t.startswith("-"):
                     dropped.append(t)
                 else:
