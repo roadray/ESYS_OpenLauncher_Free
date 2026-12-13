@@ -1,5 +1,5 @@
 @echo off
-rem ESYS_OpenLauncher_Free v0.1.0 - Windows installer / updater
+rem ESYS_OpenLauncher_Free v0.1.1 - Windows installer / updater
 rem UTF-8 without BOM. Existing workspace and config.json are preserved.
 setlocal
 chcp 65001 >nul
@@ -105,7 +105,7 @@ try {
     $entry = Get-ChildItem $extract -Filter 'openlauncher.py' -Recurse -File | Select-Object -First 1
     if (-not $entry) { Fail '다운로드한 ZIP에서 openlauncher.py를 찾지 못했습니다.' }
     $new = $entry.Directory.FullName
-    $version = if (Test-Path (Join-Path $new 'VERSION')) { (Get-Content (Join-Path $new 'VERSION') -Raw).Trim() } else { 'v0.1.0' }
+    $version = if (Test-Path (Join-Path $new 'VERSION')) { (Get-Content (Join-Path $new 'VERSION') -Raw).Trim() } else { 'v0.1.1' }
     if ($upgrade) {
         Say "$version 업데이트 중... (workspace와 config.json은 보존됩니다.)" 'Yellow'
         Get-ChildItem $dir -Force | Where-Object { $Keep -notcontains $_.Name } | Remove-Item -Recurse -Force
