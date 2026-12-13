@@ -100,18 +100,54 @@ if ((Test-Path $dir) -and -not $upgrade -and (Get-ChildItem $dir -Force | Select
     Fail '선택한 폴더가 비어 있지 않고 기존 설치 폴더도 아닙니다. 새 폴더를 선택하세요.'
 }
 
+function Refresh-PythonEnvironment {
+    # winget may update PATH/registrations; refresh this PowerShell process.
+    $machinePath = [Environment]::GetEnvironmentVariable('Path', 'Machine')
+    $userPath = [Environment]::GetEnvironmentVariable('Path', 'User')
+    $env:Path = @($machinePath, $userPath) -join ';'
+}
+
+function Install-PythonIfMissing {
+    $winget = Get-Command winget.exe -ErrorAction SilentlyContinue
+    if (-not $winget) { $winget = Get-Command winget -ErrorAction SilentlyContinue }
+    if (-not $winget) {
+        Fail '사용 가능한 Python이 없고 winget도 찾을 수 없습니다. Microsoft Store의 App Installer를 설치하거나 https://www.python.org/downloads/windows/ 에서 Python 3.12 이상을 설치하세요.'
+    }
+
+    Say '사용 가능한 Python이 없습니다. Python 3.12를 자동으로 설치하거나 복구합니다.' 'Yellow'
+    $wingetArgs = @(
+        'install', '--id', 'Python.Python.3.12', '--exact', '--scope', 'user',
+        '--force', '--silent', '--accept-package-agreements', '--accept-source-agreements'
+    )
+    & $winget.Source @wingetArgs
+    $installExit = $LASTEXITCODE
+    Refresh-PythonEnvironment
+    Start-Sleep -Seconds 3
+
+    $found = Find-Python
+    if ($found) { return $found }
+
+    # Some winget installations finish without refreshing the Python Launcher
+    # registration. Probe the standard per-user install path directly.
+    $standard = Join-Path $env:LOCALAPPDATA 'Programs\Python\Python312\python.exe'
+    if (Test-Path -LiteralPath $standard) {
+        try {
+            & $standard -c 'import sys, tkinter; print(sys.version)' 2>&1 | Out-Null
+            if ($LASTEXITCODE -eq 0) { return $standard }
+        } catch { }
+    }
+
+    Fail "Python 자동 설치/복구 후에도 Python 3.10 이상과 tkinter를 사용할 수 없습니다. winget 종료 코드: $installExit. Windows 설정의 설치된 앱에서 Python 3.12를 복구하거나 https://www.python.org/downloads/windows/ 에서 Python 3.12 이상을 설치한 뒤 다시 실행하세요."
+}
+
 $py = Find-Python
 if (-not $py) {
-    Say 'Python 3.10 이상 및 tkinter가 필요합니다.' 'Yellow'
-    if (-not $Quiet -and (Get-Command winget -ErrorAction SilentlyContinue) -and
-        ((Ask 'winget으로 Python 3.12를 설치할까요? (y/n)' 'y') -match '^[yY]')) {
-        winget install -e --id Python.Python.3.12 --scope user
-        $py = Find-Python
-    }
-    if (-not $py) { Fail "Python을 설치한 뒤 다시 실행하세요: https://www.python.org/downloads/" }
+    $py = Install-PythonIfMissing
 }
+if (-not $py) { Fail '사용 가능한 Python을 확인하지 못했습니다.' }
+
 $pyw = Join-Path (Split-Path $py) 'pythonw.exe'
-if (-not (Test-Path $pyw)) { $pyw = $py }
+if (-not (Test-Path -LiteralPath $pyw)) { $pyw = $py }
 Say "Python: $py"
 
 $tmp = Join-Path $env:TEMP ("esys-openlauncher-setup-" + [guid]::NewGuid().ToString('N'))
