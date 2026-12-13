@@ -2,7 +2,7 @@
 
 **ESYS_OpenLauncher_Free** is a free, open-source launcher for BMW E-Sys. It restores readable coding names in F- and G-chassis CAFDs using your own psdzdata and community-maintained definitions, and adds a set of useful tools directly inside E-Sys.
 
-**Version:** `v0.3.6` · **Source / latest updates:** [GitHub main branch](https://github.com/roadray/ESYS_OpenLauncher_Free/tree/main) · **Releases:** [GitHub Releases](https://github.com/roadray/ESYS_OpenLauncher_Free/releases)
+**Version:** `v0.3.7` · **Source / latest updates:** [GitHub main branch](https://github.com/roadray/ESYS_OpenLauncher_Free/tree/main) · **Releases:** [GitHub Releases](https://github.com/roadray/ESYS_OpenLauncher_Free/releases)
 
 **v0.1.4 maintenance update:** preserves Java 9+ module-access options from the installed `E-Sys.bat` when launching newer E-Sys / Java runtimes. The setup PowerShell script is saved with a UTF-8 BOM for Windows PowerShell 5.1 Korean text, and setup errors now return a non-zero exit code.
 
@@ -274,3 +274,6 @@ workspace\                 (created locally, git-ignored) DB, decrypted cache, d
 
 ## Licence
 Code: MIT ([LICENSE](LICENSE)). Names in `names\`: CC0 ([names/LICENSE](names/LICENSE)), so anyone can reuse them. Files in `definitions\` keep the licence stated in them; otherwise CC0.
+
+
+**v0.3.7:** The Settings > E-Sys Open Connection target lookup now validates the VehicleInfo prefix against the PSdZData `mainseries\\<VehicleInfo>` directory resolved from the configured E-Sys `Path.PsdzHome` (or the explicit PSdZData override). It reports a clear error when the configured data path or target project is missing instead of displaying a result from the bundled reference mapping alone. The matching Series list is provided by the launcher's FA/KIS reference table.
