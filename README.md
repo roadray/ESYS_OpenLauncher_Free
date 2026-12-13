@@ -1,6 +1,6 @@
-# Open CAFD Map + ESYS_OpenLauncher_Free
+# ESYS_OpenLauncher_Free
 
-**ESYS_OpenLauncher_Free** is a free, open-source launcher for BMW E-Sys that brings readable coding names back to F- and G-chassis CAFDs, using your own psdzdata and a community-maintained list of names. **Open CAFD Map** is the name data behind it.
+**ESYS_OpenLauncher_Free** is a free, open-source launcher for BMW E-Sys that brings readable coding names back to F- and G-chassis CAFDs, using your own psdzdata and a community-maintained list of names. **ESYS_OpenLauncher_Free** is the name data behind it.
 
 **Version:** `v0.1.2` · **Source / latest updates:** [GitHub main branch](https://github.com/roadray/ESYS_OpenLauncher_Free/tree/main) · **Releases:** [GitHub Releases](https://github.com/roadray/ESYS_OpenLauncher_Free/releases)
 
@@ -8,7 +8,7 @@
 >
 > This README is an overview. See the docs site for more detailed documentation: setup, every ESYS_OpenLauncher_Free feature, the tools inside E-Sys, the BimmerCode Backup Editor, updating and contributing.
 
-Current psdzdata ships CAFDs with every FDL name trimmed to `.`. E-Sys then shows a tree of dots. Open CAFD Map rebuilds what it can on your own machine:
+Current psdzdata ships CAFDs with every FDL name trimmed to `.`. E-Sys then shows a tree of dots. ESYS_OpenLauncher_Free rebuilds what it can on your own machine:
 
 - **Value labels from BMW's own coding rules.** Every value still carries the rule that selects it, and it's turned into readable text. For example `wert_02 [SA5AC]` means "value 2, coded when option 5AC is fitted". `[n/a here]` means the rule never applies to your reference vehicle class.
 - **Names from the community.** `names\*.tsv` holds group, function and value names people have found: BimmerCode, screenshots, coding tables, backup diffs. Each name is keyed by CAFD id + datagroup + byte + mask, so it applies to every software version that has that function.
@@ -70,13 +70,13 @@ ESYS_OpenLauncher_Free works with any main series ([above](#main-series-and-e-sy
 ### Before / after
 The same BDC NCD (CAFD 00007083) in E-Sys's FDL-Editor, first in stock E-Sys, then in E-Sys started from ESYS_OpenLauncher_Free:
 
-| Stock E-Sys | With Open CAFD Map |
+| Stock E-Sys | With ESYS_OpenLauncher_Free |
 |---|---|
-| ![Stock E-Sys: every group, function and value is "."](docs/images/before.png) | ![With Open CAFD Map: groups, functions and values are named](docs/images/after.png) |
+| ![Stock E-Sys: every group, function and value is "."](docs/images/before.png) | ![With ESYS_OpenLauncher_Free: groups, functions and values are named](docs/images/after.png) |
 
 It also includes a **BimmerCode Backup Editor**: edit parameters inside BimmerCode backups (iOS and Android) and write them out as new backups to restore from the phone.
 
-> Open CAFD Map is not affiliated with BMW. Contributed files in `definitions\` come from their contributors. Coding a car is at your own risk.
+> ESYS_OpenLauncher_Free is not affiliated with BMW. Contributed files in `definitions\` come from their contributors. Coding a car is at your own risk.
 
 ## Requirements
 - Windows with **E-Sys** and its **psdzdata** (the psdzdata folder E-Sys is set up with)
@@ -97,7 +97,7 @@ It also includes a **BimmerCode Backup Editor**: edit parameters inside BimmerCo
 ## Quick start
 1. Open **ESYS_OpenLauncher_Free** (the shortcut, or `OpenLauncher.bat`).
 2. Check the **E-Sys folder** (found automatically if it's in the usual place) and the **Main series** of your car (`F030` for an F82, not the E-Sys target; the dropdown lists the chassis in each). Leave psdzdata empty to use the one E-Sys is set up with. Press **Save settings**.
-3. Pick your chassis in the **chassis lookup** in Settings to see its E-Sys connection target (`F020` for an F82, listed as `F20` in E-Sys). Press **Start E-Sys with Open CAFD Map**, select the target in E-Sys when connecting, and open a CAFD. The tree shows names and labels without a full build.
+3. Pick your chassis in the **chassis lookup** in Settings to see its E-Sys connection target (`F020` for an F82, listed as `F20` in E-Sys). Press **Start E-Sys with ESYS_OpenLauncher_Free**, select the target in E-Sys when connecting, and open a CAFD. The tree shows names and labels without a full build.
    - The first start reads your psdzdata's FA→FP mapping once (about 20 seconds) so option codes like `SA5AC` show up.
    - A CAFD opened for the first time shows BMW's untrimmed names straight away. Within a few seconds its full definition is built in the background (every shared name, value labels from the coding rules, your `my_names.tsv`) and the tree updates by itself. Later opens are instant.
 4. You don't need **Build definitions**: E-Sys builds each CAFD's definition when you open it, and the **BimmerCode Backup Editor** builds definitions for just the CAFDs in your backups (usually under a minute). A full build (half an hour or more) is only for the command-line search tools.
@@ -138,7 +138,7 @@ Your workspace (DB, settings, `my_names.tsv`) is never touched.
 The definitions version (`definitions.json`, e.g. `2026.11.09.1`) is bumped automatically on GitHub after every merged contribution.
 
 ## How the labels get into E-Sys (and why it can't conflict with other launchers)
-Open CAFD Map **only runs inside an E-Sys it starts itself**: ESYS_OpenLauncher_Free's **Start E-Sys** button, or `Start-ESys-OpenCAFDMap.bat`.
+ESYS_OpenLauncher_Free **only runs inside an E-Sys it starts itself**: ESYS_OpenLauncher_Free's **Start E-Sys** button, or `Start-ESys-OpenCAFDMap.bat`.
 
 - It starts a **new** E-Sys process from E-Sys's own JRE, classpath and VM options, read from your E-Sys version's own `E-Sys.bat` (only the classpath, working folder, `-X`/`-D` options and main class are taken; other additions such as `-javaagent` are left out). Java's JavaScript runner is the entry point: built-in Nashorn on Java 8–14, or standalone Nashorn on Java 15+ (downloaded from Maven Central into the launcher's `runtime\\nashorn` cache on first use). [`esys/bootstrap.js`](esys/bootstrap.js) loads [`esys/agent.js`](esys/agent.js), then calls E-Sys's normal main class.
 - **Nothing is installed into E-Sys**: no edited `.bat`, jar, config file, `-javaagent` hook or environment variable. The E-Sys folder is only read. E-Sys started any other way (`E-Sys.exe`, `E-Sys.bat`, another launcher) never sees our code.
@@ -153,7 +153,7 @@ Open CAFD Map **only runs inside an E-Sys it starts itself**: ESYS_OpenLauncher_
 
 **Logs** are in `workspace\logs\`: `esys.log` (E-Sys's own output for the latest start, previous one in `esys.prev.log`; attach it to bug reports), `agent.log` (labels and tools), `runtime_defs.log` and `decrypt.log`. If E-Sys fails while starting, it closes instead of leaving the splash screen up, and ESYS_OpenLauncher_Free shows the reason.
 
-If you use a commercial launcher, keep using it as before. It runs its own E-Sys without Open CAFD Map; use ESYS_OpenLauncher_Free when you want the labels.
+If you use a commercial launcher, keep using it as before. It runs its own E-Sys without ESYS_OpenLauncher_Free; use ESYS_OpenLauncher_Free when you want the labels.
 
 ## Tools inside E-Sys
 E-Sys started by ESYS_OpenLauncher_Free has an **ESYS_OpenLauncher_Free** section at the bottom of its left navigation bar.
@@ -189,7 +189,7 @@ E-Sys started by ESYS_OpenLauncher_Free has an **ESYS_OpenLauncher_Free** sectio
   - two options from one class (for example 2TE and 2TB, two transmissions) are flagged as a conflict.
 - **Check CAFDs (PsdZ)** calculates the target SVT for the edited FA at the chosen I-step and lists every CAFD your psdzdata doesn't have, with the option that brought it in.
 - **Apply to E-Sys FA** hands the edited FA to E-Sys's FA editor, which marks it "updated, not saved". Saving it and writing it to the car stay in E-Sys, as usual. **Save FA as...** writes it to a file instead.
-- **Data:** everything it needs ships with Open CAFD Map in `data\fa\` (8,456 type keys, built from ISTA and KIS) and updates through **Check for updates**, so it doesn't depend on how old your psdzdata is. The CAFD check uses your own psdzdata through E-Sys's PsdZ.
+- **Data:** everything it needs ships with ESYS_OpenLauncher_Free in `data\fa\` (8,456 type keys, built from ISTA and KIS) and updates through **Check for updates**, so it doesn't depend on how old your psdzdata is. The CAFD check uses your own psdzdata through E-Sys's PsdZ.
 
 **DTC.** Read the car's fault codes (DTCs) in E-Sys, and clear them after coding. E-Sys doesn't clear faults after **Code**; BimmerCode does, and DTC does the same.
 
@@ -207,7 +207,7 @@ E-Sys started by ESYS_OpenLauncher_Free has an **ESYS_OpenLauncher_Free** sectio
 - **Connection:** DTC uses the car E-Sys is connected to. A car's gateway takes one diagnostic connection at a time, so while E-Sys is connected, DTC borrows E-Sys's connection for a moment: it closes it, reads or clears, and opens it again with the same settings. If E-Sys's connection can't be opened again, DTC says so: use **Open Connection** in E-Sys.
   - The **Gateway** field shows the address DTC used. **From E-Sys** fills it from E-Sys's connection; you can also type an address, for example `tcp://169.254.0.8:6801`.
   - DTC doesn't start while E-Sys is busy (coding, flashing).
-- **Fault texts** ship with Open CAFD Map in `data\dtc\`, built from ISTA, and update through **Check for updates**. Nothing from ISTA is needed on your PC.
+- **Fault texts** ship with ESYS_OpenLauncher_Free in `data\dtc\`, built from ISTA, and update through **Check for updates**. Nothing from ISTA is needed on your PC.
 
 **FA / SVT auto-backup.** Every FA and SVT that E-Sys reads from the vehicle is saved as a copy in E-Sys's data folder (`Path.Home`, for example `H:\Data`), with no button to press:
 - **FA:** `FA\FABak\<series>_<last 7 of VIN>.xml`; **SVT:** `SVT\SVTBak\<series>_<last 7 of VIN>.xml`. The files are E-Sys's own FA / SVT XML, so **Load** opens them like any other.
@@ -231,7 +231,7 @@ The names are the heart of the project, and every name helps everyone with that 
 ## Command line
 ```
 python ocm\pipeline.py build | names | check     same as ESYS_OpenLauncher_Free's buttons
-python ocm\esys.py launch                         start E-Sys with Open CAFD Map
+python ocm\esys.py launch                         start E-Sys with ESYS_OpenLauncher_Free
 python ocm\runtime_defs.py --all                  rebuild the definitions E-Sys made on demand
 python ocm\defdb.py search 5AC --cafd 000043AF    query the definition DB
 python ocm\bc_tool.py show latest:BDC_BODY3 --group 3221
