@@ -200,14 +200,19 @@ def experimental(cfg=None):
 
 
 def check_java(esys_dir, cfg=None, out=print):
-    """The E-Sys's Java major version, or SystemExit with the reason it can't be started. Java 15+ (no Nashorn of
-    its own) is experimental: only with the setting on, and with the standalone Nashorn (downloaded if needed)."""
+    """Validate E-Sys's Java runtime. Java 15+ uses the standalone Nashorn runtime.
+    For Java 17 / E-Sys 26.x, enable the compatibility setting automatically: preserving an older
+    config.json with the previous default (off) must not prevent the launcher from starting E-Sys."""
     j = java_major(esys_dir)
     if j > NASHORN_LAST:
         ver = esys_version(esys_dir) or "unknown version"
-        if not experimental(cfg):
-            raise SystemExit(f"This E-Sys ({ver}) uses Java {j}. ESYS_OpenLauncher_Free's support for it is experimental: turn "
-                             f"on Settings > Options > \"{EXPERIMENTAL_LABEL}\" to try it.")
+        if cfg is not None and not cfg.get("experimental_java17", False):
+            cfg["experimental_java17"] = True
+            try:
+                config.save(cfg)
+                out(f"Java {j} compatibility was enabled automatically for E-Sys {ver}.")
+            except (OSError, TypeError, ValueError) as e:
+                out(f"NOTE couldn't save the Java {j} compatibility setting ({e}); continuing this launch.")
         ensure_nashorn(cfg, out)
     return j
 
