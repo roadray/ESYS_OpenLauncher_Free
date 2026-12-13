@@ -70,6 +70,7 @@ jobs:
           OCM_SETUP_NO_PAUSE: "1"
           OCM_SETUP_NO_SHORTCUTS: "1"
           OCM_SETUP_NO_LAUNCH: "1"
+          GH_TOKEN: ${{ github.token }}
         run: |
           $bat = (Resolve-Path "installer/ESYS_OpenLauncher_Free-Setup.bat").Path
           & cmd.exe /d /c "`"$bat`""
