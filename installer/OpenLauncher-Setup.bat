@@ -4,9 +4,9 @@ rem Double-click it. No admin rights or git needed. Re-run it any time to upgrad
 rem settings are kept). The PowerShell part below the marker does the work.
 rem
 rem Unattended / offline use (optional environment variables):
-rem   OCM_SETUP_DIR=<folder>   install folder (default %LOCALAPPDATA%\OpenCAFDMap)
+rem   OCM_SETUP_DIR=<folder>   install folder (default %LOCALAPPDATA%\ESYS_OpenLauncher_Free)
 rem   OCM_SETUP_ZIP=<file>     install from a downloaded OpenCAFDMap.zip instead of GitHub
-rem   OCM_SETUP_TAG=<tag>      install that release (e.g. v2.3.11, or a v3 preview v3.1.0-rc.1) instead of the latest
+rem   OCM_SETUP_TAG=<tag>      install that release (e.g. v0.1.0, or a v0 preview v0.2.0-rc.1) instead of the latest
 rem An existing ESYS_OpenLauncher_Free v2 install is asked whether to upgrade to v3 or stay on v2 (updated unattended
 rem from ESYS_OpenLauncher_Free v2, it stays on v2).
 rem   OCM_SETUP_QUIET=1        no questions (Python is not installed automatically in quiet mode)
@@ -80,7 +80,7 @@ if (-not (Test-Path $pyw)) { $pyw = $py }
 Say "Python: $py"
 
 # ---- which release
-# '' = GitHub's latest release (ESYS_OpenLauncher_Free v3). The copy of this script on the v2 branch (attached to v2
+# '' = GitHub's latest release (ESYS_OpenLauncher_Free v0). The copy of this script on the v2 branch (attached to v2
 # releases) says 'v2', so it installs and upgrades ESYS_OpenLauncher_Free v2.
 $Channel = ''
 function Get-NewestStable($major) {
