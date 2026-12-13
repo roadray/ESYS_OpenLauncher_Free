@@ -142,15 +142,33 @@ function Install-Python315 {
 }
 
 Say 'ESYS_OpenLauncher_Free 설치 프로그램' 'Cyan'
-Say 'Installer build: v0.3.3' 'DarkGray'
+Say 'Installer build: v0.3.4' 'DarkGray'
 Say '버전: GitHub 최신 커밋'
 Say "저장소: $RepoUrl`n"
 $default = if ($env:OCM_SETUP_DIR) { $env:OCM_SETUP_DIR } else { Join-Path $env:LOCALAPPDATA 'ESYS_OpenLauncher_Free' }
 $dir = [IO.Path]::GetFullPath((Ask '설치 폴더' $default))
-$upgrade = Test-Path (Join-Path $dir 'openlauncher.py')
 if (Test-Path (Join-Path $dir '.git')) { Fail 'Git으로 복제한 폴더입니다. 해당 폴더에서는 git pull로 업데이트하세요.' }
-if ((Test-Path $dir) -and -not $upgrade -and (Get-ChildItem $dir -Force | Select-Object -First 1)) {
-    Fail '선택한 폴더가 비어 있지 않고 기존 설치 폴더도 아닙니다. 새 폴더를 선택하세요.'
+
+# Recognize an existing launcher installation even if one of its main files
+# was removed or damaged. This allows repair/upgrade without rejecting it.
+$upgradeMarkers = @('openlauncher.py', 'launcher_start.py', '.installed_at', '.source_commit')
+$upgrade = $false
+foreach ($marker in $upgradeMarkers) {
+    if (Test-Path -LiteralPath (Join-Path $dir $marker)) { $upgrade = $true; break }
+}
+
+# Never overwrite an unrelated non-empty directory. If the default path is
+# occupied by unrelated files, automatically choose a clean sibling folder.
+if ((Test-Path -LiteralPath $dir -PathType Container) -and -not $upgrade -and
+    (Get-ChildItem -LiteralPath $dir -Force | Select-Object -First 1)) {
+    $baseDir = $dir
+    $suffix = 2
+    do {
+        $dir = "$baseDir-$suffix"
+        $suffix++
+    } while (Test-Path -LiteralPath $dir)
+    Say '기존 폴더에 다른 파일이 있어 안전하게 새 설치 폴더를 선택했습니다.' 'Yellow'
+    Say "새 설치 위치: $dir" 'Yellow'
 }
 
 function Refresh-PythonEnvironment {
@@ -247,7 +265,7 @@ try {
         Fail '다운로드한 소스에 launcher_start.py가 없습니다. GitHub 소스 패키지를 확인하세요.'
     }
     $new = $entry.Directory.FullName
-    $version = if (Test-Path (Join-Path $new 'VERSION')) { (Get-Content (Join-Path $new 'VERSION') -Raw).Trim() } else { 'v0.3.3' }
+    $version = if (Test-Path (Join-Path $new 'VERSION')) { (Get-Content (Join-Path $new 'VERSION') -Raw).Trim() } else { 'v0.3.4' }
     if ($upgrade) {
         Say "$version 업데이트 중... (workspace와 config.json은 보존됩니다.)" 'Yellow'
         Get-ChildItem $dir -Force | Where-Object { $Keep -notcontains $_.Name } | Remove-Item -Recurse -Force
