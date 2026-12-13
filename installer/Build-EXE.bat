@@ -8,6 +8,7 @@ set "SCRIPT=%~dp0Build-EXE.ps1"
 echo ============================================================
 echo   ESYS_OpenLauncher_Free EXE Builder
 echo ============================================================
+echo Version: v0.3.2
 echo Log: "%LOG%"
 echo.
 
