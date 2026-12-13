@@ -892,10 +892,15 @@ def install():
     tk.Misc._options = translated_options
 
     original_string_init = tk.StringVar.__init__
-    def translated_string_init(self, master=None, value=tk._default, name=None):
-        if isinstance(value, str):
-            value = tr(value)
-        return original_string_init(self, master=master, value=value, name=name)
+    def translated_string_init(self, *args, **kwargs):
+        # Python 3.15 no longer exposes tkinter._default. Avoid referencing
+        # Tkinter's private sentinel and only translate an explicitly supplied value.
+        args = list(args)
+        if len(args) >= 2 and isinstance(args[1], str):
+            args[1] = tr(args[1])
+        if isinstance(kwargs.get("value"), str):
+            kwargs["value"] = tr(kwargs["value"])
+        return original_string_init(self, *args, **kwargs)
     tk.StringVar.__init__ = translated_string_init
 
     original_set = tk.Variable.set
