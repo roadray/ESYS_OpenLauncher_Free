@@ -8,6 +8,20 @@ import tkinter as tk
 from tkinter import messagebox
 
 LANGUAGE = "ko"
+SUPPORTED_LANGUAGES = {"ko": "한국어", "en": "English", "ja": "日本語", "zh": "简体中文", "es": "Español", "fr": "Français", "ru": "Русский", "de": "Deutsch"}
+_LOCALE_TRANSLATIONS = {
+    "en": {},
+    "ja": {"Home":"ホーム","Settings":"設定","Activity":"履歴","Language":"言語","UI language":"表示言語","Appearance":"外観","Color theme":"カラーテーマ","Save settings":"設定を保存","Paths":"パス","Options":"オプション"},
+    "zh": {"Home":"主页","Settings":"设置","Activity":"活动记录","Language":"语言","UI language":"界面语言","Appearance":"外观","Color theme":"颜色主题","Save settings":"保存设置","Paths":"路径","Options":"选项"},
+    "es": {"Home":"Inicio","Settings":"Configuración","Activity":"Actividad","Language":"Idioma","UI language":"Idioma de la interfaz","Appearance":"Apariencia","Color theme":"Tema de color","Save settings":"Guardar configuración","Paths":"Rutas","Options":"Opciones"},
+    "fr": {"Home":"Accueil","Settings":"Paramètres","Activity":"Activité","Language":"Langue","UI language":"Langue de l’interface","Appearance":"Apparence","Color theme":"Thème de couleur","Save settings":"Enregistrer les paramètres","Paths":"Chemins","Options":"Options"},
+    "ru": {"Home":"Главная","Settings":"Настройки","Activity":"Журнал","Language":"Язык","UI language":"Язык интерфейса","Appearance":"Внешний вид","Color theme":"Цветовая тема","Save settings":"Сохранить настройки","Paths":"Пути","Options":"Параметры"},
+    "de": {"Home":"Startseite","Settings":"Einstellungen","Activity":"Aktivität","Language":"Sprache","UI language":"Oberflächensprache","Appearance":"Darstellung","Color theme":"Farbschema","Save settings":"Einstellungen speichern","Paths":"Pfade","Options":"Optionen"},
+}
+def set_language(language):
+    global LANGUAGE
+    LANGUAGE = language if language in SUPPORTED_LANGUAGES else "ko"
+
 
 _TRANSLATIONS = {
     "Home": "홈",
@@ -865,6 +879,8 @@ _FRAGMENTS = [
 def tr(value):
     if not isinstance(value, str):
         return value
+    if LANGUAGE != "ko":
+        return _LOCALE_TRANSLATIONS.get(LANGUAGE, {}).get(value, value)
     if value in _TRANSLATIONS:
         return _TRANSLATIONS[value]
     out = value
