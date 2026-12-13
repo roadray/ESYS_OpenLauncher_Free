@@ -1,4 +1,11 @@
 @echo off
+rem Keep a dedicated CMD window open even when this installer is started by double-click.
+if not defined ESYS_SETUP_KEEP_OPEN (
+    set "ESYS_SETUP_KEEP_OPEN=1"
+    start "ESYS_OpenLauncher_Free Installer" cmd.exe /k ""%~f0" %*"
+    exit /b
+)
+
 setlocal EnableExtensions
 chcp 65001 >nul
 title ESYS_OpenLauncher_Free Installer
