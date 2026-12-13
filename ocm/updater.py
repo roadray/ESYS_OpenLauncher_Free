@@ -339,19 +339,10 @@ def launcher_check():
     latest_sha = latest_branch_commit(branch)
     current_sha = installed_source_commit()
     if current_sha is None:
-        # Older installs predate the commit marker. Use VERSION to catch up installations
-        # older than this updater release; same-version legacy installs establish a safe baseline.
-        remote_version = _get(
-            f"https://raw.githubusercontent.com/{UPDATE_REPO}/{branch}/VERSION", 1024
-        ).decode("utf-8", "replace").strip().lstrip("v")
-        if cur and vtuple(remote_version) > vtuple(cur):
-            return cur, f"{branch}@{latest_sha}", True
-        try:
-            with open(SOURCE_MARKER, "w", encoding="ascii", newline="\n") as f:
-                f.write(latest_sha + "\n")
-        except OSError as e:
-            raise UpdateError(f"cannot save update baseline: {e}") from e
-        return cur, cur, False
+        # Legacy installs have no trustworthy record of the source commit. VERSION alone is
+        # insufficient because normal commits often do not bump the app version. Always offer
+        # the current branch once; the setup writes .source_commit after installing it.
+        return cur, f"{branch}@{latest_sha}", True
     return cur, f"{branch}@{latest_sha}", current_sha != latest_sha
 
 
