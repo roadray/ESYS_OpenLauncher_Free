@@ -420,7 +420,7 @@ class OpenLauncher(tk.Tk):
         theme_row = ttk.Frame(o, style="Card.TFrame")
         theme_row.pack(fill="x", pady=(0, 12))
         ttk.Label(theme_row, text="Color theme", style="CardBold.TLabel").pack(side="left")
-        self.theme_var = tk.StringVar(value=self.cfg.get("ui_theme", "dark"))
+        self.theme_var = tk.StringVar(value=ui.THEME_NAMES.get(self.cfg.get("ui_theme", "dark"), "Dark"))
         theme_box = ttk.Combobox(theme_row, textvariable=self.theme_var, state="readonly", width=18,
                                  values=list(ui.THEME_NAMES))
         theme_box.pack(side="left", padx=(14, 8))
@@ -482,18 +482,22 @@ class OpenLauncher(tk.Tk):
             self.vars[key].set(os.path.normpath(p))
 
     def change_theme(self, _event=None):
-        selected = self.theme_var.get()
-        if selected not in ui.THEME_NAMES:
-            return
+        label = self.theme_var.get()
+        selected = next((key for key, name in ui.THEME_NAMES.items() if i18n.tr(name) == label), "dark")
         self.cfg["ui_theme"] = selected
         config.save(self.cfg)
         self.f = ui.apply(self, selected)
         ui.dark_titlebar(self)
+        if hasattr(self, "log"):
+            self.log.tag_configure("head", foreground=ui.C["accent_hi"])
+            self.log.tag_configure("ok", foreground=ui.C["ok"])
+            self.log.tag_configure("err", foreground=ui.C["bad"])
+        if hasattr(self, "opt_menu"):
+            self.opt_menu.configure(bg=ui.C["card2"], fg=ui.C["text"], activebackground=ui.C["accent"],
+                                    activeforeground="#ffffff")
         self.write(f"Appearance theme changed: {ui.THEME_NAMES[selected]}")
 
     def save(self, quiet=False):
-        if hasattr(self, "theme_var"):
-            self.cfg["ui_theme"] = self.theme_var.get()
         for key, *_ in FIELDS:
             self.cfg[key] = self.vars[key].get().strip()
         self.cfg["series"] = series_code(self.cfg["series"]) or "G020"
