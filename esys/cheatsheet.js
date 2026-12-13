@@ -380,7 +380,7 @@
     head.add(refresh, gbc(3, 2, 0));
     p.add(head, Awt.BorderLayout.NORTH);
 
-    var state = { ix: null, tree: null, codes: [], view: [], sel: null };
+    var state = { ix: null, tree: null, codes: [], view: [], sel: null, selected: [] };
     var codeCols = ["Status", "Description", "Sheet"].map(tr);
     var codeModel = new Sw.table.AbstractTableModel({
       getRowCount: function () { return state.view.length; },
@@ -421,7 +421,8 @@
     }
     var codeTable = new Sw.JTable(codeModel);
     codeTable.setDefaultRenderer(java.lang.Object.class, statusRenderer(function (r) { return state.view[r].status; }));
-    codeTable.setSelectionMode(Sw.ListSelectionModel.SINGLE_SELECTION);
+    // Ctrl/Shift multi-selection; Apply processes every selected entry.
+    codeTable.setSelectionMode(Sw.ListSelectionModel.MULTIPLE_INTERVAL_SELECTION);
     codeTable.getColumnModel().getColumn(0).setPreferredWidth(130);
     codeTable.getColumnModel().getColumn(1).setPreferredWidth(330);
     codeTable.getColumnModel().getColumn(2).setPreferredWidth(110);
@@ -459,7 +460,7 @@
         return true;
       });
       codeModel.fireTableDataChanged();
-      state.sel = null; stepModel.fireTableDataChanged(); detail.setText(" ");
+      state.sel = null; state.selected = []; stepModel.fireTableDataChanged(); detail.setText(" ");
     }
     function recheck(keepSel) {
       if (!state.ix) return;
@@ -489,10 +490,16 @@
     }
     codeTable.getSelectionModel().addListSelectionListener(function (e) {
       if (e.getValueIsAdjusting()) return;
-      var i = codeTable.getSelectedRow();
-      state.sel = i >= 0 ? state.view[i] : null;
+      var rows = codeTable.getSelectedRows(), selected = [];
+      for (var n = 0; n < rows.length; n++) {
+        var row = codeTable.convertRowIndexToModel(rows[n]);
+        if (row >= 0 && row < state.view.length) selected.push(state.view[row]);
+      }
+      state.selected = selected;
+      state.sel = selected.length ? selected[0] : null;
       stepModel.fireTableDataChanged();
-      detail.setText(state.sel ? "<html><b>" + state.sel.code.desc + "</b>  (" + state.sel.code.sheet + ", " + state.sel.code.kind + ")</html>" : " ");
+      detail.setText(selected.length > 1 ? "<html><b>" + selected.length + " cheat sheet entries selected</b></html>" :
+        (state.sel ? "<html><b>" + state.sel.code.desc + "</b>  (" + state.sel.code.sheet + ", " + state.sel.code.kind + ")</html>" : " "));
     });
     show.addActionListener(function () { filterView(); });
     sheetBox.addActionListener(function () { filterView(); });
@@ -506,15 +513,19 @@
       status.setText(" ");
     });
     bApply.addActionListener(function () {
-      if (!state.sel) { status.setText("Pick an entry first."); return; }
-      var done = 0, skipped = [], errs = [];
-      state.sel.results.forEach(function (r) {
-        if (r.status === "ok" || r.status === "custom") {
-          try { if (r.status === "ok") applyStep(state.tree, r); else applyCustom(state.tree, r); done++; }
-          catch (e) { errs.push(r.fname + ": " + e); }
-        } else if (r.status !== "set") skipped.push((r.fname || r.step.addr + "/" + r.step.start) + " (" + STATUS[r.status].text + ")");
+      var entries = state.selected && state.selected.length ? state.selected.slice(0) : (state.sel ? [state.sel] : []);
+      if (!entries.length) { status.setText(tr("Pick an entry first.")); return; }
+      var done = 0, skipped = [], errs = [], applied = [];
+      entries.forEach(function (entry) {
+        entry.results.forEach(function (r) {
+          if (r.status === "ok" || r.status === "custom") {
+            try { if (r.status === "ok") applyStep(state.tree, r); else applyCustom(state.tree, r); done++; }
+            catch (e) { errs.push((r.fname || r.step.addr + "/" + r.step.start) + ": " + e); }
+          } else if (r.status !== "set") skipped.push((r.fname || r.step.addr + "/" + r.step.start) + " (" + STATUS[r.status].text + ")");
+        });
+        applied.push(entry.code.desc);
       });
-      log("Cheat Sheet: applied '" + state.sel.code.desc + "' (" + state.sel.code.sheet + "): " + done + " value(s)" +
+      log("Cheat Sheet: applied " + entries.length + " selected entr(y/ies) [" + applied.join(", ") + "]: " + done + " value(s)" +
           (skipped.length ? ", skipped " + skipped.join(", ") : "") + (errs.length ? ", errors " + errs.join("; ") : ""));
       recheck(true);
       status.setText(done + " " + tr("value(s) set in the FDL editor") + (skipped.length ? ", " + skipped.length + " " + tr("skipped") : "") +
