@@ -297,34 +297,39 @@ class OpenLauncher(tk.Tk):
         self._last_box.bind("<Configure>", lambda e: self._fit_last())
 
     def _build_launch_options(self, parent):
-        """"Launch options" under Start E-Sys: a dropdown menu of the ESYS_OpenLauncher_Free features E-Sys gets (or a clean
-        boot), and a one-line summary of what's on."""
-        C = ui.C
+        """Visible, directly clickable launch-option checkboxes (no popup menu)."""
         self.opt_vars = {k: tk.BooleanVar(value=esys.option(self.cfg, k)) for k in esys.OPTION_LABELS}
         row = ttk.Frame(parent, style="Card.TFrame")
-        row.pack(anchor="w", pady=(12, 0))
-        self.btn_opts = ttk.Button(row, text="⚙  Launch options  ▾", style="Ghost.TButton",
-                                   command=self._show_launch_menu)
-        self.btn_opts.pack(side="left")
+        row.pack(fill="x", anchor="w", pady=(12, 0))
+        header = ttk.Frame(row, style="Card.TFrame")
+        header.pack(fill="x")
+        ttk.Label(header, text="Launch options", style="CardBold.TLabel").pack(side="left")
+        ttk.Button(header, text="Turn all features on", style="Ghost.TButton",
+                   command=self._all_options_on).pack(side="right")
         self.opt_summary = ttk.Label(row, style="CardMuted.TLabel")
-        self.opt_summary.pack(side="left", padx=10)
-        m = self.opt_menu = tk.Menu(self, tearoff=0, bg=C["card2"], fg=C["text"], activebackground=C["accent"],
-                                    activeforeground="#ffffff", selectcolor=C["accent"], bd=0, relief="flat",
-                                    disabledforeground=C["faint"], font=self.f["body"])
-        for key, label, hlp in esys.LAUNCH_OPTIONS:
-            m.add_checkbutton(label=f"{label}    –  {hlp}", variable=self.opt_vars[key],
-                              command=lambda k=key: self._set_option(k))
-        m.add_separator()
-        m.add_checkbutton(label="Clean boot (troubleshooting)    –  start your E-Sys.bat as it is, "
-                                "no ESYS_OpenLauncher_Free features", variable=self.opt_vars["launch_clean"],
-                          command=lambda: self._set_option("launch_clean"))
-        m.add_separator()
-        m.add_command(label="Turn all features on", command=self._all_options_on)
+        self.opt_summary.pack(anchor="w", pady=(2, 6))
+        self.opt_checks = {}
+        for key, label, help_text in esys.LAUNCH_OPTIONS:
+            line = ttk.Frame(row, style="Card.TFrame")
+            line.pack(fill="x", anchor="w", pady=1)
+            check = ttk.Checkbutton(line, text=label, variable=self.opt_vars[key],
+                                    onvalue=True, offvalue=False, style="Card.TCheckbutton",
+                                    command=lambda k=key: self._set_option(k))
+            check.pack(side="left", anchor="w")
+            ttk.Label(line, text=help_text, style="CardMuted.TLabel",
+                      wraplength=650, justify="left").pack(side="left", padx=(10, 0))
+            self.opt_checks[key] = check
+        clean_line = ttk.Frame(row, style="Card.TFrame")
+        clean_line.pack(fill="x", anchor="w", pady=(3, 1))
+        clean = ttk.Checkbutton(clean_line, text="Clean boot (troubleshooting)",
+                                variable=self.opt_vars["launch_clean"], onvalue=True, offvalue=False,
+                                style="Card.TCheckbutton",
+                                command=lambda: self._set_option("launch_clean"))
+        clean.pack(side="left", anchor="w")
+        ttk.Label(clean_line, text="Start E-Sys.bat as-is, without launcher features",
+                  style="CardMuted.TLabel").pack(side="left", padx=(10, 0))
+        self.opt_checks["launch_clean"] = clean
         self._sync_options()
-
-    def _show_launch_menu(self):
-        b = self.btn_opts
-        self.opt_menu.tk_popup(b.winfo_rootx(), b.winfo_rooty() + b.winfo_height() + 2)
 
     def _all_options_on(self):
         for k, v in self.opt_vars.items():
@@ -342,12 +347,12 @@ class OpenLauncher(tk.Tk):
                    "(from the next E-Sys start)")
 
     def _sync_options(self):
-        """Clean boot greys out the features; labels off greys out 'on demand'. Summary + Start button follow."""
+        """Disable dependent checkboxes and update the summary and Start button."""
         state = {k: bool(v.get()) for k, v in self.opt_vars.items()}
         clean = state["launch_clean"]
-        for i, (key, _, _) in enumerate(esys.LAUNCH_OPTIONS):
+        for key, check in self.opt_checks.items():
             dis = clean or (key == "launch_on_demand" and not state["launch_labels"])
-            self.opt_menu.entryconfigure(i, state="disabled" if dis else "normal")
+            check.state(["disabled"] if dis else ["!disabled"])
         off = esys.options_off(state)
         if clean:
             self.opt_summary.configure(text="Clean boot: E-Sys.bat as it is, no ESYS_OpenLauncher_Free features",
@@ -492,9 +497,6 @@ class OpenLauncher(tk.Tk):
             self.log.tag_configure("head", foreground=ui.C["accent_hi"])
             self.log.tag_configure("ok", foreground=ui.C["ok"])
             self.log.tag_configure("err", foreground=ui.C["bad"])
-        if hasattr(self, "opt_menu"):
-            self.opt_menu.configure(bg=ui.C["card2"], fg=ui.C["text"], activebackground=ui.C["accent"],
-                                    activeforeground="#ffffff")
         self.write(f"Appearance theme changed: {ui.THEME_NAMES[selected]}")
 
     def save(self, quiet=False):
