@@ -111,6 +111,7 @@ _TRANSLATIONS = {
     "Launcher up to date": "런처가 최신 상태입니다",
     "Launcher updates off": "런처 업데이트가 꺼져 있습니다",
     "Update launcher": "런처 업데이트",
+    "Launcher update available on GitHub": "GitHub에 새 런처 업데이트가 있습니다.",
     "E-Sys is already running": "E-Sys가 이미 실행 중입니다",
     "Start E-Sys": "E-Sys 실행",
     "Start E-Sys (clean boot)": "E-Sys 클린 실행",
