@@ -8,6 +8,7 @@ on:
       - "esys/**"
       - "tests/**"
       - "openlauncher.py"
+      - "launcher_start.py"
       - "installer/**"
       - "assets/**"
       - "names/**"
@@ -20,6 +21,7 @@ on:
       - "esys/**"
       - "tests/**"
       - "openlauncher.py"
+      - "launcher_start.py"
       - "installer/**"
       - "assets/**"
       - "names/**"
@@ -36,7 +38,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Compile every Python file
-        run: python -W error::SyntaxWarning -m compileall -q ocm tests openlauncher.py
+        run: python -W error::SyntaxWarning -m compileall -q ocm tests openlauncher.py launcher_start.py
       - name: Regression tests
         run: python -m unittest discover -s tests -v
       - name: Validate installer PowerShell script
@@ -68,7 +70,7 @@ jobs:
           if ($errors.Count) { throw ("EXE builder PowerShell parse failed: " + (($errors | ForEach-Object { $_.Message }) -join "; ")) }
           if (-not (Test-Path "installer/Build-EXE.bat")) { throw "EXE builder BAT is missing" }
           $script = Get-Content -Raw "installer/Build-EXE.ps1"
-          foreach ($required in @("--onedir", "--windowed", "launcher_start.py", "PyInstaller")) {
+          foreach ($required in @("--onedir", "--windowed", "launcher_start.py", "--self-test", "Packaged EXE startup self-test")) {
             if ($script -notlike "*$required*") { throw "EXE builder is missing required option: $required" }
           }
           Write-Host "EXE builder syntax and configuration checks passed"
