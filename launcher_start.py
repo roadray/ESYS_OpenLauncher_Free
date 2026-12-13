@@ -8,6 +8,7 @@ the .py resource as an archive/directory, producing "can't find __main__".
 from __future__ import annotations
 
 import os
+import sys
 import traceback
 from pathlib import Path
 
@@ -51,12 +52,28 @@ def report_startup_error() -> None:
             pass
 
 
+def main() -> int:
+    # A direct import is visible to PyInstaller's module analysis and bundles
+    # the launcher as Python bytecode instead of treating openlauncher.py as data.
+    import openlauncher
+
+    if "--self-test" in sys.argv:
+        # Build-time smoke test: verify the frozen executable can import the
+        # complete GUI module and its core dependencies without opening a window.
+        required = ("OpenLauncher", "appicon", "config", "esys", "pipeline", "updater", "i18n")
+        missing = [name for name in required if not hasattr(openlauncher, name)]
+        if missing:
+            raise RuntimeError("Missing launcher components: " + ", ".join(missing))
+        return 0
+
+    openlauncher.appicon.set_app_id()
+    openlauncher.OpenLauncher().mainloop()
+    return 0
+
+
 if __name__ == "__main__":
     try:
-        # A direct import is visible to PyInstaller's module analysis.
-        import openlauncher
-
-        openlauncher.appicon.set_app_id()
-        openlauncher.OpenLauncher().mainloop()
+        raise SystemExit(main())
     except BaseException:
         report_startup_error()
+        raise
