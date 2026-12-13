@@ -50,7 +50,7 @@ def _monogram(size):
         "Y": ("10001", "10001", "01010", "00100", "00100", "00100", "00100"),
     }
     unit = max(1, size // 48)
-    letters = "ESYS"
+    letters = "ESYS" if size >= 32 else "E"
     gap = max(1, unit // 2)
     total = len(letters) * 5 * unit + (len(letters) - 1) * gap
     x0 = int(center - total / 2)
