@@ -650,6 +650,190 @@ _FRAGMENTS = [
     [
         "Import",
         "가져오기"
+    ],
+    [
+        "Your definitions were made by another ESYS_OpenLauncher_Free or definitions version:",
+        "다른 ESYS_OpenLauncher_Free 또는 다른 정의 파일 버전으로 생성된 정의입니다:"
+    ],
+    [
+        "applying the installed names to them",
+        "설치된 이름 정보를 적용합니다"
+    ],
+    [
+        "Start E-Sys is available again when this is done",
+        "작업이 끝나면 E-Sys 실행을 다시 사용할 수 있습니다"
+    ],
+    [
+        "press Apply names to retry",
+        "다시 시도하려면 이름 적용을 누르세요"
+    ],
+    [
+        "You changed or added",
+        "다음 항목을 변경하거나 추가했습니다:"
+    ],
+    [
+        "file(s) in names/definitions/data",
+        "개 파일 (names/definitions/data 폴더)"
+    ],
+    [
+        "They will be backed up to",
+        "다음 위치에 백업됩니다:"
+    ],
+    [
+        "and replaced by the published versions. Continue?",
+        "공개된 버전으로 교체됩니다. 계속할까요?"
+    ],
+    [
+        "UPDATE FAILED",
+        "업데이트 실패"
+    ],
+    [
+        "Launcher: installed",
+        "런처: 설치됨"
+    ],
+    [
+        "Launcher (git clone):",
+        "런처 (Git 복제본):"
+    ],
+    [
+        "If the clone has local edits or commits, Force update saves them and updates anyway.",
+        "Git 복제본에 로컬 수정 또는 커밋이 있으면 강제 업데이트 시 백업한 뒤 업데이트합니다."
+    ],
+    [
+        "Close E-Sys first:",
+        "먼저 E-Sys를 종료하세요:"
+    ],
+    [
+        "it runs Open CAFD Map's files from this install, and the update replaces them.",
+        "E-Sys가 현재 설치 폴더의 Open CAFD Map 파일을 사용 중이며 업데이트 시 해당 파일이 교체됩니다."
+    ],
+    [
+        "Restarting ESYS_OpenLauncher_Free on the updated code...",
+        "업데이트된 코드로 런처를 다시 시작합니다..."
+    ],
+    [
+        "Force update now?",
+        "지금 강제 업데이트할까요?"
+    ],
+    [
+        "uncommitted changes are saved to a git stash",
+        "커밋되지 않은 변경 사항은 Git stash에 저장됩니다"
+    ],
+    [
+        "local commits are saved to a branch named",
+        "로컬 커밋은 다음 이름의 브랜치에 보관됩니다:"
+    ],
+    [
+        "Confirm, back up edited shared files, then run setup for this folder",
+        "수정된 공용 파일을 백업한 후 이 폴더에 설치 프로그램을 실행합니다"
+    ],
+    [
+        "ESYS_OpenLauncher_Free closes and",
+        "런처를 종료하고"
+    ],
+    [
+        "is installed into",
+        "다음 위치에 설치합니다:"
+    ],
+    [
+        "starts again when it's done.",
+        "완료되면 다시 시작합니다."
+    ],
+    [
+        "Backed up",
+        "백업 완료"
+    ],
+    [
+        "edited file(s) to",
+        "개의 수정된 파일을 다음 위치에 백업했습니다:"
+    ],
+    [
+        "To come back: Updates > Back to stable",
+        "복귀 방법: 업데이트 > 정식 버전으로 복귀"
+    ],
+    [
+        "This switches the git clone in",
+        "다음 위치의 Git 복제본을 전환합니다:"
+    ],
+    [
+        "Looking for the preview:",
+        "미리보기 버전 확인 중:"
+    ],
+    [
+        "Looking for the stable release:",
+        "정식 버전 확인 중:"
+    ],
+    [
+        "Go back to stable now?",
+        "지금 정식 버전으로 돌아갈까요?"
+    ],
+    [
+        "You don't need a full build anymore.",
+        "이제 전체 생성 작업은 필요하지 않습니다."
+    ],
+    [
+        "Build labels on demand is off in Launch options",
+        "실행 옵션에서 '설명 필요 시 생성'이 꺼져 있습니다"
+    ],
+    [
+        "A full build reads every CAFD in your psdzdata for one main series and can take half an hour or more.",
+        "전체 생성은 메인 시리즈의 psdzdata에 있는 모든 CAFD를 읽으며 30분 이상 걸릴 수 있습니다."
+    ],
+    [
+        "Run a full build anyway?",
+        "그래도 전체 생성을 실행할까요?"
+    ],
+    [
+        "Set the E-Sys folder first (it is used to decrypt your psdzdata).",
+        "먼저 E-Sys 폴더를 지정하세요 (psdzdata 복호화에 사용됩니다)."
+    ],
+    [
+        "Clean boot needs",
+        "클린 실행에는 다음 파일이 필요합니다:"
+    ],
+    [
+        "which doesn't exist in this E-Sys folder.",
+        "이 E-Sys 폴더에 파일이 없습니다."
+    ],
+    [
+        "Long blocks (light curves, staging data) are shortened in tables; the details pane has them in full.",
+        "긴 데이터 블록(라이트 커브, 스테이징 데이터)은 표에서 축약되며 상세 창에서 전체 내용을 확인할 수 있습니다."
+    ],
+    [
+        "Preparing definitions for your backups ...",
+        "백업에 필요한 정의 파일을 준비하는 중..."
+    ],
+    [
+        "New backups keep the source backup's signature block.",
+        "새 백업은 원본 백업의 서명 블록을 유지합니다."
+    ],
+    [
+        "Restore one low-risk change first (see docs/BC_EDITOR.md).",
+        "먼저 위험도가 낮은 변경 하나로 테스트하세요 (docs/BC_EDITOR.md 참고)."
+    ],
+    [
+        "Originals are never modified.",
+        "원본 파일은 절대 수정하지 않습니다."
+    ],
+    [
+        "Show the result of a staging action in the status line (red = refused, green = staged).",
+        "변경 예약 결과를 상태 표시줄에 표시합니다 (빨강 = 거부, 초록 = 예약됨)."
+    ],
+    [
+        "Start with a roomy details/staging pane (~600 px) instead of an equal-weight split.",
+        "동일한 비율 대신 상세/변경 예약 영역을 약 600px로 넓게 표시합니다."
+    ],
+    [
+        "Custom value (hex, e.g. 01000B5A... or 01, 00, 0B, 5A, ...)",
+        "사용자 지정 값 (16진수, 예: 01000B5A 또는 01, 00, 0B, 5A 등)"
+    ],
+    [
+        "Value",
+        "값"
+    ],
+    [
+        "Import new backups from source folder",
+        "원본 폴더에서 새 백업 가져오기"
     ]
 ]
 
