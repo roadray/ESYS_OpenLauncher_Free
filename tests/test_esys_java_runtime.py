@@ -28,6 +28,14 @@ class JavaRuntimeSelection(unittest.TestCase):
     def test_e_sys_26_10_line_is_enabled_for_tools(self):
         self.assertIn("26.10.", esys.TESTED_ESYS)
 
+    def test_java17_tool_loader_has_startup_retry_and_engine_fallback(self):
+        root = Path(__file__).resolve().parents[1]
+        tools = (root / "esys" / "tools.js").read_text(encoding="utf-8")
+        agent = (root / "esys" / "agent.js").read_text(encoding="utf-8")
+        self.assertIn('"25.,26.10."', tools)
+        self.assertIn("waiting for E-Sys OutlookBarPanel", tools)
+        self.assertIn("NashornScriptEngineFactory", agent)
+
 
 
 if __name__ == "__main__":
