@@ -71,27 +71,27 @@ try {
         $PyArgs = @()
     }
 
-    $Args = @()
-    $Args += $PyArgs
-    $Args += @('-m','PyInstaller','--noconfirm','--clean','--windowed','--onedir',
+    $PyInstallerArgs = @()
+    $PyInstallerArgs += $PyArgs
+    $PyInstallerArgs += @('-m','PyInstaller','--noconfirm','--clean','--windowed','--onedir',
         '--name',$AppName,'--paths',(Join-Path $Root 'ocm'),
         '--distpath',$DistRoot,'--workpath',$WorkRoot,'--specpath',$SpecRoot)
     $Icon = Join-Path $Root 'assets\openlauncher.ico'
-    if (Test-Path -LiteralPath $Icon) { $Args += @('--icon',$Icon) }
+    if (Test-Path -LiteralPath $Icon) { $PyInstallerArgs += @('--icon',$Icon) }
 
     foreach ($folder in @('assets','ocm','esys','data','definitions','names','docs')) {
         $source = Join-Path $Root $folder
         if (Test-Path -LiteralPath $source -PathType Container) {
-            $Args += @('--add-data',("$source;" + $folder))
+            $PyInstallerArgs += @('--add-data',("$source;" + $folder))
         }
     }
     foreach ($file in @('VERSION','definitions.json','config.example.json','LICENSE')) {
         $source = Join-Path $Root $file
         if (Test-Path -LiteralPath $source -PathType Leaf) {
-            $Args += @('--add-data',("$source;."))
+            $PyInstallerArgs += @('--add-data',("$source;."))
         }
     }
-    $Args += @('--collect-submodules','ocm','--hidden-import','config','--hidden-import','esys',
+    $PyInstallerArgs += @('--collect-submodules','ocm','--hidden-import','config','--hidden-import','esys',
         '--hidden-import','esys_targets','--hidden-import','pipeline','--hidden-import','updater',
         '--hidden-import','appicon','--hidden-import','ui_theme','--hidden-import','i18n',
         (Join-Path $Root 'launcher_start.py'))
