@@ -29,7 +29,7 @@ class LiveBranchUpdates(unittest.TestCase):
                 mock.patch.object(U, "is_git_clone", return_value=False),
                 mock.patch.object(U, "is_preview", return_value=preview),
                 mock.patch.object(U, "latest_branch_commit", return_value=latest),
-                mock.patch.object(U, "_get", return_value=b"v0.1.1\\n"),
+                mock.patch.object(U, "_get", return_value=b"v0.1.1\n"),
             ]
             for p in patches:
                 p.start()
