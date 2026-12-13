@@ -18,7 +18,7 @@ ROOT = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(ROOT, "ocm"))
 import config  # noqa: E402
 import esys  # noqa: E402
-from esys_targets import CHASSIS_TARGET, SERIES_CHASSIS, TARGET_CHASSIS, explain, explain_istep  # noqa: E402
+from esys_targets import CHASSIS_TARGET, SERIES_CHASSIS, TARGET_CHASSIS, explain  # noqa: E402
 import pipeline  # noqa: E402
 import updater  # noqa: E402
 import appicon  # noqa: E402
@@ -448,25 +448,6 @@ class OpenLauncher(tk.Tk):
         chassis.bind("<<ComboboxSelected>>",
                      lambda _: target_help.configure(text=explain(chassis.get())))
 
-        ttk.Label(target, text="E-Sys Open Connection target lookup", style="CardH.TLabel"
-                  ).pack(anchor="w", pady=(14, 4))
-        ttk.Label(target, text="Paste the I-Step/Project or the complete E-Sys TargetSelector diagnostic line. "
-                               "The launcher extracts Project and VehicleInfo, then appends the matching Series "
-                               "list from its FA/KIS reference table. This is a launcher lookup; E-Sys's own "
-                               "diagnostic line remains unchanged.",
-                  style="CardMuted.TLabel", wraplength=760, justify="left").pack(anchor="w", pady=(0, 8))
-        istep_row = ttk.Frame(target, style="Card.TFrame")
-        istep_row.pack(fill="x")
-        istep_var = tk.StringVar()
-        istep_entry = ttk.Entry(istep_row, textvariable=istep_var, width=42)
-        istep_entry.pack(side="left")
-        istep_result = ttk.Label(target, text="TargetSelector: Project=..., VehicleInfo=..., Series= ...",
-                                 style="CardMuted.TLabel", wraplength=760, justify="left")
-        istep_result.pack(anchor="w", fill="x", pady=(8, 0))
-        def update_istep_result(*_):
-            psdz_home = config.psdzdata_dir(self.cfg)
-            istep_result.configure(text=explain_istep(istep_var.get(), psdzdata_dir=psdz_home))
-        istep_var.trace_add("write", update_istep_result)
 
         o = ui.card(page, padding=(22, 16))
         o.outer.pack(fill="x", pady=(14, 0))
