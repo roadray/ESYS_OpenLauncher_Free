@@ -11,7 +11,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(os.path.dirname(HERE), "ocm"))
 import updater as U  # noqa: E402
 
-SETUP = b"@echo off\r\nrem OCM_SETUP_TAG OCM_SETUP_COMMIT\r\n#PS-START\r\n$Repo = '" + U.UPDATE_REPO.encode() + b"'\r\n"
+SETUP = (b"@echo off\\r\\nset REPO_API=https://api.github.com/repos/roadray/ESYS_OpenLauncher_Free/contents/"
+         b"installer/ESYS_OpenLauncher_Free-Setup.ps1?ref=main\\r\\nrem Git blob SHA-1 verified\\r\\n")
+SETUP_PS1 = b"$env:OCM_SETUP_COMMIT; $env:OCM_SETUP_TAG\\r\\n"
 SHA_A = "a" * 40
 SHA_B = "b" * 40
 
@@ -64,7 +66,7 @@ class LiveBranchUpdates(unittest.TestCase):
         self.assertIsNone(saved)
 
     def test_setup_is_invoked_with_exact_commit_and_branch(self):
-        with mock.patch.object(U, "_get", return_value=SETUP):
+        with mock.patch.object(U, "_get", side_effect=[SETUP, SETUP_PS1]):
             with mock.patch.object(U, "launcher_blocker", return_value=None):
                 with mock.patch.object(U.subprocess, "Popen") as popen:
                     U.launcher_update(version="main@" + SHA_B, out=lambda *_: None)
