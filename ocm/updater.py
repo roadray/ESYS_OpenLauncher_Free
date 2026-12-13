@@ -200,12 +200,10 @@ SOURCE_MARKER = os.path.join(config.ROOT, ".source_commit")
 COMMIT_RE = re.compile(r"^[0-9a-f]{40}$")
 KEEP = ("workspace", "config.json")             # what setup keeps on an upgrade (must match OpenLauncher-Setup.bat)
 
-# Release channels, by tag (fixed in code like UPDATE_REPO):
-#   v0.x.y        ESYS_OpenLauncher_Free v0, the current version: GitHub's "latest" release, built from main
-#   v0.x.y-rc.N   v0 previews: GitHub pre-releases from the v0-testing branch, followed only by preview installs
-#   legacy v2.x.y  ESYS_OpenLauncher_Free v2 maintenance releases from the v2 branch, never "latest"
-# Current v0 installs follow the v0 channel; legacy v2 installs remain on v2 until explicitly upgraded.
-# Setup is always given the exact tag to install. Names (definitions.json) come from main for every version.
+# Release tags remain available for pinned/manual installs and stable rollback.
+# Normal v0 installs now track the exact commit on main; preview installs track v0-testing.
+# Git clones continue to use git fast-forward updates. Setup always receives an exact tag or commit SHA,
+# never an unpinned "latest" archive. Definitions updates remain independently checksum-verified.
 CHANNEL = 0
 PREVIEW_BRANCH = "v0-testing"
 LEGACY_PREVIEW_BRANCHES = ()          # no legacy preview branch aliases
