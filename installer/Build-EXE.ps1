@@ -51,6 +51,12 @@ try {
     Write-Host '============================================================'
     $Version = (Get-Content -LiteralPath (Join-Path $Root 'VERSION') -Raw).Trim()
     Write-Step "Version: $Version"
+    $EntryPoint = Join-Path $Root 'launcher_start.py'
+    if (-not (Test-Path -LiteralPath $EntryPoint -PathType Leaf)) { throw "Launcher entry point is missing: $EntryPoint" }
+    $EntryText = Get-Content -LiteralPath $EntryPoint -Raw
+    if ($EntryText -match 'runpy\\.run_path') { throw 'Obsolete launcher_start.py detected (runpy.run_path). Download the latest GitHub source ZIP and extract it to a NEW folder before building.' }
+    $EntryHash = (Get-FileHash -LiteralPath $EntryPoint -Algorithm SHA256).Hash
+    Write-Step "Entry point SHA256: $EntryHash"
     $Python = Find-Python
     Write-Step "Python: $Python"
 
@@ -105,6 +111,11 @@ try {
 
     $Exe = Join-Path $DistRoot "$AppName\$AppName.exe"
     if (-not (Test-Path -LiteralPath $Exe -PathType Leaf)) { throw "Build finished but EXE was not found: $Exe" }
+    Write-Step 'Running packaged EXE startup self-test...'
+    & $Exe --self-test
+    $SelfTestExit = $LASTEXITCODE
+    if ($SelfTestExit -ne 0) { throw "Packaged EXE startup self-test failed with exit code $SelfTestExit. See the build log and launcher startup log." }
+    Write-Host 'Packaged EXE startup self-test passed.' -ForegroundColor Green
     $Info = @(
         "Application=$AppName"
         "Version=$Version"
