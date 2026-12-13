@@ -94,14 +94,28 @@ def target_series(target):
     return [display_series(value) for value in values]
 
 
-def explain_istep(value):
-    """Resolve an I-step such as F001_26_03_550_V_004_000_000 to its VehicleInfo and Series list."""
+def explain_istep(value, psdzdata_dir=None):
+    """Resolve an I-step and verify its VehicleInfo target exists in the configured E-Sys PSdZData."""
     raw = (value or "").strip().upper()
     match = re.match(r"^([A-Z]{1,4}\d{2,3})(?:[_-]|$)", raw)
     if not match:
         return "Enter an I-step, e.g. F001_26_03_550_V_004_000_000"
     vehicle_info = match.group(1)
+
+    # E-Sys stores target projects under <PsdzHome>\\psdzdata\\mainseries\\<VehicleInfo>.
+    # Do not silently report a match from the bundled reference tables when the user's installed
+    # PSdZData does not contain that target.
+    if not psdzdata_dir:
+        return f"VehicleInfo={vehicle_info}  >  PSdZData path is not configured in E-Sys settings"
+    target_dir = os.path.join(os.path.abspath(psdzdata_dir), "mainseries", vehicle_info)
+    if not os.path.isdir(target_dir):
+        return f"VehicleInfo={vehicle_info}  >  not found in configured PSdZData: {target_dir}"
+    if not any(os.path.isdir(os.path.join(target_dir, name)) and name.upper().startswith(vehicle_info + "_")
+               for name in os.listdir(target_dir)):
+        return f"VehicleInfo={vehicle_info}  >  no I-Step target project found in {target_dir}"
+
     series = target_series(vehicle_info)
     if not series:
-        return f"VehicleInfo={vehicle_info}  >  Series= not found in the installed psdzdata tables"
+        return (f"VehicleInfo={vehicle_info}  >  target exists in PSdZData, but its Series mapping is "
+                "not in the launcher's reference table; update launcher definitions")
     return f"VehicleInfo={vehicle_info}  >  Series= {', '.join(series)}"
