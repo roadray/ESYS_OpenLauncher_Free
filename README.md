@@ -2,7 +2,7 @@
 
 **ESYS_OpenLauncher_Free** is a free, open-source launcher for BMW E-Sys. It restores readable coding names in F- and G-chassis CAFDs using your own psdzdata and community-maintained definitions, and adds a set of useful tools directly inside E-Sys.
 
-**Version:** `v0.3.8` · **Source / latest updates:** [GitHub main branch](https://github.com/roadray/ESYS_OpenLauncher_Free/tree/main) · **Releases:** [GitHub Releases](https://github.com/roadray/ESYS_OpenLauncher_Free/releases)
+**Version:** `v0.3.9` · **Source / latest updates:** [GitHub main branch](https://github.com/roadray/ESYS_OpenLauncher_Free/tree/main) · **Releases:** [GitHub Releases](https://github.com/roadray/ESYS_OpenLauncher_Free/releases)
 
 **v0.1.4 maintenance update:** preserves Java 9+ module-access options from the installed `E-Sys.bat` when launching newer E-Sys / Java runtimes. The setup PowerShell script is saved with a UTF-8 BOM for Windows PowerShell 5.1 Korean text, and setup errors now return a non-zero exit code.
 
@@ -276,4 +276,4 @@ workspace\                 (created locally, git-ignored) DB, decrypted cache, d
 Code: MIT ([LICENSE](LICENSE)). Names in `names\`: CC0 ([names/LICENSE](names/LICENSE)), so anyone can reuse them. Files in `definitions\` keep the licence stated in them; otherwise CC0.
 
 
-**v0.3.8:** The E-Sys Open Connection lookup now displays the FA/KIS Series mapping even when the local PSdZData path is not configured or its VehicleInfo folder is missing; any local-data problem appears as a separate note. E-Sys now uses SWT's Windows HiDPI autoscaling (`quarter` mode) by default, including monitor-change rescaling. A fixed scale in Settings remains available as an override.
+**v0.3.9:** The E-Sys Open Connection lookup accepts either a plain I-Step/Project or the full `TargetSelector: Project=..., VehicleInfo=...` diagnostic line, then displays `Series=...` alongside those fields. This Series display is shown in the launcher Settings lookup; E-Sys's own diagnostic output remains unchanged.
