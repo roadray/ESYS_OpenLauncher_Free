@@ -83,6 +83,20 @@ def _png(size):
             chunk(b"IDAT", zlib.compress(raw, 9)) + chunk(b"IEND", b""))
 
 
+def _ico():
+    """Build a multi-resolution Windows ICO containing PNG-compressed RGBA frames."""
+    sizes = (16, 24, 32, 48, 64, 128, 256)
+    frames = [_png(n) for n in sizes]
+    offset = 6 + 16 * len(frames)
+    header = struct.pack("<HHH", 0, 1, len(frames))
+    entries = bytearray()
+    for n, data in zip(sizes, frames):
+        entries.extend(struct.pack("<BBBBHHII", 0 if n == 256 else n,
+                                   0 if n == 256 else n, 0, 0, 1, 32, len(data), offset))
+        offset += len(data)
+    return header + entries + b"".join(frames)
+
+
 def ensure_bmw_assets():
     """Create PNG/ICO assets from vector-like geometry using only the standard library."""
     os.makedirs(ASSETS, exist_ok=True)
@@ -91,17 +105,8 @@ def ensure_bmw_assets():
             f.write(_png(256))
         with open(SMALL_PNG, "wb") as f:
             f.write(_png(40))
-        sizes = (16, 24, 32, 48, 64, 128, 256)
-        frames = [_png(n) for n in sizes]
-        offset = 6 + 16 * len(frames)
-        header = struct.pack("<HHH", 0, 1, len(frames))
-        entries = bytearray()
-        for n, data in zip(sizes, frames):
-            entries.extend(struct.pack("<BBBBHHII", 0 if n == 256 else n,
-                                       0 if n == 256 else n, 0, 0, 1, 32, len(data), offset))
-            offset += len(data)
         with open(ICO, "wb") as f:
-            f.write(header + entries + b"".join(frames))
+            f.write(_ico())
         return True
     except OSError:
         return False
