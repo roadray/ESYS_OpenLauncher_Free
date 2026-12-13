@@ -17,14 +17,17 @@ function Write-Step([string]$Message) { Write-Host $Message -ForegroundColor Cya
 function Find-Python {
     if ($PythonPath) {
         if (-not (Test-Path -LiteralPath $PythonPath)) { throw "Python executable not found: $PythonPath" }
-        return (Resolve-Path -LiteralPath $PythonPath).Path
+        $explicitPython = (Resolve-Path -LiteralPath $PythonPath).Path
+        & $explicitPython -c "import sys, tkinter; assert (3,10) <= sys.version_info[:2] <= (3,14)"
+        if ($LASTEXITCODE -ne 0) { throw 'PythonPath must point to Python 3.10-3.14 with tkinter; Python 3.15 is not supported by the pinned PyInstaller 6.x build tool.' }
+        return $explicitPython
     }
     foreach ($name in @('python.exe', 'python')) {
         $cmd = Get-Command $name -ErrorAction SilentlyContinue
         if ($cmd) {
             $candidate = $cmd.Source
             try {
-                & $candidate -c "import sys, tkinter; assert sys.version_info >= (3,10)" 2>$null
+                & $candidate -c "import sys, tkinter; assert (3,10) <= sys.version_info[:2] <= (3,14)" 2>$null
                 if ($LASTEXITCODE -eq 0) { return $candidate }
             } catch { }
         }
@@ -33,7 +36,7 @@ function Find-Python {
     if ($py) {
         foreach ($ver in @('3.12','3.13','3.14','3.11','3.10')) {
             try {
-                & $py.Source "-$ver" -c "import sys, tkinter; assert sys.version_info >= (3,10)" 2>$null
+                & $py.Source "-$ver" -c "import sys, tkinter; assert (3,10) <= sys.version_info[:2] <= (3,14)" 2>$null
                 if ($LASTEXITCODE -eq 0) { return "py.exe -$ver" }
             } catch { }
         }
