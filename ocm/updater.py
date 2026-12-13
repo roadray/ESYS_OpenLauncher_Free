@@ -195,7 +195,7 @@ def update(cfg, out=print):
 # ------------------------------------------------------------------ launcher (code) updates
 # The launcher itself is updated by the release's own OpenLauncher-Setup.bat, run for THIS install's folder
 # (OCM_SETUP_DIR), so an install in a custom folder is upgraded in place and never duplicated into the default.
-SETUP_URL = f"https://raw.githubusercontent.com/{UPDATE_REPO}/{UPDATE_BRANCH}/installer/OpenLauncher-Setup.bat"
+SETUP_URL = f"https://raw.githubusercontent.com/{UPDATE_REPO}/{UPDATE_BRANCH}/installer/ESYS_OpenLauncher_Free-Setup.bat"
 SOURCE_MARKER = os.path.join(config.ROOT, ".source_commit")
 COMMIT_RE = re.compile(r"^[0-9a-f]{40}$")
 KEEP = ("workspace", "config.json")             # what setup keeps on an upgrade (must match OpenLauncher-Setup.bat)
@@ -351,12 +351,12 @@ def launcher_update(cfg=None, out=print, version=None):
     data = _get(SETUP_URL, 1024 * 1024, timeout=60)
     text = data.decode("utf-8", "replace")
     if not text.lstrip().lower().startswith("@echo off") or "#PS-START" not in text or f"'{UPDATE_REPO}'" not in text:
-        raise UpdateError("the downloaded setup script doesn't look like OpenLauncher-Setup.bat; nothing was changed")
+        raise UpdateError("the downloaded setup script doesn't look like ESYS_OpenLauncher_Free-Setup.bat; nothing was changed")
     if "OCM_SETUP_COMMIT" not in text or "OCM_SETUP_TAG" not in text:
         raise UpdateError("the current setup script cannot install a pinned GitHub commit; nothing was changed")
     tmp = os.path.join(os.environ.get("TEMP") or config.ROOT, "ESYS_OpenLauncher_Free-update")
     os.makedirs(tmp, exist_ok=True)
-    bat = os.path.join(tmp, "OpenLauncher-Setup.bat")
+    bat = os.path.join(tmp, "ESYS_OpenLauncher_Free-Setup.bat")
     with open(bat, "wb") as f:
         f.write(data)
     env = dict(os.environ, OCM_SETUP_DIR=config.ROOT, OCM_SETUP_QUIET="1", OCM_SETUP_NO_SHORTCUTS="1")
