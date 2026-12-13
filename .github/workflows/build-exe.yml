@@ -1,0 +1,29 @@
+name: Build Windows EXE
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+      - name: Build standalone EXE
+        shell: pwsh
+        run: |
+          & ".\installer\Build-EXE.ps1" -Clean
+          if ($LASTEXITCODE -ne 0) { throw "EXE build failed" }
+      - name: Upload EXE folder
+        uses: actions/upload-artifact@v4
+        with:
+          name: ESYS_OpenLauncher_Free-Windows-EXE
+          path: dist/exe/ESYS_OpenLauncher_Free/
+          if-no-files-found: error
+          retention-days: 14
