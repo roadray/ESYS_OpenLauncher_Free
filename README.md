@@ -90,7 +90,7 @@ It also includes a **BimmerCode Backup Editor**: edit parameters inside BimmerCo
    - downloads the latest release, verifies its SHA-256 checksum and installs it
    - creates **ESYS_OpenLauncher_Free** shortcuts on your Desktop and in the Start menu
 
-**Upgrading:** run setup again. Your `workspace\` and settings are kept.
+**Upgrading:** run setup again. Your `workspace\` and settings are kept. If the GitHub repository is private, sign in first with `gh auth login` (GitHub CLI) or Windows Git Credential Manager; the installer uses that existing login and does not save your token.
 **Manual install:** extract `OpenCAFDMap.zip` from the release (or clone the repo) anywhere and double-click `OpenLauncher.bat`. ESYS_OpenLauncher_Free's **Desktop shortcut** button adds the icon shortcut.
 **Uninstall:** delete the install folder and the ESYS_OpenLauncher_Free shortcuts.
 
