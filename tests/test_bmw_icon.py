@@ -2,7 +2,6 @@
 import os
 import struct
 import sys
-import tempfile
 import unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -25,7 +24,8 @@ class BMWIcon(unittest.TestCase):
         self.assertEqual((reserved, image_type, count), (0, 1, 7))
         first_width, first_height = struct.unpack("<BB", data[6:8])
         self.assertEqual((first_width, first_height), (16, 16))
-        self.assertEqual(data[22:30], b"\x89PNG\r\n\x1a\n")
+        image_offset = struct.unpack("<I", data[18:22])[0]
+        self.assertEqual(data[image_offset:image_offset + 8], b"\x89PNG\r\n\x1a\n")
 
 
 if __name__ == "__main__":
