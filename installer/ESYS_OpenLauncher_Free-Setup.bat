@@ -55,27 +55,29 @@ function Ask($q, $default) {
 function Fail($t) { Say "`n[오류] $t" 'Red'; throw $t }
 
 function Get-GitHubHeaders {
-    $headers = @{ 'User-Agent' = 'ESYS_OpenLauncher_Free-Setup'; 'Accept' = 'application/vnd.github+json' }
+    $headers = @{
+        'User-Agent' = 'ESYS_OpenLauncher_Free-Setup'
+        'Accept' = 'application/vnd.github+json'
+        'X-GitHub-Api-Version' = '2022-11-28'
+    }
     $token = $env:GH_TOKEN
-    if (-not $token) { $token = $env:GITHUB_TOKEN }
+    if ([string]::IsNullOrWhiteSpace($token)) { $token = $env:GITHUB_TOKEN }
 
-    if (-not $token -and (Get-Command gh -ErrorAction SilentlyContinue)) {
+    # Prefer an explicitly supplied token, then GitHub CLI.
+    # Do not call "git credential fill": its stdin protocol is not reliable
+    # through Windows PowerShell pipelines and can terminate the installer.
+    if ([string]::IsNullOrWhiteSpace($token) -and (Get-Command gh -ErrorAction SilentlyContinue)) {
         try {
-            $ghOutput = gh auth token 2>$null
-            if ($LASTEXITCODE -eq 0) { $token = ($ghOutput | Select-Object -First 1) }
+            $ghOutput = & gh auth token 2>$null
+            if ($LASTEXITCODE -eq 0 -and $ghOutput) {
+                $token = [string]($ghOutput | Select-Object -First 1)
+            }
         } catch { }
     }
 
-    if (-not $token -and (Get-Command git -ErrorAction SilentlyContinue)) {
-        try {
-            $inputText = "protocol=https`nhost=github.com`n`n"
-            $credential = $inputText | git credential fill 2>$null
-            $password = $credential | Where-Object { $_ -like 'password=*' } | Select-Object -First 1
-            if ($password) { $token = $password.Substring(9) }
-        } catch { }
+    if (-not [string]::IsNullOrWhiteSpace($token)) {
+        $headers.Authorization = "Bearer $($token.Trim())"
     }
-
-    if ($token) { $headers.Authorization = "Bearer $($token.Trim())" }
     return $headers
 }
 
@@ -130,6 +132,26 @@ try {
     $sourceCommit = $env:OCM_SETUP_COMMIT
     [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
     $GitHubHeaders = Get-GitHubHeaders
+
+    if (-not $env:OCM_SETUP_ZIP) {
+        Say 'GitHub 저장소 인증 및 접근 권한 확인 중...'
+        try {
+            $null = Invoke-RestMethod -Uri $ApiUrl -Headers $GitHubHeaders -UseBasicParsing
+        } catch {
+            $statusCode = 0
+            try { $statusCode = [int]$_.Exception.Response.StatusCode } catch { }
+            if ($statusCode -eq 401) {
+                Fail "GitHub 인증 토큰이 유효하지 않습니다. 'gh auth login' 후 다시 실행하거나 GH_TOKEN을 새로 설정하세요."
+            } elseif ($statusCode -eq 403) {
+                Fail "GitHub 접근이 거부되었습니다. 토큰에 저장소 읽기 권한이 있는지 확인하고 'gh auth refresh -h github.com -s repo'를 실행하세요."
+            } elseif ($statusCode -eq 404) {
+                Fail "저장소가 없거나 비공개 저장소 인증 권한이 없습니다. 'gh auth login' 후 'gh auth refresh -h github.com -s repo'를 실행하세요. 또는 GH_TOKEN에 해당 저장소의 Contents 읽기 권한을 부여하세요."
+            } else {
+                Fail ("GitHub 저장소 확인에 실패했습니다. 네트워크와 인증 상태를 확인하세요. " + $_.Exception.Message)
+            }
+        }
+    }
+
     if ($env:OCM_SETUP_ZIP) {
         Say '지정한 ZIP 파일을 사용합니다.'
         Copy-Item $env:OCM_SETUP_ZIP $zip
