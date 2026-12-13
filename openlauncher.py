@@ -422,7 +422,7 @@ class OpenLauncher(tk.Tk):
         ttk.Label(theme_row, text="Color theme", style="CardBold.TLabel").pack(side="left")
         self.theme_var = tk.StringVar(value=ui.THEME_NAMES.get(self.cfg.get("ui_theme", "dark"), "Dark"))
         theme_box = ttk.Combobox(theme_row, textvariable=self.theme_var, state="readonly", width=18,
-                                 values=list(ui.THEME_NAMES))
+                                 values=list(ui.THEME_NAMES.values()))
         theme_box.pack(side="left", padx=(14, 8))
         theme_box.bind("<<ComboboxSelected>>", self.change_theme)
         ttk.Label(theme_row, text="Applies immediately and is saved automatically.",
