@@ -38,5 +38,6 @@ jobs:
         shell: pwsh
         run: |
           if (-not (Test-Path "installer/ESYS_OpenLauncher_Free-Setup.bat")) { throw "Renamed setup file missing" }
-          if (Test-Path "installer/OpenLauncher-Setup.bat") { throw "Old setup file still exists" }
+          if (-not (Test-Path "installer/OpenLauncher-Setup.bat")) { throw "Legacy setup compatibility alias missing" }
+          if (-not (Select-String -Path "installer/OpenLauncher-Setup.bat" -Pattern "#PS-START" -Quiet)) { throw "Legacy setup alias is invalid" }
           if ((Select-String -Path "ocm/updater.py" -Pattern "installer/ESYS_OpenLauncher_Free-Setup.bat" -Quiet) -eq $false) { throw "Updater URL not renamed" }
