@@ -46,7 +46,7 @@ different places:
 | G80 (M3) | `G020` | `S18A` |
 | G01 (X3) | `G001` | `S15A` |
 
-The two codes differ for 78 of the 175 chassis psdzdata has connection data for. The **chassis lookup** in ESYS_OpenLauncher_Free's Settings shows both for yours.
+The two codes differ for 78 of the 175 chassis psdzdata has connection data for. The **chassis lookup** in ESYS_OpenLauncher_Free's Settings shows both for yours. The **E-Sys Open Connection target lookup** also accepts a full I-step such as `F001_26_03_550_V_004_000_000`, extracts `VehicleInfo=F001`, and lists the Series entries associated with that target in the installed psdzdata.
 
 With the wrong main series, E-Sys still shows the same names, but value labels lose their option codes or show
 `[n/a ...]`: labelling one G20 CAFD as `F030` instead of `G020` kept all 3,056 names and changed 1,511 value labels
