@@ -62,3 +62,24 @@ jobs:
           if (-not (Test-Path "installer/OpenLauncher-Setup.bat")) { throw "Legacy setup compatibility alias missing" }
           if (-not (Select-String -Path "installer/OpenLauncher-Setup.bat" -Pattern "#PS-START" -Quiet)) { throw "Legacy setup alias is invalid" }
           if (-not (Select-String -Path "ocm/updater.py" -Pattern "installer/ESYS_OpenLauncher_Free-Setup.bat" -Quiet)) { throw "Updater URL not renamed" }
+      - name: Run installer end-to-end
+        shell: pwsh
+        env:
+          OCM_SETUP_DIR: ${{ runner.temp }}\\ESYS_OpenLauncher_Free-CI
+          OCM_SETUP_QUIET: "1"
+          OCM_SETUP_NO_PAUSE: "1"
+          OCM_SETUP_NO_SHORTCUTS: "1"
+          OCM_SETUP_NO_LAUNCH: "1"
+        run: |
+          $bat = (Resolve-Path "installer/ESYS_OpenLauncher_Free-Setup.bat").Path
+          & cmd.exe /d /c "`"$bat`""
+          if ($LASTEXITCODE -ne 0) {
+            $log = Join-Path $env:TEMP "ESYS_OpenLauncher_Free-Setup.log"
+            if (Test-Path $log) { Get-Content $log -Tail 80 }
+            throw "Installer returned exit code $LASTEXITCODE"
+          }
+          $install = $env:OCM_SETUP_DIR
+          if (-not (Test-Path (Join-Path $install "openlauncher.py"))) { throw "Installer did not install openlauncher.py" }
+          if (-not (Test-Path (Join-Path $install ".source_commit"))) { throw "Installer did not record source commit" }
+          if (-not (Test-Path (Join-Path $install "assets/openlauncher.ico"))) { throw "Installer did not generate ESYS icon" }
+          Write-Host "Installer integration test passed: $install"
