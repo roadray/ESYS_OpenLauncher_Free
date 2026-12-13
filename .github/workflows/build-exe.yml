@@ -9,6 +9,7 @@ permissions:
 jobs:
   build:
     runs-on: windows-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -20,6 +21,14 @@ jobs:
         run: |
           & ".\installer\Build-EXE.ps1" -Clean
           if ($LASTEXITCODE -ne 0) { throw "EXE build failed" }
+      - name: Write build summary
+        if: success()
+        shell: pwsh
+        run: |
+          Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value '## Windows EXE build completed'
+          Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value ''
+          Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value 'Download **ESYS_OpenLauncher_Free-Windows-EXE** from this workflow run Artifacts section.'
+          Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value 'The artifact contains the complete onedir application folder; do not copy the EXE alone.'
       - name: Upload EXE folder
         uses: actions/upload-artifact@v4
         with:
