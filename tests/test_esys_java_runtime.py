@@ -41,6 +41,28 @@ class Java17Gate(unittest.TestCase):
         self.assertEqual(cp, jars)
 
 
+class E-SysDisplayScaling(unittest.TestCase):
+    def test_default_uses_windows_swt_hidpi_and_tracks_monitor_changes(self):
+        opts = esys.vm_options({"esys_ui_scale": ""}, {"vm_options": ["-Xmx4g", "-Dswt.autoScale=false"]})
+        self.assertIn("-Dswt.autoScale=quarter", opts)
+        self.assertIn("-Dswt.autoScale.updateOnRuntime=true", opts)
+        self.assertNotIn("-Dswt.autoScale=false", opts)
+
+    def test_fixed_scale_overrides_swt_and_java2d(self):
+        opts = esys.vm_options(
+            {"esys_ui_scale": "1.5"},
+            {"vm_options": ["-Xmx4g", "-Dswt.autoScale=integer", "-Dsun.java2d.uiScale=1"]},
+        )
+        self.assertIn("-Dswt.autoScale=150", opts)
+        self.assertIn("-Dsun.java2d.uiScale=1.5", opts)
+        self.assertIn("-Dsun.java2d.uiScale.enabled=true", opts)
+        self.assertNotIn("-Dswt.autoScale=integer", opts)
+        self.assertNotIn("-Dswt.autoScale.updateOnRuntime=true", opts)
+
+    def test_empty_scale_label_is_automatic(self):
+        self.assertEqual(esys.ui_scale_label(""), "Auto (Windows display)")
+
+
 class CheatSheetLocalization(unittest.TestCase):
     def test_launcher_language_is_passed_to_e_sys(self):
         root = Path(__file__).resolve().parents[1]
