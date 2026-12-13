@@ -248,6 +248,10 @@ try {
     }
     $new = $entry.Directory.FullName
     $version = if (Test-Path (Join-Path $new 'VERSION')) { (Get-Content (Join-Path $new 'VERSION') -Raw).Trim() } else { 'v0.1.6' }
+    $existingInstallDateUtc = $null
+    if (Test-Path -LiteralPath $dir) {
+        $existingInstallDateUtc = (Get-Item -LiteralPath $dir).CreationTimeUtc
+    }
     if ($upgrade) {
         Say "$version 업데이트 중... (workspace와 config.json은 보존됩니다.)" 'Yellow'
         Get-ChildItem $dir -Force | Where-Object { $Keep -notcontains $_.Name } | Remove-Item -Recurse -Force
@@ -259,11 +263,89 @@ try {
     # Record the first installation time once. Preserve this file during all later upgrades.
     $installStamp = Join-Path $dir '.installed_at'
     if (-not (Test-Path -LiteralPath $installStamp)) {
-        [DateTime]::UtcNow.ToString('o', [Globalization.CultureInfo]::InvariantCulture) |
+        $installDateUtc = if ($existingInstallDateUtc) { $existingInstallDateUtc } else { [DateTime]::UtcNow }
+        $installDateUtc.ToString('o', [Globalization.CultureInfo]::InvariantCulture) |
             Set-Content -LiteralPath $installStamp -Encoding ASCII
-        Say "최초 설치 날짜 기록: $((Get-Item -LiteralPath $installStamp).LastWriteTime.ToString('yyyy-MM-dd'))"
+        Say "최초 설치 날짜 기록: $($installDateUtc.ToLocalTime().ToString('yyyy-MM-dd'))"
     }
-    if ($sourceCommit -and $sourceCommit -match '^[0-9a-fA-F]{40}
+    if ($sourceCommit -and $sourceCommit -match '^[0-9a-fA-F]{40}        Set-Content -LiteralPath (Join-Path $dir '.source_commit') -Value $sourceCommit.ToLowerInvariant() -Encoding ASCII
+    }
+    Get-ChildItem $dir -Recurse -File | Unblock-File -ErrorAction SilentlyContinue
+    $iconScript = Join-Path $dir 'assets\make_icon.py'
+    if (Test-Path $iconScript) {
+        Say 'ESYS 아이콘 생성 중...'
+        & $py $iconScript
+        if ($LASTEXITCODE -ne 0) { Say '아이콘 생성에 실패했습니다. 런처 실행 시 다시 생성합니다.' 'Yellow' }
+    }
+} finally {
+    Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue
+}
+
+if ($env:OCM_SETUP_NO_SHORTCUTS -ne '1') {
+    $shell = New-Object -ComObject WScript.Shell
+    $places = @([Environment]::GetFolderPath('Desktop'), [Environment]::GetFolderPath('Programs'))
+    foreach ($place in $places) {
+        if (-not (Test-Path $place)) { New-Item -ItemType Directory $place -Force | Out-Null }
+        $lnk = $shell.CreateShortcut((Join-Path $place 'ESYS_OpenLauncher_Free.lnk'))
+        $lnk.TargetPath = $pyw
+        $lnk.Arguments = '"' + (Join-Path $dir 'launcher_start.py') + '"'
+        $lnk.WorkingDirectory = $dir
+        $ico = Join-Path $dir 'assets\openlauncher.ico'
+        if (Test-Path $ico) { $lnk.IconLocation = $ico }
+        $lnk.Description = 'ESYS_OpenLauncher_Free - ESYS Edition'
+        $lnk.Save()
+    }
+    Say '바탕 화면 및 시작 메뉴 바로가기를 만들었습니다.'
+}
+Say "`n설치 완료: ESYS_OpenLauncher_Free $version" 'Green'
+Say "설치 위치: $dir"
+if ($env:OCM_SETUP_NO_LAUNCH -ne '1' -and ((Ask '지금 런처를 실행할까요? (y/n)' 'y') -match '^[yY]')) {
+    Start-Process -FilePath $pyw -ArgumentList ('"' + (Join-Path $dir 'launcher_start.py') + '"') -WorkingDirectory $dir
+}
+if ($TranscriptStarted) {
+    Stop-Transcript | Out-Null
+    $TranscriptStarted = $false
+}
+) {
+        Set-Content -LiteralPath (Join-Path $dir '.source_commit') -Value $sourceCommit.ToLowerInvariant() -Encoding ASCII
+    }
+    Get-ChildItem $dir -Recurse -File | Unblock-File -ErrorAction SilentlyContinue
+    $iconScript = Join-Path $dir 'assets\make_icon.py'
+    if (Test-Path $iconScript) {
+        Say 'ESYS 아이콘 생성 중...'
+        & $py $iconScript
+        if ($LASTEXITCODE -ne 0) { Say '아이콘 생성에 실패했습니다. 런처 실행 시 다시 생성합니다.' 'Yellow' }
+    }
+} finally {
+    Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue
+}
+
+if ($env:OCM_SETUP_NO_SHORTCUTS -ne '1') {
+    $shell = New-Object -ComObject WScript.Shell
+    $places = @([Environment]::GetFolderPath('Desktop'), [Environment]::GetFolderPath('Programs'))
+    foreach ($place in $places) {
+        if (-not (Test-Path $place)) { New-Item -ItemType Directory $place -Force | Out-Null }
+        $lnk = $shell.CreateShortcut((Join-Path $place 'ESYS_OpenLauncher_Free.lnk'))
+        $lnk.TargetPath = $pyw
+        $lnk.Arguments = '"' + (Join-Path $dir 'launcher_start.py') + '"'
+        $lnk.WorkingDirectory = $dir
+        $ico = Join-Path $dir 'assets\openlauncher.ico'
+        if (Test-Path $ico) { $lnk.IconLocation = $ico }
+        $lnk.Description = 'ESYS_OpenLauncher_Free - ESYS Edition'
+        $lnk.Save()
+    }
+    Say '바탕 화면 및 시작 메뉴 바로가기를 만들었습니다.'
+}
+Say "`n설치 완료: ESYS_OpenLauncher_Free $version" 'Green'
+Say "설치 위치: $dir"
+if ($env:OCM_SETUP_NO_LAUNCH -ne '1' -and ((Ask '지금 런처를 실행할까요? (y/n)' 'y') -match '^[yY]')) {
+    Start-Process -FilePath $pyw -ArgumentList ('"' + (Join-Path $dir 'launcher_start.py') + '"') -WorkingDirectory $dir
+}
+if ($TranscriptStarted) {
+    Stop-Transcript | Out-Null
+    $TranscriptStarted = $false
+}
+) {
         Set-Content -LiteralPath (Join-Path $dir '.source_commit') -Value $sourceCommit.ToLowerInvariant() -Encoding ASCII
     }
     Get-ChildItem $dir -Recurse -File | Unblock-File -ErrorAction SilentlyContinue
