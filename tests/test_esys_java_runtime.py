@@ -25,6 +25,10 @@ class JavaRuntimeSelection(unittest.TestCase):
         with patch.object(esys, "java_major", return_value=11):
             self.assertEqual(esys.standalone_nashorn_classpath("unused"), [])
 
+    def test_e_sys_26_10_line_is_enabled_for_tools(self):
+        self.assertIn("26.10.", esys.TESTED_ESYS)
+
+
 
 if __name__ == "__main__":
     unittest.main()
