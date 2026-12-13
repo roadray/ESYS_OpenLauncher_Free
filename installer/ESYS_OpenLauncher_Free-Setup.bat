@@ -1,4 +1,5 @@
 @echo off
+chcp 65001 >nul
 setlocal EnableExtensions
 title ESYS_OpenLauncher_Free Installer
 
