@@ -58,10 +58,10 @@ class LiveBranchUpdates(unittest.TestCase):
         self.assertEqual(result, ("0.1.0", "main@" + SHA_B, True))
         self.assertIsNone(saved)
 
-    def test_same_version_legacy_install_records_baseline(self):
+    def test_same_version_legacy_install_is_offered_current_branch(self):
         result, saved = self.check(marker=None, installed="0.1.1")
-        self.assertEqual(result, ("0.1.1", "0.1.1", False))
-        self.assertEqual(saved, SHA_B)
+        self.assertEqual(result, ("0.1.1", "main@" + SHA_B, True))
+        self.assertIsNone(saved)
 
     def test_setup_is_invoked_with_exact_commit_and_branch(self):
         with mock.patch.object(U, "_get", return_value=SETUP):
