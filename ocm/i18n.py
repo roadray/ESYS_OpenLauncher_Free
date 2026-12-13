@@ -351,6 +351,13 @@ def install():
         return original_options(self, cnf, kw)
     tk.Misc._options = translated_options
 
+    original_init = tk.Variable.__init__
+    def translated_init(self, master=None, value=None, name=None):
+        if isinstance(value, str):
+            value = tr(value)
+        return original_init(self, master=master, value=value, name=name)
+    tk.Variable.__init__ = translated_init
+
     original_set = tk.Variable.set
     def translated_set(self, value):
         if isinstance(value, str):
