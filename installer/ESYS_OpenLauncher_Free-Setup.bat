@@ -4,8 +4,8 @@ title ESYS Open Launcher Setup
 
 set "LOG=%USERPROFILE%\Desktop\ESYS_OpenLauncher_Free-Setup.log"
 set "SCRIPT=%TEMP%\ESYS_OpenLauncher_Free-Setup.ps1"
-set "SCRIPT_URL=https://raw.githubusercontent.com/roadray/ESYS_OpenLauncher_Free/main/installer/ESYS_OpenLauncher_Free-Setup.ps1?v=20261213-1639-fix2"
 set "RC=1"
+set "REPO_API=https://api.github.com/repos/roadray/ESYS_OpenLauncher_Free/contents/installer/ESYS_OpenLauncher_Free-Setup.ps1?ref=main"
 
 > "%LOG%" echo ESYS Open Launcher setup started
 >>"%LOG%" echo Date: %DATE% %TIME%
@@ -18,18 +18,18 @@ echo.
 where powershell.exe >nul 2>&1
 if errorlevel 1 goto POWERSHELL_MISSING
 
-where curl.exe >nul 2>&1
-if errorlevel 1 goto CURL_MISSING
+echo Checking latest installer script on GitHub...
+>>"%LOG%" echo Checking GitHub main branch for the latest PS1
 
-echo Downloading installer script...
->>"%LOG%" echo Downloading installer script
 del "%SCRIPT%" >nul 2>&1
-curl.exe --fail --location --silent --show-error --retry 2 --connect-timeout 20 "%SCRIPT_URL%" --output "%SCRIPT%" >>"%LOG%" 2>&1
+powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -Command "$ErrorActionPreference='Stop'; try { $api='%REPO_API%'; $r=Invoke-RestMethod -Uri $api -Headers @{ 'User-Agent'='ESYS_OpenLauncher_Free-Setup'; 'Accept'='application/vnd.github+json' } -TimeoutSec 30; if (-not $r.content -or -not $r.sha) { throw 'GitHub API did not return PS1 content and blob SHA.' }; $bytes=[Convert]::FromBase64String(($r.content -replace '\s','')); $header=[Text.Encoding]::ASCII.GetBytes(('blob ' + $bytes.Length + [char]0)); $all=New-Object byte[] ($header.Length + $bytes.Length); [Array]::Copy($header,0,$all,0,$header.Length); [Array]::Copy($bytes,0,$all,$header.Length,$bytes.Length); $sha=[BitConverter]::ToString(([Security.Cryptography.SHA1]::Create()).ComputeHash($all)).Replace('-','').ToLowerInvariant(); if ($sha -ne $r.sha) { throw ('Git blob SHA-1 mismatch. Expected ' + $r.sha + ', got ' + $sha) }; [IO.File]::WriteAllBytes('%SCRIPT%', $bytes); Write-Output ('GitHub PS1 verified. Blob SHA: ' + $sha); Write-Output ('GitHub file URL: ' + $r.html_url); exit 0 } catch { Write-Error $_; exit 1 }" >>"%LOG%" 2>&1
 set "RC=%ERRORLEVEL%"
 if not "%RC%"=="0" goto DOWNLOAD_FAILED
 if not exist "%SCRIPT%" goto DOWNLOAD_FAILED
 for %%F in ("%SCRIPT%") do if %%~zF LSS 1000 goto DOWNLOAD_FAILED
 
+echo Latest GitHub PS1 downloaded and verified.
+>>"%LOG%" echo Latest GitHub PS1 downloaded and Git blob SHA-1 verified.
 echo Starting PowerShell installer...
 >>"%LOG%" echo Starting PowerShell installer
 set "OCM_SETUP_LOG_CAPTURE=1"
@@ -52,14 +52,9 @@ set "RC=1"
 >>"%LOG%" echo ERROR: powershell.exe was not found
 goto FAILED
 
-:CURL_MISSING
-set "RC=1"
->>"%LOG%" echo ERROR: curl.exe was not found
-goto FAILED
-
 :DOWNLOAD_FAILED
 set "RC=1"
->>"%LOG%" echo ERROR: PowerShell installer download failed or file is invalid
+>>"%LOG%" echo ERROR: Could not retrieve or verify the latest PS1 from GitHub main.
 goto FAILED
 
 :FAILED
