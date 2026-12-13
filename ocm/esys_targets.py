@@ -107,9 +107,16 @@ def explain_istep(value, psdzdata_dir=None):
     # PSdZData does not contain that target.
     if not psdzdata_dir:
         return f"VehicleInfo={vehicle_info}  >  PSdZData path is not configured in E-Sys settings"
-    target_dir = os.path.join(os.path.abspath(psdzdata_dir), "mainseries", vehicle_info)
-    if not os.path.isdir(target_dir):
-        return f"VehicleInfo={vehicle_info}  >  not found in configured PSdZData: {target_dir}"
+    configured = os.path.abspath(psdzdata_dir)
+    # Accommodate E-Sys installations where Path.PsdzHome points either to the
+    # parent data directory or directly to the psdzdata directory.
+    candidates = [configured, os.path.join(configured, "psdzdata"), os.path.dirname(configured)]
+    target_dir = next((os.path.join(root, "mainseries", vehicle_info)
+                       for root in candidates
+                       if os.path.isdir(os.path.join(root, "mainseries", vehicle_info))), None)
+    if not target_dir:
+        expected = os.path.join(configured, "mainseries", vehicle_info)
+        return f"VehicleInfo={vehicle_info}  >  not found in configured PSdZData: {expected}"
     if not any(os.path.isdir(os.path.join(target_dir, name)) and name.upper().startswith(vehicle_info + "_")
                for name in os.listdir(target_dir)):
         return f"VehicleInfo={vehicle_info}  >  no I-Step target project found in {target_dir}"
