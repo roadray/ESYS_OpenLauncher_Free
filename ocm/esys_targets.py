@@ -79,21 +79,6 @@ def target_label(target):
     return f"{target} ({alias})" if alias else target
 
 
-def target_series(target):
-    """VehicleInfo target -> display-form chassis/Series entries E-Sys associates with it."""
-    key = (target or "").strip().upper()
-    values = TARGET_CHASSIS.get(key, [])
-    # typekeys.tsv.gz stores shortened BMW labels (F01, RR4); E-Sys target
-    # details use the padded VehicleInfo form (F001, RR04).
-    def display_series(value):
-        if re.fullmatch(r"F\d{2}", value):
-            return "F0" + value[1:]
-        if re.fullmatch(r"RR\d", value):
-            return "RR0" + value[2:]
-        return value
-    return [display_series(value) for value in values]
-
-
 def explain_istep(value, psdzdata_dir=None):
     """Add the launcher Series mapping to either an I-step or an E-Sys TargetSelector line.
 
