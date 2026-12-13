@@ -65,6 +65,26 @@ try {
     }
     New-Item -ItemType Directory -Path $DistRoot, $WorkRoot, $SpecRoot -Force | Out-Null
 
+    # Generate the branded ESYS ICO/PNG before PyInstaller reads the icon.
+    # appicon.py normally writes to workspace/branding in a Git checkout;
+    # force the build assets directory so the executable icon path is stable.
+    Write-Step 'Generating ESYS application icon...'
+    $IconGenerator = @'
+import os, sys
+root = sys.argv[1]
+sys.path.insert(0, os.path.join(root, "ocm"))
+import appicon
+appicon.ASSETS = os.path.join(root, "assets")
+if not appicon.ensure_esys_assets():
+    raise SystemExit("Could not generate ESYS icon assets")
+print("Generated:", appicon.ICO)
+'@
+    & $PyExe @PyArgs -c $IconGenerator $Root
+    if ($LASTEXITCODE -ne 0) { throw 'ESYS icon generation failed.' }
+    $Icon = Join-Path $Root 'assets\\openlauncher.ico'
+    if (-not (Test-Path -LiteralPath $Icon -PathType Leaf)) { throw "ESYS icon file was not generated: $Icon" }
+    Write-Step "Using ESYS EXE icon: $Icon"
+
     Write-Step 'Checking PyInstaller...'
     if ($Python -like 'py.exe -*') {
         $parts = $Python.Split(' ', [StringSplitOptions]::RemoveEmptyEntries)
