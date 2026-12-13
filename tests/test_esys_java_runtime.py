@@ -15,12 +15,16 @@ class Java17Gate(unittest.TestCase):
         with patch.object(esys, "java_major", return_value=11):
             self.assertEqual(esys.check_java("unused", {"experimental_java17": False}), 11)
 
-    def test_java_17_requires_experimental_switch(self):
+    def test_java_17_auto_enables_for_existing_config(self):
+        cfg = {"experimental_java17": False}
         with patch.object(esys, "java_major", return_value=17), \
-             patch.object(esys, "esys_version", return_value="26.10.01"):
-            with self.assertRaises(SystemExit) as err:
-                esys.check_java("unused", {"experimental_java17": False})
-            self.assertIn(esys.EXPERIMENTAL_LABEL, str(err.exception))
+             patch.object(esys, "esys_version", return_value="26.10.01"), \
+             patch.object(esys, "ensure_nashorn") as ensure, \
+             patch.object(esys.config, "save") as save:
+            self.assertEqual(esys.check_java("unused", cfg, out=lambda _m: None), 17)
+        self.assertTrue(cfg["experimental_java17"])
+        save.assert_called_once_with(cfg)
+        ensure.assert_called_once()
 
     def test_java_17_uses_standalone_nashorn_when_enabled(self):
         with patch.object(esys, "java_major", return_value=17), \
