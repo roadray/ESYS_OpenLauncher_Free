@@ -46,7 +46,20 @@ jobs:
           assets="dist/OpenCAFDMap.zip dist/OpenCAFDMap.zip.sha256 dist/setup/OpenLauncher-Setup.bat"
           case "$TAG" in
             v0.*-*)
-              echo "v0 pre-releases are not configured: publish a stable v0.x.y tag" >&2; exit 1 ;;
+              assets="dist/OpenCAFDMap.zip dist/OpenCAFDMap.zip.sha256"
+              title="ESYS_OpenLauncher_Free $TAG (preview)"
+              extra="--prerelease --latest=false"
+              cat > notes.md <<EOF
+          ## Preview - not the stable release
+          **Try it:** in ESYS_OpenLauncher_Free, open **Updates > Try the preview**.
+          Your workspace and settings are kept. A preview install follows newer v0 previews and stable v0 releases.
+
+          **Go back:** **Updates > Back to stable** installs the newest stable v0 release.
+
+          **Without ESYS_OpenLauncher_Free:** download OpenLauncher-Setup.bat from the [latest release](https://github.com/$REPO/releases/latest)
+          and run it with OCM_SETUP_TAG=$TAG, or extract OpenCAFDMap.zip and run OpenLauncher.bat.
+          EOF
+              ;;
             v0.*)
               title="ESYS_OpenLauncher_Free $TAG"
               extra="--latest"
