@@ -72,8 +72,12 @@ def main() -> int:
 
 
 if __name__ == "__main__":
+    # SystemExit(0) is the normal result of closing the Tk window. Keep it
+    # outside the startup-error handler so a clean shutdown is never reported
+    # as a traceback or startup failure.
     try:
-        raise SystemExit(main())
-    except BaseException:
+        exit_code = main()
+    except Exception:
         report_startup_error()
         raise
+    raise SystemExit(exit_code)
