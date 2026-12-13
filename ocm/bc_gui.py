@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 r"""BimmerCode Backup Editor: browse BimmerCode backups, stage parameter changes, write new backups.
 
-    pythonw ocm\bc_gui.py        (or the "BimmerCode Backup Editor" button in OpenLauncher)
+    pythonw ocm\bc_gui.py        (or the "BimmerCode Backup Editor" button in ESYS_OpenLauncher_Free)
 
 Same engine as bc_tool.py: originals are never written; every new backup is a byte copy of the
 selected backup with only the staged coding bytes changed, verified after writing.
