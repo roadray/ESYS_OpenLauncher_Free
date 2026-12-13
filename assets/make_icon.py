@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate the BMW roundel PNG and multi-resolution Windows ICO used by the launcher.
+"""Generate the ESYS launcher icon PNG and multi-resolution Windows ICO used by the launcher.
 
     python assets/make_icon.py
 
@@ -21,5 +21,5 @@ appicon.PNG = os.path.join(ASSETS, "openlauncher.png")
 appicon.SMALL_PNG = os.path.join(ASSETS, "openlauncher-40.png")
 
 if __name__ == "__main__":
-    appicon.ensure_bmw_assets()
-    print("wrote BMW roundel PNG, 40px logo and multi-resolution ICO")
+    appicon.ensure_esys_assets()
+    print("wrote ESYS launcher PNG, 40px logo and multi-resolution ICO")
