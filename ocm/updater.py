@@ -359,7 +359,7 @@ def launcher_update(cfg=None, out=print, version=None):
     bat = os.path.join(tmp, "ESYS_OpenLauncher_Free-Setup.bat")
     with open(bat, "wb") as f:
         f.write(data)
-    env = dict(os.environ, OCM_SETUP_DIR=config.ROOT, OCM_SETUP_QUIET="1", OCM_SETUP_NO_SHORTCUTS="1")
+    env = dict(os.environ, OCM_SETUP_DIR=config.ROOT, OCM_SETUP_QUIET="1", OCM_SETUP_NO_SHORTCUTS="1", OCM_SETUP_NO_PAUSE="1")
     for k in ("OCM_SETUP_ZIP", "OCM_SETUP_NO_LAUNCH", "OCM_SETUP_TAG", "OCM_SETUP_COMMIT", "OCM_SETUP_BRANCH"):
         env.pop(k, None)
     if commit:
