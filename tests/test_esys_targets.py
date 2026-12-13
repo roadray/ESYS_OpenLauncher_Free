@@ -43,6 +43,16 @@ class ConnectionTargets(unittest.TestCase):
     def test_every_chassis_has_one_target(self):
         self.assertEqual(len(T.CHASSIS_TARGET), sum(len(v) for v in T.TARGET_CHASSIS.values()))
 
+    def test_istep_vehicleinfo_and_series_lookup(self):
+        if "F001" not in T.TARGET_CHASSIS:
+            self.skipTest("F001 target is not shipped in this psdzdata")
+        self.assertEqual(
+            T.explain_istep("F001_26_03_550_V_004_000_000"),
+            "VehicleInfo=F001  >  Series= " + ", ".join(T.TARGET_CHASSIS["F001"]),
+        )
+        self.assertEqual(T.explain_istep("not-an-istep"),
+                         "Enter an I-step, e.g. F001_26_03_550_V_004_000_000")
+
 
 if __name__ == "__main__":
     unittest.main()
