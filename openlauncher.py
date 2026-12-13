@@ -1040,34 +1040,104 @@ class OpenLauncher(tk.Tk):
         threading.Thread(target=work, daemon=True).start()
 
     def _show_esys_starting(self):
-        """Show a lightweight animated E-Sys launch overlay without blocking the launcher."""
+        """Show a version-independent E-Sys-style interface while E-Sys starts."""
         self._close_esys_starting()
         win = tk.Toplevel(self)
         self._esys_starting = win
         win.overrideredirect(True)
         win.transient(self)
-        win.configure(bg="#101827")
-        width, height = 430, 230
+        win.configure(bg="#d7dce3")
+        width, height = 720, 470
         x = self.winfo_rootx() + max(0, (self.winfo_width() - width) // 2)
         y = self.winfo_rooty() + max(0, (self.winfo_height() - height) // 2)
         win.geometry(f"{width}x{height}+{x}+{y}")
-        canvas = tk.Canvas(win, width=width, height=height, bg="#101827", highlightthickness=0)
-        canvas.pack(fill="both", expand=True)
-        canvas.create_rectangle(1, 1, width-1, height-1, outline="#33445d", width=2)
-        canvas.create_oval(28, 27, 90, 89, outline="#4da3ff", width=3)
-        canvas.create_text(59, 58, text="E", fill="#ffffff", font=("Segoe UI", 29, "bold"))
-        canvas.create_text(112, 43, anchor="w", text="E-Sys", fill="#ffffff",
-                           font=("Segoe UI", 23, "bold"))
-        canvas.create_text(113, 73, anchor="w", text="Starting BMW E-Sys", fill="#9fb3cc",
-                           font=("Segoe UI", 10))
-        canvas.create_text(width//2, 127, text="E-Sys 실행 준비 중", fill="#ffffff",
-                           font=("Malgun Gothic", 14, "bold"))
-        canvas.create_text(width//2, 153, text="잠시만 기다려 주세요...", fill="#9fb3cc",
-                           font=("Malgun Gothic", 9))
-        self._esys_anim_canvas = canvas
+
+        # Draw the familiar E-Sys desktop layout with Tk widgets only. This is
+        # deliberately independent of E-Sys version, Java, SWT themes and assets.
+        title = tk.Frame(win, bg="#26384c", height=34)
+        title.pack(fill="x")
+        title.pack_propagate(False)
+        tk.Label(title, text="E-Sys  |  Engineering Tool", bg="#26384c", fg="white",
+                 font=("Segoe UI", 10, "bold")).pack(side="left", padx=12)
+        tk.Label(title, text="BMW", bg="#26384c", fg="#9db8d2",
+                 font=("Segoe UI", 9, "bold")).pack(side="right", padx=12)
+
+        menu = tk.Frame(win, bg="#f3f5f7", height=28)
+        menu.pack(fill="x")
+        menu.pack_propagate(False)
+        for label in ("File", "Edit", "View", "Window", "Help"):
+            tk.Label(menu, text=label, bg="#f3f5f7", fg="#283747",
+                     font=("Segoe UI", 9), padx=10).pack(side="left", pady=4)
+
+        toolbar = tk.Frame(win, bg="#e7ebef", height=38,
+                           highlightthickness=1, highlightbackground="#c6cdd5")
+        toolbar.pack(fill="x")
+        toolbar.pack_propagate(False)
+        for icon, label in (("＋", "Connect"), ("▣", "Read"), ("↻", "Refresh"),
+                            ("▤", "Save"), ("⚙", "Settings")):
+            tk.Label(toolbar, text=f" {icon}  {label} ", bg="#e7ebef", fg="#34495e",
+                     font=("Segoe UI", 9), padx=5).pack(side="left", pady=6)
+
+        body = tk.Frame(win, bg="#ffffff")
+        body.pack(fill="both", expand=True, padx=1, pady=1)
+        tree = tk.Frame(body, bg="#f5f7f9", width=190,
+                        highlightthickness=1, highlightbackground="#d2d8df")
+        tree.pack(side="left", fill="y")
+        tree.pack_propagate(False)
+        tk.Label(tree, text="EXPLORER", anchor="w", bg="#e8edf2", fg="#43566a",
+                 font=("Segoe UI", 8, "bold"), padx=10, pady=8).pack(fill="x")
+        for label, indent in (("▾  Vehicle Order", 8), ("   ▸ FA", 22),
+                              ("▾  Vehicle", 8), ("   ▸ SVT", 22),
+                              ("   ▸ ECU", 22), ("   ▸ CAFD", 22),
+                              ("▸  TAL Processing", 8)):
+            tk.Label(tree, text=label, anchor="w", bg="#f5f7f9", fg="#34495e",
+                     font=("Segoe UI", 9), padx=indent, pady=5).pack(fill="x")
+
+        workspace = tk.Frame(body, bg="#ffffff")
+        workspace.pack(side="left", fill="both", expand=True)
+        tabs = tk.Frame(workspace, bg="#e9edf1")
+        tabs.pack(fill="x")
+        tk.Label(tabs, text="  Overview  ", bg="#ffffff", fg="#26384c",
+                 font=("Segoe UI", 9, "bold"), padx=8, pady=8).pack(side="left")
+        tk.Label(tabs, text="  Editors  ", bg="#e9edf1", fg="#536579",
+                 font=("Segoe UI", 9), padx=8, pady=8).pack(side="left")
+        tk.Label(workspace, text="Welcome to E-Sys", bg="#ffffff", fg="#26384c",
+                 font=("Segoe UI", 17, "bold")).pack(anchor="w", padx=24, pady=(28, 5))
+        tk.Label(workspace, text="BMW vehicle engineering and coding environment",
+                 bg="#ffffff", fg="#68798a", font=("Segoe UI", 9)).pack(anchor="w", padx=25)
+        tk.Frame(workspace, bg="#e2e7ec", height=1).pack(fill="x", padx=24, pady=18)
+        self._esys_status = tk.StringVar(value="Initializing E-Sys environment...")
+        tk.Label(workspace, textvariable=self._esys_status, bg="#ffffff", fg="#34495e",
+                 font=("Segoe UI", 10), anchor="w").pack(fill="x", padx=25, pady=4)
+        tk.Label(workspace, text="Preparing workspace and loading components",
+                 bg="#ffffff", fg="#82909d", font=("Segoe UI", 9),
+                 anchor="w").pack(fill="x", padx=25, pady=3)
+
+        console = tk.Frame(win, bg="#202b36", height=76)
+        console.pack(fill="x")
+        console.pack_propagate(False)
+        tk.Label(console, text="CONSOLE", bg="#202b36", fg="#9fb2c5",
+                 font=("Segoe UI", 8, "bold"), anchor="w").pack(fill="x", padx=12, pady=(7, 2))
+        self._esys_console = tk.StringVar(value="Starting BMW E-Sys...")
+        tk.Label(console, textvariable=self._esys_console, bg="#202b36", fg="#d9e4ee",
+                 font=("Consolas", 9), anchor="w").pack(fill="x", padx=12)
+
+        status = tk.Frame(win, bg="#e9edf1", height=30)
+        status.pack(fill="x")
+        status.pack_propagate(False)
+        tk.Label(status, text="  E-Sys startup", bg="#e9edf1", fg="#526477",
+                 font=("Segoe UI", 8), anchor="w").pack(side="left", fill="y")
+        tk.Label(status, text="Preparing...  ", bg="#e9edf1", fg="#526477",
+                 font=("Segoe UI", 8), anchor="e").pack(side="right", fill="y")
+
+        # A moving progress indicator keeps the splash active without assuming
+        # a particular E-Sys release or waiting for a version-specific window.
+        bar = tk.Canvas(status, width=150, height=8, bg="#d2d9e0", highlightthickness=0)
+        bar.pack(side="right", padx=8, pady=10)
+        self._esys_progress_canvas = bar
+        bar.create_rectangle(0, 0, 150, 8, fill="#d2d9e0", outline="")
+        self._esys_progress = bar.create_rectangle(0, 0, 38, 8, fill="#3686c8", outline="")
         self._esys_anim_phase = 0
-        self._esys_anim_dots = canvas.create_text(width//2, 190, text="● ○ ○ ○ ○",
-                                                   fill="#4da3ff", font=("Segoe UI", 13))
         win.update_idletasks()
         self._animate_esys_starting()
 
@@ -1076,12 +1146,25 @@ class OpenLauncher(tk.Tk):
         if not win or not win.winfo_exists():
             return
         phase = getattr(self, "_esys_anim_phase", 0)
-        dots = ["● ○ ○ ○ ○", "○ ● ○ ○ ○", "○ ○ ● ○ ○", "○ ○ ○ ● ○", "○ ○ ○ ○ ●"]
+        messages = (
+            ("Initializing E-Sys environment...", "Loading application components..."),
+            ("Preparing workspace...", "Checking runtime configuration..."),
+            ("Loading engineering interface...", "Preparing vehicle explorer..."),
+            ("Finalizing startup...", "Waiting for E-Sys window..."),
+        )
         try:
-            self._esys_anim_canvas.itemconfigure(self._esys_anim_dots, text=dots[phase % len(dots)])
+            self._esys_status.set(messages[phase % len(messages)][0])
+            self._esys_console.set(messages[phase % len(messages)][1])
+            x = (phase * 17) % 190
+            self._esys_starting.update_idletasks()
+            self._esys_starting.winfo_children()[-2] if False else None
+            # Locate the progress canvas through the stored widget reference.
+            bar = getattr(self, "_esys_progress_canvas", None)
+            if bar and bar.winfo_exists():
+                bar.coords(self._esys_progress, x, 0, x + 38, 8)
             self._esys_anim_phase = phase + 1
-            self._esys_anim_after = self.after(180, self._animate_esys_starting)
-        except tk.TclError:
+            self._esys_anim_after = self.after(300, self._animate_esys_starting)
+        except (tk.TclError, AttributeError):
             pass
 
     def _close_esys_starting(self):
@@ -1094,6 +1177,7 @@ class OpenLauncher(tk.Tk):
             self._esys_anim_after = None
         win = getattr(self, "_esys_starting", None)
         self._esys_starting = None
+        self._esys_progress_canvas = None
         if win:
             try:
                 if win.winfo_exists():
