@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""ESYS_OpenLauncher_Free (Open CAFD Map): set your paths, build the definitions, start E-Sys with labels, or open
+"""ESYS_OpenLauncher_Free (ESYS_OpenLauncher_Free): set your paths, build the definitions, start E-Sys with labels, or open
 the BimmerCode Backup Editor. Start it with OpenLauncher.bat (or: pythonw openlauncher.py)."""
 import glob
 import os
@@ -520,7 +520,7 @@ class OpenLauncher(tk.Tk):
                 messagebox.showwarning(
                     "ISTA DiagDocDb",
                     f"This file can't be used as the ISTA DiagDocDb:\n{self.cfg['ista_db']}\n\n{bad}.\n\n"
-                    "It's optional: Build definitions uses the option titles that ship with Open CAFD Map "
+                    "It's optional: Build definitions uses the option titles that ship with ESYS_OpenLauncher_Free "
                     "instead. Clear the field if you don't have a decrypted copy.")
 
     def _set_stat(self, key, value, detail, level="ok"):
@@ -708,7 +708,7 @@ class OpenLauncher(tk.Tk):
             messagebox.showinfo(title, "Wait for the current task to finish first.")
             return False
         if esys_running():
-            messagebox.showwarning(title, "Close E-Sys first: it runs Open CAFD Map's files from this "
+            messagebox.showwarning(title, "Close E-Sys first: it runs ESYS_OpenLauncher_Free's files from this "
                                           "install, and the update replaces them.")
             return False
         return True
@@ -976,7 +976,7 @@ class OpenLauncher(tk.Tk):
                 self.q.put(f"E-Sys {esys.esys_version(d) or '(unknown version)'}, Java {esys.java_major(d) or '?'}; "
                            f"launch recipe: {spec['source']}")
                 pr = esys.launch(cfg)
-                self.q.put(f"E-Sys started with Open CAFD Map (pid {pr.pid}). Labels apply when you open a CAFD; "
+                self.q.put(f"E-Sys started with ESYS_OpenLauncher_Free (pid {pr.pid}). Labels apply when you open a CAFD; "
                            f"one without a definition yet is labelled within seconds. "
                            f"Logs: {config.Paths(cfg).logs} (esys.log, agent.log)")
                 self.q.put(lambda: self.btn_esys.state(["!disabled"]))
@@ -1009,7 +1009,7 @@ class OpenLauncher(tk.Tk):
         ps = ("$d=[Environment]::GetFolderPath('Desktop'); $s=(New-Object -ComObject WScript.Shell)"
               ".CreateShortcut((Join-Path $d 'ESYS_OpenLauncher_Free.lnk')); $s.TargetPath=$env:OCM_T; "
               "$s.Arguments='\"'+$env:OCM_A+'\"'; $s.WorkingDirectory=$env:OCM_W; $s.IconLocation=$env:OCM_I; "
-              "$s.Description='ESYS_OpenLauncher_Free - Open CAFD Map'; $s.Save(); Write-Output (Join-Path $d 'ESYS_OpenLauncher_Free.lnk')")
+              "$s.Description='ESYS_OpenLauncher_Free - ESYS_OpenLauncher_Free'; $s.Save(); Write-Output (Join-Path $d 'ESYS_OpenLauncher_Free.lnk')")
         env = dict(os.environ, OCM_T=pythonw(), OCM_A=os.path.join(ROOT, "openlauncher.py"), OCM_W=ROOT,
                    OCM_I=appicon.ICO)
         r = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", ps], env=env,
