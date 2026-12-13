@@ -19,6 +19,7 @@ jobs:
           python-version: "3.12"
       - run: python ocm/check_names.py
       - run: python ocm/defs_manifest.py --check
+      - run: python assets/make_icon.py
       - run: python installer/build_release.py "${{ github.ref_name }}"
       - name: publish release
         env:
