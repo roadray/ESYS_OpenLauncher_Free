@@ -72,9 +72,11 @@ function Find-Python315 {
         try {
             $listed = @(& $pyLauncher.Source -0p 2>$null)
             foreach ($line in $listed) {
-                if ($line -match '3\.15.*?(?<path>[A-Za-z]:\\.*?python\.exe)\s*
-                    $candidates.Add($Matches.path)
+                if ($line -match '3\.15.*?([A-Za-z]:\\.*python\.exe)\s*$') {
+                    $candidatePath = $Matches[1].Trim()
+                    if (Test-Path -LiteralPath $candidatePath) { $candidates.Add($candidatePath) }
                 }
+            }
             }
         } catch { }
     }
