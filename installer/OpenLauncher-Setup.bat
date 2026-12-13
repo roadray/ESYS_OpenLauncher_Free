@@ -21,7 +21,7 @@ exit /b %RC%
 #PS-START
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
-$Repo = 'shamair28/OpenCAFDMap'          # fixed on purpose: setup only installs from this repository
+$Repo = 'roadray/ESYS_OpenLauncher_Free'          # fixed on purpose: setup only installs from this repository
 $Quiet = $env:OCM_SETUP_QUIET -eq '1'
 $Keep = @('workspace', 'config.json')     # never touched by an upgrade
 
@@ -52,11 +52,11 @@ function Find-Python {
     return $null
 }
 
-Say "OpenLauncher setup - Open CAFD Map" 'Cyan'
+Say "OpenLauncher setup - ESYS OpenLauncher Free" 'Cyan'
 Say "Readable coding names for E-Sys, built from your own psdzdata. https://github.com/$Repo`n"
 
 # ---- install folder
-$default = if ($env:OCM_SETUP_DIR) { $env:OCM_SETUP_DIR } else { Join-Path $env:LOCALAPPDATA 'OpenCAFDMap' }
+$default = if ($env:OCM_SETUP_DIR) { $env:OCM_SETUP_DIR } else { Join-Path $env:LOCALAPPDATA 'ESYS_OpenLauncher_Free' }
 $dir = [IO.Path]::GetFullPath((Ask 'Install folder' $default))
 $upgrade = Test-Path (Join-Path $dir 'openlauncher.py')
 if (Test-Path (Join-Path $dir '.git')) { Fail "$dir is a git clone - update it with 'git pull' instead." }
@@ -118,7 +118,7 @@ if (-not $tag -and -not $env:OCM_SETUP_ZIP) {
 $tmp = Join-Path $env:TEMP ("ocm-setup-" + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory $tmp | Out-Null
 try {
-    $zip = Join-Path $tmp 'OpenCAFDMap.zip'
+    $zip = Join-Path $tmp 'ESYS_OpenLauncher_Free.zip'
     if ($env:OCM_SETUP_ZIP) {
         Say "Using $env:OCM_SETUP_ZIP"
         Copy-Item $env:OCM_SETUP_ZIP $zip
