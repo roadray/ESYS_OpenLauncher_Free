@@ -466,7 +466,7 @@
   // Soft gate: on E-Sys versions it wasn't tested on, the window still runs (checking, Go to), but Apply - which edits
   // through E-Sys's FDL Editor internals - is off unless "Try anyway" is set in ESYS_OpenLauncher_Free (-Docm.tryUntested=1).
   var ESYS_VER = String(System.getProperty("ocm.esysVersion") || "");
-  var TESTED = String(System.getProperty("ocm.testedEsys") || "25.").split(",").some(function (p) {
+  var TESTED = String(System.getProperty("ocm.testedEsys") || "25.,26.10.").split(",").some(function (p) {
     return p && ESYS_VER.indexOf(p) === 0;
   });
   var TRY = String(System.getProperty("ocm.tryUntested")) === "1";
@@ -640,7 +640,14 @@
   function install() {
     if (installed || gaveUp) return;
     var OBP = cls("com.bmw.esys.gui.outlookbar.OutlookBarPanel");
-    if (!OBP) { gaveUp = true; log("ESYS_OpenLauncher_Free section: this E-Sys has no outlook bar, tools not added"); return; }
+    // E-Sys 26.10 / Java 17 can finish creating its GUI classes later than older releases.
+    // Do not permanently disable all tools after the first class lookup during startup.
+    if (!OBP) {
+      tries++;
+      if (tries === 1 || tries % 30 === 0) log("ESYS_OpenLauncher_Free section: waiting for E-Sys OutlookBarPanel (attempt " + tries + ")");
+      if (tries > 600) { gaveUp = true; log("ESYS_OpenLauncher_Free section: OutlookBarPanel was not available after 9 minutes; tools not added"); }
+      return;
+    }
     var wins = Awt.Window.getWindows();
     for (var i = 0; i < wins.length; i++) {
       if (!wins[i].isShowing()) continue;
