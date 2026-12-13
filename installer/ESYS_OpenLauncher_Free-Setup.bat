@@ -1,5 +1,8 @@
 @echo off
 setlocal EnableExtensions
+
+rem Use UTF-8 for Korean console output and input.
+chcp 65001 >nul
 title ESYS Open Launcher Setup
 
 set "LOG=%USERPROFILE%\Desktop\ESYS_OpenLauncher_Free-Setup.log"
