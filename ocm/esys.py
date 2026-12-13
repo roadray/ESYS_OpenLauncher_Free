@@ -19,7 +19,6 @@ import re
 import shlex
 import subprocess
 import sys
-import urllib.request
 import zipfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -31,12 +30,8 @@ MAIN_CLASS = "com.bmw.esys.gui.control.Framework"
 CP_DIRS = ["3rd-party", "PsdZ", "UUID", "environment", "estcm", "", "fs", "odxchecker",
            os.path.join("odxchecker", "odx201", "lib"), "xml"]
 NO_WINDOW = 0x08000000 if os.name == "nt" else 0
-NASHORN_LAST = 14          # Built-in Nashorn was removed in Java 15
-STANDALONE_NASHORN_VERSION = "15.7"
-ASM_VERSION = "7.3.1"
-STANDALONE_SHELL = "org.openjdk.nashorn.tools.Shell"
-BUILTIN_SHELL = "jdk.nashorn.tools.Shell"
-TESTED_ESYS = ("25.", "26.10.")  # Java 17 + standalone Nashorn path is supported on E-Sys 26.10.x
+NASHORN_LAST = 14          # Java's JavaScript runner (Nashorn) was removed in Java 15
+TESTED_ESYS = ("25.",)     # E-Sys versions the in-E-Sys tools were tested on (others: Cheat Sheet Apply needs "Try anyway")
 
 
 def check_esys(cfg):
@@ -104,79 +99,136 @@ def esys_version(esys_dir):
 
 
 def nashorn_options(esys_dir):
-    """-Dnashorn.args only where the JRE knows the flag (Java 11-14); Java 8 refuses to start with it."""
+    """-Dnashorn.args only where the JRE's own Nashorn knows the flag (Java 11-14); Java 8 refuses to start with it,
+    and the standalone Nashorn (Java 15+) doesn't warn."""
     return ["-Dnashorn.args=--no-deprecation-warning"] if 11 <= java_major(esys_dir) <= NASHORN_LAST else []
 
 
-def standalone_nashorn_dir():
-    """Private cache for Nashorn on Java 15+; no files are added to the BMW E-Sys installation."""
-    return os.path.join(config.ROOT, "runtime", "nashorn", STANDALONE_NASHORN_VERSION)
+# Java 15+ (E-Sys 26.04: Java 17) has no Nashorn of its own: OpenJDK's standalone Nashorn (nashorn-core + its ASM
+# jars) runs our scripts instead, put ahead of E-Sys's classpath. A git clone has them in lib\nashorn\. Release
+# installs don't ship them (only E-Sys on Java 15+ needs them): the first start of such an E-Sys downloads them from
+# the repository's lib\nashorn\ at NASHORN_COMMIT into workspace\lib\nashorn\, each file checked against its SHA-256.
+NASHORN_DIR = os.path.join(config.ROOT, "lib", "nashorn")
+STANDALONE_SHELL = "org.openjdk.nashorn.tools.Shell"
+NASHORN_COMMIT = "882bca9dedf58e3dfd1c912ff920ca5469ebf6dc"   # lib/nashorn as added on java-17-compat
+NASHORN_URL = "https://raw.githubusercontent.com/shamair28/OpenCAFDMap/" + NASHORN_COMMIT + "/lib/nashorn/{}"
+NASHORN_FILES = {   # name: (bytes, sha256); the licence texts come along with the jars
+    "nashorn-core-15.7.jar": (2139093, "3f2b62e55b5458ba2e8a0cc4599aa3abe81b1422e31c38bb8294a7096ceee6f2"),
+    "asm-7.3.1.jar": (121836, "2f67e11ceec819ebd88ddee5300aba699b1cbab2e20c22e97cf027d3be93959b"),
+    "asm-analysis-7.3.1.jar": (33446, "46b8a8efd4b94facb5ab4b35afe30ee0546ae7a43d2c64e6def56c2f168fefa5"),
+    "asm-commons-7.3.1.jar": (71548, "87cd8bb3c6bf6bcbb33fca48060c5065f66ebf6a3d7de9bf18bff51bcf156ebc"),
+    "asm-tree-7.3.1.jar": (52826, "f91a4a8aa868c5c4665bb4fd134019a91f9f8b9216527fba295e3c8b5422b78b"),
+    "asm-util-7.3.1.jar": (84817, "182128592742ed4883ac82bf205f137b6bfbe1234c68e6feb13759e75a85b729"),
+    "LICENSES.md": (1333, "1b8f070366303361f1abf172ed67988fe49c5883c833f2d59978b03ff15d8183"),
+    "LICENSE-nashorn.txt": (19274, "4b9abebc4338048a7c2dc184e9f800deb349366bdf28eb23c2677a77b4c87726"),
+    "ADDITIONAL_LICENSE_INFO-nashorn.txt": (2086, "69369283a3e40c098832bf4fd4fe38c7b780679a2a58d8f32fa892f639ed8424"),
+}
 
 
-def standalone_nashorn_classpath(esys_dir):
-    """Fetch standalone Nashorn + ASM only when the bundled JRE no longer contains Nashorn (Java 15+)."""
+def nashorn_download_dir(cfg=None):
+    return os.path.join(config.Paths(cfg if cfg is not None else config.load()).workspace, "lib", "nashorn")
+
+
+def _jars_in(folder):
+    jars = sorted(os.path.join(folder, f) for f in (os.listdir(folder) if os.path.isdir(folder) else [])
+                  if f.lower().endswith(".jar") and not f.lower().endswith("-sources.jar"))
+    return jars if any(os.path.basename(j).startswith("nashorn-core-") for j in jars) else []
+
+
+def _downloaded_ok(folder):
+    """Every file of NASHORN_FILES there with its size (the SHA-256 was checked when it was downloaded)."""
+    return all(os.path.isfile(os.path.join(folder, n)) and os.path.getsize(os.path.join(folder, n)) == size
+               for n, (size, _h) in NASHORN_FILES.items())
+
+
+def nashorn_jars(cfg=None):
+    """The standalone Nashorn's jars: lib\nashorn (git clone) or the downloaded copy in the workspace; [] if neither."""
+    jars = _jars_in(NASHORN_DIR)
+    if jars:
+        return jars
+    d = nashorn_download_dir(cfg)
+    return _jars_in(d) if _downloaded_ok(d) else []
+
+
+def ensure_nashorn(cfg=None, out=print):
+    """Download the standalone Nashorn into the workspace if this install has none (release installs). Only called
+    for an E-Sys on Java 15+. SystemExit if it can't be downloaded or doesn't match its SHA-256."""
+    if nashorn_jars(cfg):
+        return
+    import hashlib
+    import shutil
+    import updater   # noqa: E402  (GitHub download helper)
+    d = nashorn_download_dir(cfg)
+    tmp = d + ".download"
+    shutil.rmtree(tmp, ignore_errors=True)
+    os.makedirs(tmp)
+    total = sum(size for size, _h in NASHORN_FILES.values())
+    out(f"This E-Sys runs on Java 15 or newer: downloading the standalone Nashorn ({total // 1024} KB) from the "
+        "Open CAFD Map repository (once)")
+    try:
+        for name, (size, sha) in NASHORN_FILES.items():
+            data = updater._get(NASHORN_URL.format(name), size)
+            if len(data) != size or hashlib.sha256(data).hexdigest() != sha:
+                raise SystemExit(f"{name}: the download doesn't match its SHA-256; nothing was installed")
+            with open(os.path.join(tmp, name), "wb") as f:
+                f.write(data)
+    except updater.UpdateError as e:
+        shutil.rmtree(tmp, ignore_errors=True)
+        raise SystemExit(f"Couldn't download the standalone Nashorn this E-Sys needs: {e}") from e
+    except BaseException:
+        shutil.rmtree(tmp, ignore_errors=True)
+        raise
+    shutil.rmtree(d, ignore_errors=True)
+    os.makedirs(os.path.dirname(d), exist_ok=True)
+    os.replace(tmp, d)
+    out(f"Standalone Nashorn installed in {d}")
+
+
+def script_runner(esys_dir, cfg=None):
+    """(main class, classpath entries put first) that run our JavaScript on this E-Sys's Java."""
     if java_major(esys_dir) <= NASHORN_LAST:
-        return []
-    if java_major(esys_dir) < 11:
-        raise SystemExit("Standalone Nashorn requires Java 11 or later.")
-    folder = standalone_nashorn_dir()
-    os.makedirs(folder, exist_ok=True)
-    artifacts = [
-        ("org.openjdk.nashorn", "nashorn-core", STANDALONE_NASHORN_VERSION),
-        ("org.ow2.asm", "asm", ASM_VERSION),
-        ("org.ow2.asm", "asm-commons", ASM_VERSION),
-        ("org.ow2.asm", "asm-tree", ASM_VERSION),
-        ("org.ow2.asm", "asm-util", ASM_VERSION),
-        ("org.ow2.asm", "asm-analysis", ASM_VERSION),
-    ]
-    jars = []
-    for group, artifact, version in artifacts:
-        name = f"{artifact}-{version}.jar"
-        dest = os.path.join(folder, name)
-        if not os.path.isfile(dest) or not zipfile.is_zipfile(dest):
-            url = (f"https://repo.maven.apache.org/maven2/{group.replace('.', '/')}/"
-                   f"{artifact}/{version}/{name}")
-            tmp = dest + ".download"
-            try:
-                with urllib.request.urlopen(url, timeout=45) as response, open(tmp, "wb") as out:
-                    out.write(response.read())
-                if not zipfile.is_zipfile(tmp):
-                    raise OSError("download is not a valid JAR")
-                os.replace(tmp, dest)
-            except Exception as exc:
-                try: os.remove(tmp)
-                except OSError: pass
-                raise SystemExit(f"Could not prepare standalone Nashorn ({name}): {exc}. Check internet and retry.") from exc
-        jars.append(dest)
-    with zipfile.ZipFile(jars[0]) as jar:
-        if "org/openjdk/nashorn/tools/Shell.class" not in jar.namelist():
-            raise SystemExit("Downloaded Nashorn package does not contain its Shell entry point.")
-    return jars
+        return "jdk.nashorn.tools.Shell", []
+    return STANDALONE_SHELL, nashorn_jars(cfg)
 
 
-def js_shell(esys_dir):
-    return STANDALONE_SHELL if java_major(esys_dir) > NASHORN_LAST else BUILTIN_SHELL
+EXPERIMENTAL_LABEL = "Experimental: E-Sys 26.x (Java 17)"
 
 
-def check_java(esys_dir):
+def experimental(cfg=None):
+    """Settings > Options > Experimental: E-Sys 26.x (Java 17)."""
+    return bool((cfg if cfg is not None else config.load()).get("experimental_java17"))
+
+
+def check_java(esys_dir, cfg=None, out=print):
+    """The E-Sys's Java major version, or SystemExit with the reason it can't be started. Java 15+ (no Nashorn of
+    its own) is experimental: only with the setting on, and with the standalone Nashorn (downloaded if needed)."""
     j = java_major(esys_dir)
-    if j and j < 8:
-        raise SystemExit(f"Unsupported E-Sys Java runtime: Java {j}. Java 8 or later is required.")
-    if not j:
-        raise SystemExit("Could not determine the Java version bundled with this E-Sys installation.")
     if j > NASHORN_LAST:
-        standalone_nashorn_classpath(esys_dir)
+        ver = esys_version(esys_dir) or "unknown version"
+        if not experimental(cfg):
+            raise SystemExit(f"This E-Sys ({ver}) uses Java {j}. ESYS_OpenLauncher_Free's support for it is experimental: turn "
+                             f"on Settings > Options > \"{EXPERIMENTAL_LABEL}\" to try it.")
+        ensure_nashorn(cfg, out)
     return j
+
+
+def module_options(spec):
+    """E-Sys.bat's Java module options (--add-opens ...), which a Java 9+ E-Sys needs for its own reflection."""
+    out, opts = [], spec["vm_options"]
+    for i, o in enumerate(opts):
+        if o in KEEP_WITH_VALUE and i + 1 < len(opts):
+            out += [o, opts[i + 1]]
+        elif o.split("=", 1)[0] in KEEP_WITH_VALUE and "=" in o:
+            out.append(o)
+    return out
+
 
 # ------------------------------------------------------------------ E-Sys.bat
 _VAR = re.compile(r"%([^%\s]+?)%")
-KEEP_PREFIXES = ("-X", "-D", "--add-opens", "--add-exports", "--add-reads", "--add-modules",
-                  "--add-uses", "--add-provides", "--enable-native-access", "--enable-preview",
-                  "--patch-module", "--limit-modules")
-# Java 9+ options that take their value as the following token (not --option=value).
-VALUE_VM_OPTIONS = {"--add-opens", "--add-exports", "--add-reads", "--add-modules", "--add-uses",
-                    "--add-provides", "--patch-module", "--limit-modules", "--module-path",
-                    "--upgrade-module-path", "--class-path"}
+KEEP_PREFIXES = ("-X", "-D")                       # VM options taken from E-Sys.bat; everything else is dropped
+# Java 9+ module options E-Sys needs for its own reflection (E-Sys 26.04: --add-opens java.base/java.lang=ALL-UNNAMED).
+# They take their value as the next token (or after '='); kept as given.
+KEEP_WITH_VALUE = ("--add-opens", "--add-exports", "--add-modules", "--add-reads", "--enable-native-access")
 
 
 def _expand(s, env, esys_dir):
@@ -188,9 +240,8 @@ def parse_bat(esys_dir):
     """Read the launch recipe from E-Sys's own E-Sys.bat: classpath, working folder, VM options, main class.
 
     Only a small, safe subset is interpreted: `set`, `cd`, the `findstr` property lookups and the line that
-    starts java/javaw. Older E-Sys 3.x launchers may invoke java.exe, while newer launchers use javaw.exe.
-    Anything else is ignored, and from the Java line we keep only -X/-D VM options, the classpath and the
-    main class (no -javaagent or other launcher additions). Returns None if the bat is
+    starts javaw. Anything else is ignored, and from the javaw line we keep only -X/-D VM options, the
+    classpath and the main class (no -javaagent or other launcher additions). Returns None if the bat is
     missing or doesn't look like an E-Sys launcher."""
     bat = os.path.join(esys_dir, "E-Sys.bat")
     if not os.path.exists(bat):
@@ -220,33 +271,27 @@ def parse_bat(esys_dir):
         if m:
             cwd = os.path.normpath(_expand(m.group(1).strip('"'), env, esys_dir))
             continue
-        if re.search(r'(^|\s|")javaw?(\.exe)?"?(\s|$)', low):
+        if re.search(r'(^|\s|")javaw(\.exe)?"?(\s|$)', low):
             toks = shlex.split(_expand(line, env, esys_dir).replace("\\", "/"), posix=True)
-            i = next(n for n, t in enumerate(toks) if re.search(r"javaw?(\.exe)?$", t, re.I))
+            i = next(n for n, t in enumerate(toks) if re.search(r"javaw(\.exe)?$", t, re.I))
             opts, cp, main, rest = [], None, None, toks[i + 1:]
             k = 0
             while k < len(rest):
                 t = rest[k]
-                if t in ("-cp", "-classpath", "--class-path") and k + 1 < len(rest):
+                if t in ("-cp", "-classpath") and k + 1 < len(rest):
                     cp = rest[k + 1].split(";")
                     k += 2
                     continue
-                option_name, has_inline_value, _inline_value = t.partition("=")
-                if option_name in VALUE_VM_OPTIONS:
-                    # Java accepts both --option=value and --option value forms.
-                    # Keep the complete token in the first form, or both tokens in the second.
-                    if has_inline_value:
-                        opts.append(t)
-                        k += 1
-                        continue
-                    if k + 1 < len(rest):
-                        opts.extend((t, rest[k + 1]))
-                        k += 2
-                        continue
-                if t.startswith("-splash:"):
+                if t in KEEP_WITH_VALUE and k + 1 < len(rest):
+                    opts += [t, rest[k + 1]]
+                    k += 2
+                    continue
+                if t.split("=", 1)[0] in KEEP_WITH_VALUE:
+                    opts.append(t)
+                elif t.startswith("-splash:"):
                     pass                            # we show our own splash
                 elif t.startswith(KEEP_PREFIXES):
-                    opts.append(t if t.startswith("--") else t.replace("/", "\\"))
+                    opts.append(t.replace("/", "\\"))
                 elif t.startswith("-"):
                     dropped.append(t)
                 else:
@@ -403,10 +448,6 @@ def esys_language_label(value):
 def esys_language_value(text):
     """Settings text (or a stored value) -> value for config.json: '', 'en' or 'de'."""
     t = (text or "").strip()
-    korean_labels = {"영어": "en", "독일어 (Deutsch)": "de",
-                     "E-Sys 기본값 (자체 언어 설정)": ""}
-    if t in korean_labels:
-        return korean_labels[t]
     for v, label in ESYS_LANGUAGES:
         if t in (v, label) and t:
             return v
@@ -426,7 +467,7 @@ def vm_options(cfg, spec):
 
 def launch_command(cfg, spec=None):
     d = check_esys(cfg)
-    check_java(d)
+    check_java(d, cfg)
     spec = spec or launch_spec(d)
     p = config.Paths(cfg)
     # no build needed: CAFDs without a definition file get one on demand (ocm/runtime_defs.py)
@@ -451,14 +492,16 @@ def launch_command(cfg, spec=None):
         f"-Docm.esysVersion={esys_version(d)}",
         f"-Docm.testedEsys={','.join(TESTED_ESYS)}",
         f"-Docm.tryUntested={'1' if cfg.get('try_untested_esys') else '0'}",
+        # experimental Java 15+ E-Sys (check_java let it through): the opt-in also allows the Apply buttons
+        f"-Docm.experimental={'1' if java_major(d) > NASHORN_LAST else '0'}",
         f"-Docm.esysLanguage={esys_language_value(cfg.get('esys_language'))}",  # E-Sys's language, "" = its own  # Cheat Sheet Apply on untested versions
-        f"-Docm.uiLanguage={cfg.get('ui_language', 'ko')}",  # shared launcher / Cheat Sheet UI language
     ] + nashorn_options(d)
     if option(cfg, "launch_labels") and option(cfg, "launch_on_demand"):   # CAFDs without a definition get one on demand
         props.append(f"-Docm.runtime={os.path.join(p.workspace, 'runtime_cafd', cfg['series'])}")
+    shell, extra_cp = script_runner(d, cfg)
     return [javaw] + vm_options(cfg, spec) + props + [
-        "-cp", ";".join(spec["classpath"] + standalone_nashorn_classpath(d)), f"-splash:{splash_image()}",
-        js_shell(d), os.path.join(config.ESYS_SCRIPTS, "bootstrap.js")]
+        "-cp", ";".join(extra_cp + spec["classpath"]), f"-splash:{splash_image()}",
+        shell, os.path.join(config.ESYS_SCRIPTS, "bootstrap.js")]
 
 
 def esys_log(cfg):
@@ -483,6 +526,9 @@ def launch(cfg=None):
              f"# E-Sys {esys_version(d) or '?'} in {d}, Java {java_major(d) or '?'}\n"
              f"# launch recipe: {spec['source']}; main class {spec['main']}; working folder {spec['cwd']}\n"
              + (f"# options in E-Sys.bat not used: {' '.join(spec['dropped'])}\n" if spec["dropped"] else "")
+             + (f"# {EXPERIMENTAL_LABEL}: on (standalone Nashorn from "
+                f"{os.path.dirname((nashorn_jars(cfg) or [NASHORN_DIR])[0])})\n"
+                if java_major(d) > NASHORN_LAST else "")
              + (f"# launch options off: {', '.join(off)}\n" if off else "")
              + (f"# UI scale set in ESYS_OpenLauncher_Free: {ui_scale_value(cfg.get('esys_ui_scale'))}\n"
                 if ui_scale_value(cfg.get("esys_ui_scale")) else "")
@@ -512,12 +558,13 @@ def run_script(script, args, cfg=None, log=None, on_line=None):
     on_line (progress) and the log; PsdZ's very noisy stdout is discarded. Returns the exit code."""
     cfg = cfg or config.load()
     d = check_esys(cfg)
-    check_java(d)
+    check_java(d, cfg)
     spec = launch_spec(d)
     java = os.path.join(d, "jre", "bin", "java.exe")
     dopts = [o for o in spec["vm_options"] if o.startswith("-D")]   # e.g. java.endorsed.dirs on E-Sys 3.x
-    cmd = [java, "-Xmx2048m"] + dopts + nashorn_options(d) + ["-cp", ";".join(spec["classpath"] + standalone_nashorn_classpath(d)),
-                                                               js_shell(d), script, "--"] + [str(a) for a in args]
+    shell, extra_cp = script_runner(d, cfg)
+    cmd = ([java, "-Xmx2048m"] + module_options(spec) + dopts + nashorn_options(d)
+           + ["-cp", ";".join(extra_cp + spec["classpath"]), shell, script, "--"] + [str(a) for a in args])
     lf = open(log, "a", encoding="utf-8") if log else None
     pr = subprocess.Popen(cmd, cwd=spec["cwd"], env=env_for(d), creationflags=NO_WINDOW,
                           stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
