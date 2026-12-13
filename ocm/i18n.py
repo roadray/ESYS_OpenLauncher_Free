@@ -16,7 +16,6 @@ _TRANSLATIONS = {
     "Start E-Sys, build definitions, stay up to date": "E-Sys 실행, 정의 파일 생성 및 업데이트",
     "Paths and options, saved to config.json": "경로 및 옵션 설정 (config.json에 저장)",
     "Everything ESYS_OpenLauncher_Free did this session": "이번 실행 중 런처가 수행한 모든 작업",
-    "Open CAFD Map": "ESYS_OpenLauncher_Free",
     "E-Sys folder": "E-Sys 폴더",
     "psdzdata folder": "psdzdata 폴더",
     "Main series": "차량 메인 시리즈",
