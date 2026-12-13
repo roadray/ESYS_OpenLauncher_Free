@@ -1,5 +1,5 @@
 @echo off
-rem Based directly on the supplied OpenLauncher-Setup(3).bat execution pattern.
+rem Based directly on the supplied ESYS_OpenLauncher_Free-Setup.bat execution pattern.
 rem PowerShell runs synchronously in this window; pause remains after success or failure.
 setlocal
 chcp 65001 >nul
