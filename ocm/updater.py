@@ -195,7 +195,9 @@ def update(cfg, out=print):
 # ------------------------------------------------------------------ launcher (code) updates
 # The launcher itself is updated by the release's own OpenLauncher-Setup.bat, run for THIS install's folder
 # (OCM_SETUP_DIR), so an install in a custom folder is upgraded in place and never duplicated into the default.
-SETUP_URL = f"https://github.com/{UPDATE_REPO}/releases/latest/download/OpenLauncher-Setup.bat"
+SETUP_URL = f"https://raw.githubusercontent.com/{UPDATE_REPO}/{UPDATE_BRANCH}/installer/OpenLauncher-Setup.bat"
+SOURCE_MARKER = os.path.join(config.ROOT, ".source_commit")
+COMMIT_RE = re.compile(r"^[0-9a-f]{40}$")
 KEEP = ("workspace", "config.json")             # what setup keeps on an upgrade (must match OpenLauncher-Setup.bat)
 
 # Release channels, by tag (fixed in code like UPDATE_REPO):
@@ -276,12 +278,45 @@ def is_preview():
     return "-" in (launcher_installed() or "")
 
 
+def latest_branch_commit(branch=None):
+    """Return the full commit SHA currently published on the install's GitHub update branch."""
+    branch = branch or (PREVIEW_BRANCH if is_preview() else GIT_BRANCH)
+    raw = _get(f"https://api.github.com/repos/{UPDATE_REPO}/commits/{branch}", 1024 * 1024)
+    try:
+        sha = json.loads(raw)["sha"]
+    except (ValueError, KeyError, TypeError) as e:
+        raise UpdateError("GitHub did not return a valid latest commit SHA") from e
+    if not isinstance(sha, str) or not COMMIT_RE.fullmatch(sha):
+        raise UpdateError("GitHub returned an invalid commit SHA")
+    return sha
+
+
+def installed_source_commit():
+    try:
+        with open(SOURCE_MARKER, "r", encoding="ascii") as f:
+            value = f.read().strip().lower()
+        return value if COMMIT_RE.fullmatch(value) else None
+    except OSError:
+        return None
+
+
 def launcher_check():
-    """(installed version, newest version for this install, update available?). An install follows the newest v0 release; a preview install also follows the newest v0 preview."""
-    cur, rels = launcher_installed(), releases()
-    found = [v for v in (launcher_latest(rels), preview_latest(rels) if is_preview() else None) if v]
-    new = max(found, key=vtuple) if found else None
-    return cur, new or cur, bool(cur and new and vtuple(new) > vtuple(cur))
+    """Check the live GitHub branch, not just tagged releases. Stable installs follow main;
+    preview installs follow v0-testing. The installer records the exact installed commit."""
+    cur = launcher_installed()
+    branch = PREVIEW_BRANCH if is_preview() else GIT_BRANCH
+    latest_sha = latest_branch_commit(branch)
+    current_sha = installed_source_commit()
+    if current_sha is None:
+        # Older installs predate the commit marker. Establish a baseline safely; subsequent
+        # pushes are detected automatically without replacing the user's current install.
+        try:
+            with open(SOURCE_MARKER, "w", encoding="ascii", newline="\\n") as f:
+                f.write(latest_sha + "\\n")
+        except OSError as e:
+            raise UpdateError(f"cannot save update baseline: {e}") from e
+        return cur, cur, False
+    return cur, f"{branch}@{latest_sha}", current_sha != latest_sha
 
 
 def stable_target():
@@ -291,40 +326,48 @@ def stable_target():
 
 
 def launcher_update(cfg=None, out=print, version=None):
-    """Download the newest setup script and start it for this install folder, in its own console, to install
-    exactly `version` ('0.1.1', '0.2.0-rc.1'; default: the newest v0 release), which setup gets as OCM_SETUP_TAG.
-    Never "whatever GitHub calls latest". The caller must exit right after: setup replaces the program files
-    (workspace\\ and config.json are kept) and then starts ESYS_OpenLauncher_Free again."""
+    """Download the current setup script and install an exact GitHub branch commit (main@SHA),
+    or an exact tagged release for compatibility with older callers."""
     why = launcher_blocker(cfg)
     if why:
         raise UpdateError(why)
-    version = version or launcher_latest()
-    if not version:
-        raise UpdateError("there's no ESYS_OpenLauncher_Free v0 release to install yet")
-    tag = f"v{version.lstrip('v')}"
-    if not TAG_RE.match(tag):
-        raise UpdateError(f"not a release tag: {tag}")
+    branch = None
+    commit = None
+    tag = None
+    if isinstance(version, str) and "@" in version:
+        branch, commit = version.split("@", 1)
+        if branch not in GIT_BRANCHES or not COMMIT_RE.fullmatch(commit):
+            raise UpdateError(f"invalid branch update target: {version}")
+    else:
+        version = version or launcher_latest()
+        if not version:
+            raise UpdateError("GitHub has no tagged release and no branch update target was supplied")
+        tag = f"v{version.lstrip('v')}"
+        if not TAG_RE.match(tag):
+            raise UpdateError(f"not a release tag: {tag}")
     data = _get(SETUP_URL, 1024 * 1024, timeout=60)
     text = data.decode("utf-8", "replace")
     if not text.lstrip().lower().startswith("@echo off") or "#PS-START" not in text or f"'{UPDATE_REPO}'" not in text:
         raise UpdateError("the downloaded setup script doesn't look like OpenLauncher-Setup.bat; nothing was changed")
-    if "OCM_SETUP_TAG" not in text:
-        raise UpdateError("the current setup script can't install a chosen release; nothing was changed")
+    if "OCM_SETUP_COMMIT" not in text or "OCM_SETUP_TAG" not in text:
+        raise UpdateError("the current setup script cannot install a pinned GitHub commit; nothing was changed")
     tmp = os.path.join(os.environ.get("TEMP") or config.ROOT, "ESYS_OpenLauncher_Free-update")
     os.makedirs(tmp, exist_ok=True)
     bat = os.path.join(tmp, "OpenLauncher-Setup.bat")
     with open(bat, "wb") as f:
         f.write(data)
     env = dict(os.environ, OCM_SETUP_DIR=config.ROOT, OCM_SETUP_QUIET="1", OCM_SETUP_NO_SHORTCUTS="1")
-    for k in ("OCM_SETUP_ZIP", "OCM_SETUP_NO_LAUNCH", "OCM_SETUP_TAG"):
+    for k in ("OCM_SETUP_ZIP", "OCM_SETUP_NO_LAUNCH", "OCM_SETUP_TAG", "OCM_SETUP_COMMIT", "OCM_SETUP_BRANCH"):
         env.pop(k, None)
-    if tag:
+    if commit:
+        env["OCM_SETUP_COMMIT"] = commit
+        env["OCM_SETUP_BRANCH"] = branch
+    elif tag:
         env["OCM_SETUP_TAG"] = tag
-    # wait ~2 s for ESYS_OpenLauncher_Free to close, run setup; keep the window open only if it failed
-    # (a string, not a list: cmd /s /c strips only the outer quotes, Python's list quoting would break it)
     cmd = f'cmd /s /c "ping -n 3 127.0.0.1 >nul & call "{bat}" || pause"'
     subprocess.Popen(cmd, env=env, cwd=tmp, creationflags=subprocess.CREATE_NEW_CONSOLE)
-    out(f"Installing ESYS_OpenLauncher_Free {tag or 'latest release'} in {config.ROOT}; it restarts when setup is done.")
+    target = f"{branch}@{commit[:8]}" if commit else tag
+    out(f"Installing ESYS_OpenLauncher_Free {target} in {config.ROOT}; it restarts when setup is done.")
 
 
 # ------------------------------------------------------------------ git clone updates
