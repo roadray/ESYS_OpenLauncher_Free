@@ -111,20 +111,29 @@ try {
         if ($env:OCM_SETUP_BRANCH -notin @('main', 'v0-testing')) { Fail '허용되지 않은 업데이트 브랜치입니다.' }
         if ($sourceCommit -notmatch '^[0-9a-fA-F]{40}$') { Fail 'GitHub 커밋 SHA 형식이 올바르지 않습니다.' }
         Say "GitHub 커밋 $($sourceCommit.Substring(0,8)) 다운로드 중..."
-        Invoke-WebRequest "$RepoUrl/archive/$sourceCommit.zip" -Headers $GitHubHeaders -OutFile $zip -UseBasicParsing
+        Invoke-WebRequest -Uri "$RepoUrl/archive/$sourceCommit.zip" -Headers $GitHubHeaders -OutFile $zip -UseBasicParsing
     } elseif ($tag) {
         if ($tag -notmatch '^v0\.\d+\.\d+(-[0-9A-Za-z]+(\.[0-9A-Za-z]+)*)?$') {
             Fail "지원하지 않는 버전 태그입니다: $tag"
         }
         Say "$tag 버전을 다운로드합니다."
-        try { $sourceCommit = (Invoke-RestMethod "$ApiUrl/commits/$tag" -Headers $GitHubHeaders -UseBasicParsing).sha }
-        catch { Fail "GitHub 태그에 접근할 수 없습니다. 비공개 저장소라면 GitHub CLI에서 'gh auth login'을 실행하거나 GH_TOKEN 환경 변수를 설정하세요. ($($_.Exception.Message))" }
-        Invoke-WebRequest "$RepoUrl/archive/refs/tags/$tag.zip" -Headers $GitHubHeaders -OutFile $zip -UseBasicParsing
+        try {
+            $tagResponse = Invoke-RestMethod -Uri "$ApiUrl/commits/$tag" -Headers $GitHubHeaders -UseBasicParsing
+            $sourceCommit = $tagResponse.sha
+        } catch {
+            Fail ("GitHub 태그에 접근할 수 없습니다. 비공개 저장소라면 'gh auth login'을 실행하거나 GH_TOKEN을 설정하세요. " + $_.Exception.Message)
+        }
+        Invoke-WebRequest -Uri "$RepoUrl/archive/refs/tags/$tag.zip" -Headers $GitHubHeaders -OutFile $zip -UseBasicParsing
     } else {
         Say 'GitHub main 브랜치의 최신 소스를 확인하고 다운로드합니다.'
-        try { $sourceCommit = (Invoke-RestMethod "$ApiUrl/commits/main" -Headers $GitHubHeaders -UseBasicParsing).sha }
-        catch { Fail "GitHub main 브랜치에 접근할 수 없습니다. 저장소가 비공개라면 GitHub CLI에서 'gh auth login'을 실행하거나 GH_TOKEN 환경 변수를 설정하세요. ($($_.Exception.Message))" }
-        if ($sourceCommit -notmatch '^[0-9a-fA-F]{40}
+        try {
+            $commitResponse = Invoke-RestMethod -Uri "$ApiUrl/commits/main" -Headers $GitHubHeaders -UseBasicParsing
+            $sourceCommit = $commitResponse.sha
+        } catch {
+            Fail ("GitHub main 브랜치에 접근할 수 없습니다. 비공개 저장소라면 'gh auth login'을 실행하거나 GH_TOKEN을 설정하세요. " + $_.Exception.Message)
+        }
+        if ($sourceCommit -notmatch '^[0-9a-fA-F]{40}$') { Fail 'GitHub 최신 커밋 정보를 확인하지 못했습니다.' }
+        Invoke-WebRequest -Uri "$RepoUrl/archive/$sourceCommit.zip" -Headers $GitHubHeaders -OutFile $zip -UseBasicParsing
     }
 
     $extract = Join-Path $tmp 'extract'
