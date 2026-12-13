@@ -478,6 +478,12 @@ class OpenLauncher(tk.Tk):
         ttk.Checkbutton(o, text="Try anyway: allow Cheat Sheet Apply on E-Sys versions ESYS_OpenLauncher_Free wasn't tested "
                                 "with (tested: 25.x)", variable=self.try_untested,
                         style="Card.TCheckbutton").pack(anchor="w", pady=2)
+        self.experimental17 = tk.BooleanVar(value=bool(self.cfg.get("experimental_java17")))
+        ttk.Checkbutton(o, text="Experimental: E-Sys 26.x (Java 17)", variable=self.experimental17,
+                        style="Card.TCheckbutton").pack(anchor="w", pady=2)
+        ttk.Label(o, text="Enables Java 17 support using OpenJDK standalone Nashorn. This is experimental; "
+                          "verify coding changes in E-Sys before writing them to the vehicle.",
+                  style="CardMuted.TLabel", wraplength=620, justify="left").pack(anchor="w", padx=(22, 0), pady=(0, 4))
         # under the options, not beside them: on a narrow window it would cut their text off
         ttk.Button(o, text="Save settings", style="Accent.TButton", command=self.save).pack(anchor="e", pady=(10, 0))
 
@@ -560,6 +566,7 @@ class OpenLauncher(tk.Tk):
         self.cfg["esys_language"] = esys.esys_language_value(self.cfg["esys_language"])
         self.cfg["export_all_versions"] = self.all_versions.get()
         self.cfg["try_untested_esys"] = self.try_untested.get()
+        self.cfg["experimental_java17"] = self.experimental17.get()
         self.cfg["ui_language"] = selected_ui_language
         try:
             config.save(self.cfg)
