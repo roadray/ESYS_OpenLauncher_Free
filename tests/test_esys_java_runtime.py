@@ -121,6 +121,15 @@ class ESys2610Compatibility(unittest.TestCase):
                              ["--add-opens", "java.base/java.lang=ALL-UNNAMED",
                               "--add-exports=java.base/sun.nio.ch=ALL-UNNAMED"])
 
+    def test_cheat_sheet_details_aggregate_all_multi_selected_entries(self):
+        root = Path(__file__).resolve().parents[1]
+        cheat = (root / "esys" / "cheatsheet.js").read_text(encoding="utf-8")
+        self.assertIn("detailRows: []", cheat)
+        self.assertIn("return state.detailRows.length", cheat)
+        self.assertIn("state.detailRows.push({ entry: entry, result: result })", cheat)
+        self.assertIn("state.detailRows[r].result", cheat)
+        self.assertIn("state.detailRows[i]", cheat)
+
 
 if __name__ == "__main__":
     unittest.main()
