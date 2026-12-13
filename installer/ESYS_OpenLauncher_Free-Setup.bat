@@ -123,6 +123,12 @@ try {
         Set-Content -LiteralPath (Join-Path $dir '.source_commit') -Value $sourceCommit.ToLowerInvariant() -Encoding ASCII
     }
     Get-ChildItem $dir -Recurse -File | Unblock-File -ErrorAction SilentlyContinue
+    $iconScript = Join-Path $dir 'assets\make_icon.py'
+    if (Test-Path $iconScript) {
+        Say 'ESYS 아이콘 생성 중...'
+        & $py $iconScript
+        if ($LASTEXITCODE -ne 0) { Say '아이콘 생성에 실패했습니다. 런처 실행 시 다시 생성합니다.' 'Yellow' }
+    }
 } finally {
     Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue
 }
