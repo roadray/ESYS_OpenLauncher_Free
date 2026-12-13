@@ -103,7 +103,7 @@ if (-not $tag -and -not $env:OCM_SETUP_ZIP) {
         if ($Quiet -and $env:OCM_SETUP_DIR) {
             # ESYS_OpenLauncher_Free v2.3.10 and older update themselves with the latest release's setup and no tag: keep them on v2
             $major = 2
-        } elseif ((Ask "This folder has ESYS_OpenLauncher_Free v$installed. Upgrade to v0 (0) or keep v2 and update it (2)?" '3') -match '^\s*2') {
+        } elseif ((Ask "This folder has ESYS_OpenLauncher_Free v$installed. Upgrade to v0 (0) or keep v2 and update it (2)?" '0') -match '^\s*2') {
             $major = 2
         }
     }
