@@ -138,7 +138,7 @@ if ($env:OCM_SETUP_NO_SHORTCUTS -ne '1') {
         $lnk.WorkingDirectory = $dir
         $ico = Join-Path $dir 'assets\openlauncher.ico'
         if (Test-Path $ico) { $lnk.IconLocation = $ico }
-        $lnk.Description = 'ESYS_OpenLauncher_Free - BMW Edition'
+        $lnk.Description = 'ESYS_OpenLauncher_Free - ESYS Edition'
         $lnk.Save()
     }
     Say '바탕 화면 및 시작 메뉴 바로가기를 만들었습니다.'
