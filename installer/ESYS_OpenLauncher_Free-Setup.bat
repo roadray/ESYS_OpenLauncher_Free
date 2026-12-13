@@ -1,47 +1,33 @@
 @echo off
-rem Installer wrapper based on the proven OpenLauncher-Setup flow:
-rem run PowerShell synchronously, then always pause in this same CMD window.
-setlocal EnableExtensions
+rem Based directly on the supplied OpenLauncher-Setup(3).bat execution pattern.
+rem PowerShell runs synchronously in this window; pause remains after success or failure.
+setlocal
 chcp 65001 >nul
 title ESYS_OpenLauncher_Free Installer
 set "OCM_SETUP_SELF=%~f0"
-set "OCM_SETUP_PS1=%TEMP%\ESYS_OpenLauncher_Free-Setup-%RANDOM%-%RANDOM%.ps1"
 set "OCM_SETUP_LOG=%TEMP%\ESYS_OpenLauncher_Free-Setup.log"
 
 echo ============================================================
 echo   ESYS_OpenLauncher_Free 설치 프로그램
 echo ============================================================
 echo.
-echo [1/3] 설치 스크립트 준비 중...
-where powershell.exe >nul 2>&1
-if errorlevel 1 goto :failed
-
-powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -Command "$ErrorActionPreference='Stop'; try { $raw=[IO.File]::ReadAllText($env:OCM_SETUP_SELF); $mark='#'+'PS-START'; $pos=$raw.IndexOf($mark); if($pos -lt 0){ throw 'Embedded PowerShell section not found' }; $body=$raw.Substring($pos+9); $body=[regex]::Replace($body,'(?m)^\s*exit\s+0\s*$',''); $pre=[string]::Join([Environment]::NewLine,@('$ErrorActionPreference = ''Stop''','Start-Transcript -LiteralPath $env:OCM_SETUP_LOG -Force | Out-Null','try {')); $post=[string]::Join([Environment]::NewLine,@('}','catch { Write-Host (''[INSTALL ERROR] '' + $_.Exception.Message) -ForegroundColor Red; Write-Host $_.ScriptStackTrace -ForegroundColor DarkRed; throw }','finally { try { Stop-Transcript | Out-Null } catch {} }')); [IO.File]::WriteAllText($env:OCM_SETUP_PS1,$pre+[Environment]::NewLine+$body+[Environment]::NewLine+$post,[Text.UTF8Encoding]::new($true)) } catch { Write-Host ('[BOOTSTRAP ERROR] '+$_.Exception.Message) -ForegroundColor Red; exit 1 }"
-if errorlevel 1 goto :failed
-if not exist "%OCM_SETUP_PS1%" goto :failed
-
-echo [2/3] 설치 프로그램 실행 중...
-echo 로그 파일: %OCM_SETUP_LOG%
+echo 설치 로그: "%OCM_SETUP_LOG%"
 echo.
-powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File "%OCM_SETUP_PS1%"
+
+powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -Command "$ErrorActionPreference='Stop'; [Console]::OutputEncoding=[Text.UTF8Encoding]::new(); Start-Transcript -LiteralPath $env:OCM_SETUP_LOG -Force | Out-Null; try { $s=[IO.File]::ReadAllText($env:OCM_SETUP_SELF); $i=$s.IndexOf('#'+'PS-START'); if($i -lt 0){ throw 'PowerShell section marker not found in setup file.' }; Invoke-Expression $s.Substring($i+9) } catch { Write-Host ''; Write-Host ('[설치 오류] '+$_.Exception.Message) -ForegroundColor Red; Write-Host $_.ScriptStackTrace -ForegroundColor DarkRed; exit 1 } finally { try { Stop-Transcript | Out-Null } catch {} }"
 set "RC=%ERRORLEVEL%"
-del "%OCM_SETUP_PS1%" >nul 2>&1
-if not "%RC%"=="0" goto :failed
 
 echo.
-echo [3/3] 설치 프로그램이 정상 종료되었습니다.
-echo 로그 파일: %OCM_SETUP_LOG%
-echo 아무 키나 누르면 창이 닫힙니다.
-pause >nul
-exit /b 0
-
-:failed
+if "%RC%"=="0" (
+    echo 설치 프로그램이 종료되었습니다.
+) else (
+    echo 설치에 실패했습니다. 위 오류와 로그 파일을 확인하세요.
+)
+echo 로그 파일: "%OCM_SETUP_LOG%"
 echo.
-echo 설치가 중단되었습니다. 위의 오류 내용과 로그를 확인하세요.
-echo 로그 파일: %OCM_SETUP_LOG%
 echo 아무 키나 누르면 창이 닫힙니다.
 pause >nul
-exit /b 1
+exit /b %RC%
 
 #PS-START
 $ErrorActionPreference = 'Stop'
