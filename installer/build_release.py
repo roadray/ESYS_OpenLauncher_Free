@@ -26,7 +26,7 @@ def main():
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
         for f in sorted(files):
             z.write(os.path.join(ROOT, f), f)   # bytes as checked out (definitions stay byte-exact)
-        z.writestr("VERSION", version + "\n")
+        z.writestr("VERSION", "v" + version + "\n")
     digest = hashlib.sha256(open(out, "rb").read()).hexdigest()
     with open(out + ".sha256", "w", newline="\n") as f:
         f.write(f"{digest}  OpenCAFDMap.zip\n")
