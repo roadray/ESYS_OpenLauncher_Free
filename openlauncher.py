@@ -365,7 +365,8 @@ class OpenLauncher(tk.Tk):
         state = {k: bool(v.get()) for k, v in self.opt_vars.items()}
         clean = state["launch_clean"]
         for key, check in self.opt_checks.items():
-            dis = clean or (key == "launch_on_demand" and not state["launch_labels"])
+            # Clean boot disables feature options, but must remain toggleable so the user can turn it off.
+            dis = (clean and key != "launch_clean") or (key == "launch_on_demand" and not state["launch_labels"])
             check.state(["disabled"] if dis else ["!disabled"])
         off = esys.options_off(state)
         if clean:
