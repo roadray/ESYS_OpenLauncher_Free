@@ -142,7 +142,7 @@ function Install-Python315 {
 }
 
 Say 'ESYS_OpenLauncher_Free 설치 프로그램' 'Cyan'
-Say 'Installer build: v0.1.4' 'DarkGray'
+Say 'Installer build: v0.1.5' 'DarkGray'
 Say '버전: GitHub 최신 커밋'
 Say "저장소: $RepoUrl`n"
 $default = if ($env:OCM_SETUP_DIR) { $env:OCM_SETUP_DIR } else { Join-Path $env:LOCALAPPDATA 'ESYS_OpenLauncher_Free' }
