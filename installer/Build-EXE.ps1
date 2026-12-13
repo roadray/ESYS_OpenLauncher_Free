@@ -68,12 +68,26 @@ try {
     # Resolve the selected Python command before any Python subprocess is started.
     if ($Python -like 'py.exe -*') {
         $parts = $Python.Split(' ', [StringSplitOptions]::RemoveEmptyEntries)
-        $PyExe = $parts[0]
+        $LauncherCommand = Get-Command $parts[0] -ErrorAction Stop
+        $PyExe = $LauncherCommand.Source
+        if ([string]::IsNullOrWhiteSpace($PyExe)) { $PyExe = $LauncherCommand.Definition }
         $PyArgs = @($parts[1])
     } else {
-        $PyExe = $Python
+        $PythonCommand = Get-Command $Python -ErrorAction SilentlyContinue
+        if ($PythonCommand -and -not [string]::IsNullOrWhiteSpace($PythonCommand.Source)) {
+            $PyExe = $PythonCommand.Source
+        } elseif (Test-Path -LiteralPath $Python -PathType Leaf) {
+            $PyExe = (Resolve-Path -LiteralPath $Python).Path
+        } else {
+            throw "Selected Python executable could not be resolved to a command: $Python"
+        }
         $PyArgs = @()
     }
+    if ([string]::IsNullOrWhiteSpace($PyExe) -or -not (Test-Path -LiteralPath $PyExe -PathType Leaf)) {
+        throw "Python command path is invalid: $PyExe"
+    }
+    Write-Step "Resolved Python executable: $PyExe"
+    Write-Step "Python launcher arguments: $($PyArgs -join ' ')"
 
     # Generate the branded ESYS ICO/PNG before PyInstaller reads the icon.
     # appicon.py normally writes to workspace/branding in a Git checkout;
@@ -89,7 +103,11 @@ if not appicon.ensure_esys_assets():
     raise SystemExit("Could not generate ESYS icon assets")
 print("Generated:", appicon.ICO)
 '@
-    & $PyExe @PyArgs -c $IconGenerator $Root
+    try {
+        & "$PyExe" @PyArgs -c $IconGenerator $Root
+    } catch {
+        throw "Could not start Python for ESYS icon generation. Executable='$PyExe'; arguments='$($PyArgs -join ' ')'; details=$($_.Exception.Message)"
+    }
     if ($LASTEXITCODE -ne 0) { throw 'ESYS icon generation failed.' }
     $Icon = Join-Path $Root 'assets\openlauncher.ico'
     if (-not (Test-Path -LiteralPath $Icon -PathType Leaf)) { throw "ESYS icon file was not generated: $Icon" }
