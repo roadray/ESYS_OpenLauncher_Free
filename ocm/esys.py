@@ -188,8 +188,9 @@ def parse_bat(esys_dir):
     """Read the launch recipe from E-Sys's own E-Sys.bat: classpath, working folder, VM options, main class.
 
     Only a small, safe subset is interpreted: `set`, `cd`, the `findstr` property lookups and the line that
-    starts javaw. Anything else is ignored, and from the javaw line we keep only -X/-D VM options, the
-    classpath and the main class (no -javaagent or other launcher additions). Returns None if the bat is
+    starts java/javaw. Older E-Sys 3.x launchers may invoke java.exe, while newer launchers use javaw.exe.
+    Anything else is ignored, and from the Java line we keep only -X/-D VM options, the classpath and the
+    main class (no -javaagent or other launcher additions). Returns None if the bat is
     missing or doesn't look like an E-Sys launcher."""
     bat = os.path.join(esys_dir, "E-Sys.bat")
     if not os.path.exists(bat):
@@ -219,9 +220,9 @@ def parse_bat(esys_dir):
         if m:
             cwd = os.path.normpath(_expand(m.group(1).strip('"'), env, esys_dir))
             continue
-        if re.search(r'(^|\s|")javaw(\.exe)?"?(\s|$)', low):
+        if re.search(r'(^|\s|")javaw?(\.exe)?"?(\s|$)', low):
             toks = shlex.split(_expand(line, env, esys_dir).replace("\\", "/"), posix=True)
-            i = next(n for n, t in enumerate(toks) if re.search(r"javaw(\.exe)?$", t, re.I))
+            i = next(n for n, t in enumerate(toks) if re.search(r"javaw?(\.exe)?$", t, re.I))
             opts, cp, main, rest = [], None, None, toks[i + 1:]
             k = 0
             while k < len(rest):
