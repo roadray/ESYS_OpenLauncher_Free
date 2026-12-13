@@ -25,5 +25,4 @@ if not "%RC%"=="0" (
   exit /b %RC%
 )
 echo EXE build completed.
-pause
 exit /b 0
