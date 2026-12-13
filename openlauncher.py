@@ -93,7 +93,7 @@ class OpenLauncher(tk.Tk):
         self.show_page("home")
         self.after(100, self._drain)
         self.after(800, lambda: self.check_updates(silent=True))
-        self.after(1200, lambda: self.check_launcher(silent=True))
+        self.after(1200, lambda: self.check_launcher(silent=True, auto=True))
         self.after(1500, self.refresh_definitions)
 
     # ---------------------------------------------------------------- layout
@@ -696,7 +696,7 @@ class OpenLauncher(tk.Tk):
         else:
             self.check_launcher()
 
-    def check_launcher(self, silent=False):
+    def check_launcher(self, silent=False, auto=False):
         if updater.launcher_blocker(self.cfg):
             return
         self.set_launcher_state("busy")
@@ -716,11 +716,37 @@ class OpenLauncher(tk.Tk):
                 self.q.put(lambda: self.set_launcher_state("available" if avail else "current", new))
                 if not silent or avail:
                     self.q.put(f"Launcher: installed v{cur}, GitHub latest {new}"
-                               + (" - update available (Updates > Update launcher)" if avail else ""))
+                               + (" - update available" if avail else ""))
+                if avail and auto:
+                    self.q.put(lambda: self.auto_update_launcher(new))
             except (updater.UpdateError, OSError, subprocess.SubprocessError) as e:
                 self.q.put(lambda: self.set_launcher_state("check"))
                 if not silent:
                     self.q.put(f"Launcher update check: {e}")
+        threading.Thread(target=work, daemon=True).start()
+
+    def auto_update_launcher(self, version):
+        """Install a detected stable update automatically; defer safely if E-Sys is open."""
+        if self.busy:
+            self.write("Launcher update found; automatic installation is deferred until the current task finishes.")
+            return
+        if esys_running():
+            self.write("Launcher update found; close E-Sys, then press Update launcher to install it safely.")
+            return
+
+        def work():
+            try:
+                changed = updater.local_changes()
+                if changed:
+                    bdir = updater.backup_local_changes(changed, "launcher-auto-update")
+                    self.q.put(f"Backed up {len(changed)} edited shared file(s) to {bdir}")
+                self.q.put("A launcher update was found. Installing the latest verified GitHub commit...")
+                updater.launcher_update(self.cfg, self.q.put, version=version)
+                self.q.put("Launcher update started; the installer will restart the launcher when finished.")
+                self.q.put(lambda: self.after(300, self.destroy))
+            except (updater.UpdateError, OSError, subprocess.SubprocessError) as e:
+                self.q.put(f"LAUNCHER AUTO-UPDATE FAILED: {e}")
+                self.q.put(lambda: self.set_launcher_state("available", version))
         threading.Thread(target=work, daemon=True).start()
 
     def _launcher_update_allowed(self, title):
