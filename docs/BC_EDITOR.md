@@ -6,8 +6,8 @@ This works with BimmerCode backups from **iOS** (`<ECU>-<VIN>-<unix time>.cod`) 
 Android backups don't store the ECU's diagnostic address, so the list shows `-` there.
 
 ## Setup
-1. In OpenLauncher, set **BimmerCode backups** to the folder where you copied BimmerCode's backups from the phone, then press **Save settings**.
-2. Set the E-Sys folder in OpenLauncher, if you haven't yet. You don't need to build the definitions: the editor
+1. In ESYS_OpenLauncher_Free, set **BimmerCode backups** to the folder where you copied BimmerCode's backups from the phone, then press **Save settings**.
+2. Set the E-Sys folder in ESYS_OpenLauncher_Free, if you haven't yet. You don't need to build the definitions: the editor
    decrypts only the CAFD versions in your backups from your psdzdata and builds its own definitions, usually in
    under a minute the first time and only again when your backups or the shipped names change.
 3. Open **BimmerCode Backup Editor**, then press **Import new backups from source folder**. This copies them into `workspace\bimmercode\`:
