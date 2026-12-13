@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 r"""Build the DTC tool's shipped fault texts (data\dtc\) on the maintainer's machine. Users never run this:
-OpenLauncher only needs E-Sys and these tables.
+ESYS_OpenLauncher_Free only needs E-Sys and these tables.
 
     python ocm\dtc_tables.py --ista <decrypted DiagDocDb.sqlite>
     python ocm\dtc_tables.py --ista <DiagDocDb.sqlite as ISTA ships it> --key <key>   (needs: pip install apsw-sqlite3mc)
