@@ -10,7 +10,10 @@ import sys
 import zlib
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-ASSETS = os.path.join(ROOT, "assets")
+# A source checkout must stay clean: generated branding goes into the ignored workspace.
+# Release installs can refresh the bundled assets in place so existing shortcut paths keep working.
+ASSETS = (os.path.join(ROOT, "workspace", "branding") if os.path.isdir(os.path.join(ROOT, ".git"))
+          else os.path.join(ROOT, "assets"))
 ICO = os.path.join(ASSETS, "openlauncher.ico")
 PNG = os.path.join(ASSETS, "openlauncher.png")
 SMALL_PNG = os.path.join(ASSETS, "openlauncher-40.png")
