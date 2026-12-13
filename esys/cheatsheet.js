@@ -14,16 +14,16 @@
   // Cheat Sheet uses the launcher's selected UI language. User-authored sheet text is left unchanged.
   var LANG = String(h.uiLanguage || "ko").toLowerCase();
   var PACKS = {
-    ko: ["치트시트 (Open CAFD Map)","왼쪽 FDL 편집기에서 NCD(또는 CAF)를 불러오세요.","호환 항목","이 CAFD의 전체 항목","전체 시트","새로 고침","표시:","시트:","검색:","상태","설명","시트","그룹","기능","바이트 / 마스크","현재 값","목표 값","시트 설명","이동","적용","먼저 항목을 선택하세요.","이 CAFD 버전에는 해당 기능이 없습니다.","개 치트시트 항목","개 항목이 이 버전과 호환됩니다","개 값이 FDL 편집기에 설정되었습니다","건너뜀","평소처럼 E-Sys에서 저장하고 코딩하세요.","✓ 호환됨","● 이미 설정됨","◐ 일부 호환","✎ 사용자 값","✗ 이 버전에 없음","✗ 이 버전에 값 없음","✗ 이 버전에 적합하지 않음"],
-    en: ["Cheat sheets (Open CAFD Map)","Load an NCD (or CAF) in the FDL editor on the left.","Compatible","All for this CAFD","All sheets","Refresh","Show:","Sheet:","Search:","Status","Description","Sheet","Group","Function","Byte / mask","Current","Target","Sheet comment","Go to","Apply","Pick an entry first.","That function isn't in this CAFD version.","cheat sheet entries","fit this version","value(s) set in the FDL editor","skipped","Save and code in E-Sys as usual.","✓ compatible","● already set","◐ partly compatible","✎ custom value","✗ not in this version","✗ value not in this version","✗ not for this version"],
-    ja: ["チートシート (Open CAFD Map)","左側のFDLエディターでNCD（またはCAF）を読み込んでください。","互換項目","このCAFDのすべて","すべてのシート","更新","表示:","シート:","検索:","状態","説明","シート","グループ","機能","バイト / マスク","現在値","目標値","シートのコメント","移動","適用","先に項目を選択してください。","このCAFDバージョンにその機能はありません。","チートシート項目","このバージョンに適合","個の値をFDLエディターに設定","スキップ","通常どおりE-Sysで保存してコーディングしてください。","✓ 互換","● 設定済み","◐ 一部互換","✎ カスタム値","✗ このバージョンにありません","✗ このバージョンに値がありません","✗ このバージョンには非対応"],
-    zh: ["编码速查表 (Open CAFD Map)","请在左侧 FDL 编辑器中加载 NCD（或 CAF）。","兼容项","此 CAFD 的全部项目","所有速查表","刷新","显示：","速查表：","搜索：","状态","说明","速查表","组","功能","字节 / 掩码","当前值","目标值","速查表备注","定位","应用","请先选择一个项目。","此 CAFD 版本中不存在该功能。","个速查表项目","项适用于此版本","个值已设置到 FDL 编辑器","已跳过","请像往常一样在 E-Sys 中保存并编码。","✓ 兼容","● 已设置","◐ 部分兼容","✎ 自定义值","✗ 此版本中不存在","✗ 此版本中没有该值","✗ 不适用于此版本"],
-    es: ["Hojas de trucos (Open CAFD Map)","Cargue un NCD (o CAF) en el editor FDL de la izquierda.","Compatibles","Todos para este CAFD","Todas las hojas","Actualizar","Mostrar:","Hoja:","Buscar:","Estado","Descripción","Hoja","Grupo","Función","Byte / máscara","Actual","Objetivo","Comentario","Ir a","Aplicar","Seleccione primero una entrada.","Esa función no existe en esta versión de CAFD.","entradas de hoja","compatibles con esta versión","valor(es) establecido(s) en el editor FDL","omitidos","Guarde y codifique en E-Sys como de costumbre.","✓ compatible","● ya configurado","◐ parcialmente compatible","✎ valor personalizado","✗ no está en esta versión","✗ valor no disponible en esta versión","✗ no compatible con esta versión"],
-    fr: ["Fiches de codage (Open CAFD Map)","Chargez un NCD (ou CAF) dans l’éditeur FDL à gauche.","Compatibles","Tout pour ce CAFD","Toutes les fiches","Actualiser","Afficher :","Fiche :","Rechercher :","État","Description","Fiche","Groupe","Fonction","Octet / masque","Actuel","Cible","Commentaire","Aller à","Appliquer","Sélectionnez d’abord une entrée.","Cette fonction n’existe pas dans cette version du CAFD.","entrées de fiche","compatibles avec cette version","valeur(s) définie(s) dans l’éditeur FDL","ignorés","Enregistrez et codez dans E-Sys comme d’habitude.","✓ compatible","● déjà défini","◐ partiellement compatible","✎ valeur personnalisée","✗ absent de cette version","✗ valeur absente de cette version","✗ incompatible avec cette version"],
-    ru: ["Шпаргалки (Open CAFD Map)","Загрузите NCD (или CAF) в редактор FDL слева.","Совместимые","Все для этого CAFD","Все шпаргалки","Обновить","Показать:","Шпаргалка:","Поиск:","Статус","Описание","Шпаргалка","Группа","Функция","Байт / маска","Текущее","Целевое","Комментарий","Перейти","Применить","Сначала выберите запись.","Этой функции нет в данной версии CAFD.","записей шпаргалки","подходят для этой версии","значение(я) установлено в редакторе FDL","пропущено","Сохраните и выполните кодирование в E-Sys как обычно.","✓ совместимо","● уже задано","◐ частично совместимо","✎ пользовательское значение","✗ отсутствует в этой версии","✗ значение отсутствует в этой версии","✗ не подходит для этой версии"],
+    ko: ["치트시트 (Open CAFD Map)","왼쪽 FDL 편집기에서 NCD(또는 CAF)를 불러오세요.","호환 항목","이 CAFD의 전체 항목","전체 시트","새로 고침","표시:","시트:","검색:","상태","설명","시트","그룹","기능","바이트 / 마스크","현재 값","목표 값","시트 설명","이동","적용","먼저 항목을 선택하세요.","이 CAFD 버전에는 해당 기능이 없습니다.","개 치트시트 항목","개 항목이 이 버전과 호환됩니다","개 값이 FDL 편집기에 설정되었습니다","건너뜀","평소처럼 E-Sys에서 저장하고 코딩하세요.","✓ 호환됨","● 이미 설정됨","◐ 일부 호환","✎ 사용자 값","✗ 이 버전에 없음","✗ 이 버전에 값 없음","✗ 이 버전에 적합하지 않음","선택한 치트"],
+    en: ["Cheat sheets (Open CAFD Map)","Load an NCD (or CAF) in the FDL editor on the left.","Compatible","All for this CAFD","All sheets","Refresh","Show:","Sheet:","Search:","Status","Description","Sheet","Group","Function","Byte / mask","Current","Target","Sheet comment","Go to","Apply","Pick an entry first.","That function isn't in this CAFD version.","cheat sheet entries","fit this version","value(s) set in the FDL editor","skipped","Save and code in E-Sys as usual.","✓ compatible","● already set","◐ partly compatible","✎ custom value","✗ not in this version","✗ value not in this version","✗ not for this version","Selected cheats"],
+    ja: ["チートシート (Open CAFD Map)","左側のFDLエディターでNCD（またはCAF）を読み込んでください。","互換項目","このCAFDのすべて","すべてのシート","更新","表示:","シート:","検索:","状態","説明","シート","グループ","機能","バイト / マスク","現在値","目標値","シートのコメント","移動","適用","先に項目を選択してください。","このCAFDバージョンにその機能はありません。","チートシート項目","このバージョンに適合","個の値をFDLエディターに設定","スキップ","通常どおりE-Sysで保存してコーディングしてください。","✓ 互換","● 設定済み","◐ 一部互換","✎ カスタム値","✗ このバージョンにありません","✗ このバージョンに値がありません","✗ このバージョンには非対応","選択したチート"],
+    zh: ["编码速查表 (Open CAFD Map)","请在左侧 FDL 编辑器中加载 NCD（或 CAF）。","兼容项","此 CAFD 的全部项目","所有速查表","刷新","显示：","速查表：","搜索：","状态","说明","速查表","组","功能","字节 / 掩码","当前值","目标值","速查表备注","定位","应用","请先选择一个项目。","此 CAFD 版本中不存在该功能。","个速查表项目","项适用于此版本","个值已设置到 FDL 编辑器","已跳过","请像往常一样在 E-Sys 中保存并编码。","✓ 兼容","● 已设置","◐ 部分兼容","✎ 自定义值","✗ 此版本中不存在","✗ 此版本中没有该值","✗ 不适用于此版本","已选速查表"],
+    es: ["Hojas de trucos (Open CAFD Map)","Cargue un NCD (o CAF) en el editor FDL de la izquierda.","Compatibles","Todos para este CAFD","Todas las hojas","Actualizar","Mostrar:","Hoja:","Buscar:","Estado","Descripción","Hoja","Grupo","Función","Byte / máscara","Actual","Objetivo","Comentario","Ir a","Aplicar","Seleccione primero una entrada.","Esa función no existe en esta versión de CAFD.","entradas de hoja","compatibles con esta versión","valor(es) establecido(s) en el editor FDL","omitidos","Guarde y codifique en E-Sys como de costumbre.","✓ compatible","● ya configurado","◐ parcialmente compatible","✎ valor personalizado","✗ no está en esta versión","✗ valor no disponible en esta versión","✗ no compatible con esta versión","Trucos seleccionados"],
+    fr: ["Fiches de codage (Open CAFD Map)","Chargez un NCD (ou CAF) dans l’éditeur FDL à gauche.","Compatibles","Tout pour ce CAFD","Toutes les fiches","Actualiser","Afficher :","Fiche :","Rechercher :","État","Description","Fiche","Groupe","Fonction","Octet / masque","Actuel","Cible","Commentaire","Aller à","Appliquer","Sélectionnez d’abord une entrée.","Cette fonction n’existe pas dans cette version du CAFD.","entrées de fiche","compatibles avec cette version","valeur(s) définie(s) dans l’éditeur FDL","ignorés","Enregistrez et codez dans E-Sys comme d’habitude.","✓ compatible","● déjà défini","◐ partiellement compatible","✎ valeur personnalisée","✗ absent de cette version","✗ valeur absente de cette version","✗ incompatible avec cette version","Fiches sélectionnées"],
+    ru: ["Шпаргалки (Open CAFD Map)","Загрузите NCD (или CAF) в редактор FDL слева.","Совместимые","Все для этого CAFD","Все шпаргалки","Обновить","Показать:","Шпаргалка:","Поиск:","Статус","Описание","Шпаргалка","Группа","Функция","Байт / маска","Текущее","Целевое","Комментарий","Перейти","Применить","Сначала выберите запись.","Этой функции нет в данной версии CAFD.","записей шпаргалки","подходят для этой версии","значение(я) установлено в редакторе FDL","пропущено","Сохраните и выполните кодирование в E-Sys как обычно.","✓ совместимо","● уже задано","◐ частично совместимо","✎ пользовательское значение","✗ отсутствует в этой версии","✗ значение отсутствует в этой версии","✗ не подходит для этой версии","Выбранные шпаргалки"],
     de: ["Codierhilfen (Open CAFD Map)","Laden Sie links im FDL-Editor eine NCD (oder CAF).","Kompatibel","Alle für dieses CAFD","Alle Blätter","Aktualisieren","Anzeigen:","Blatt:","Suchen:","Status","Beschreibung","Blatt","Gruppe","Funktion","Byte / Maske","Aktuell","Ziel","Blattkommentar","Gehe zu","Anwenden","Wählen Sie zuerst einen Eintrag aus.","Diese Funktion ist in dieser CAFD-Version nicht vorhanden.","Einträge der Codierhilfe","passen zu dieser Version","Wert(e) im FDL-Editor gesetzt","übersprungen","Speichern und codieren Sie wie gewohnt in E-Sys.","✓ kompatibel","● bereits gesetzt","◐ teilweise kompatibel","✎ benutzerdefinierter Wert","✗ nicht in dieser Version","✗ Wert nicht in dieser Version","✗ nicht für diese Version"]
   };
-  var KEYS = ["Cheat sheets (Open CAFD Map)","Load an NCD (or CAF) in the FDL editor on the left.","Compatible","All for this CAFD","All sheets","Refresh","Show:","Sheet:","Search:","Status","Description","Sheet","Group","Function","Byte / mask","Current","Target","Sheet comment","Go to","Apply","Pick an entry first.","That function isn't in this CAFD version.","cheat sheet entries","fit this version","value(s) set in the FDL editor","skipped","Save and code in E-Sys as usual.","✓ compatible","● already set","◐ partly compatible","✎ custom value","✗ not in this version","✗ value not in this version","✗ not for this version"];
+  var KEYS = ["Cheat sheets (Open CAFD Map)","Load an NCD (or CAF) in the FDL editor on the left.","Compatible","All for this CAFD","All sheets","Refresh","Show:","Sheet:","Search:","Status","Description","Sheet","Group","Function","Byte / mask","Current","Target","Sheet comment","Go to","Apply","Pick an entry first.","That function isn't in this CAFD version.","cheat sheet entries","fit this version","value(s) set in the FDL editor","skipped","Save and code in E-Sys as usual.","✓ compatible","● already set","◐ partly compatible","✎ custom value","✗ not in this version","✗ value not in this version","✗ not for this version","Selected cheats"];
   function tr(value) {
     var key = String(value), pack = PACKS[LANG] || PACKS.ko, i = KEYS.indexOf(key);
     return i >= 0 && pack[i] ? pack[i] : key;
@@ -53,7 +53,7 @@
   }
 
   function xmlFiles(dir) {
-    var out = [], d = new File(dir);
+    var out = [,"Ausgewählte Codierhilfen"], d = new File(dir);
     var kids = d.listFiles();
     if (!kids) return out;
     java.util.Arrays.sort(kids);
@@ -430,6 +430,14 @@
     stepTable.setDefaultRenderer(java.lang.Object.class, statusRenderer(function (r) { return state.sel.results[r].status; }));
     stepTable.setSelectionMode(Sw.ListSelectionModel.SINGLE_SELECTION);
     var detail = new Sw.JLabel(" ");
+    // Visible list of all selected cheats; selecting one changes only the detail view.
+    var selectedModel = new Sw.DefaultListModel();
+    var selectedList = new Sw.JList(selectedModel);
+    selectedList.setVisibleRowCount(3);
+    selectedList.setSelectionMode(Sw.ListSelectionModel.SINGLE_SELECTION);
+    var selectedPanel = new Sw.JPanel(new Awt.BorderLayout(4, 2));
+    selectedPanel.setBorder(Sw.BorderFactory.createTitledBorder(tr("Selected cheats")));
+    selectedPanel.add(new Sw.JScrollPane(selectedList), Awt.BorderLayout.CENTER);
     var bGo = new Sw.JButton(tr("Go to")), bApply = new Sw.JButton(tr("Apply")), status = new Sw.JLabel(" ");
     bGo.setToolTipText(tr("Select this function in the FDL tree (the selected step, or the first one)"));
     bApply.setToolTipText(tr("Pick these values in the FDL editor (only the open NCD changes; save and code in E-Sys as usual)"));
@@ -443,9 +451,19 @@
     stepHead.add(detail, Awt.BorderLayout.CENTER);
     stepHead.add(actions, Awt.BorderLayout.EAST);
     stepHead.add(status, Awt.BorderLayout.SOUTH);
-    var stepPanel = new Sw.JPanel(new Awt.BorderLayout());
-    stepPanel.add(stepHead, Awt.BorderLayout.NORTH);
+    var stepPanel = new Sw.JPanel(new Awt.BorderLayout(4, 3));
+    stepPanel.add(selectedPanel, Awt.BorderLayout.NORTH);
     stepPanel.add(new Sw.JScrollPane(stepTable), Awt.BorderLayout.CENTER);
+    stepPanel.add(stepHead, Awt.BorderLayout.SOUTH);
+    selectedList.addListSelectionListener(function (e) {
+      if (e.getValueIsAdjusting()) return;
+      var index = selectedList.getSelectedIndex();
+      if (index >= 0 && index < state.selected.length) {
+        state.sel = state.selected[index];
+        stepModel.fireTableDataChanged();
+        detail.setText("<html><b>" + state.sel.code.desc + "</b>  (" + state.sel.code.sheet + ", " + state.sel.code.kind + ")</html>");
+      }
+    });
     var vsplit = new Sw.JSplitPane(Sw.JSplitPane.VERTICAL_SPLIT, new Sw.JScrollPane(codeTable), stepPanel);
     vsplit.setResizeWeight(0.6);
     p.add(vsplit, Awt.BorderLayout.CENTER);
@@ -460,7 +478,9 @@
         return true;
       });
       codeModel.fireTableDataChanged();
-      state.sel = null; state.selected = []; stepModel.fireTableDataChanged(); detail.setText(" ");
+      state.sel = null; state.selected = [];
+      selectedModel.clear();
+      stepModel.fireTableDataChanged(); detail.setText(" ");
     }
     function recheck(keepSel) {
       if (!state.ix) return;
@@ -497,8 +517,14 @@
       }
       state.selected = selected;
       state.sel = selected.length ? selected[0] : null;
+      selectedModel.clear();
+      selected.forEach(function (entry) {
+        selectedModel.addElement(entry.code.desc + "  [" + entry.code.sheet + "]");
+      });
+      if (selected.length) selectedList.setSelectedIndex(0);
+      else selectedList.clearSelection();
       stepModel.fireTableDataChanged();
-      detail.setText(selected.length > 1 ? "<html><b>" + selected.length + " cheat sheet entries selected</b></html>" :
+      detail.setText(selected.length > 1 ? "<html><b>" + selected.length + " cheat sheet entries selected — choose one above to inspect</b></html>" :
         (state.sel ? "<html><b>" + state.sel.code.desc + "</b>  (" + state.sel.code.sheet + ", " + state.sel.code.kind + ")</html>" : " "));
     });
     show.addActionListener(function () { filterView(); });
