@@ -1,5 +1,7 @@
-"""Java runtime selection for E-Sys launchers (built-in vs standalone Nashorn)."""
+"""Regression tests for E-Sys 26.x / Java 17 compatibility."""
 import sys
+import tempfile
+import os
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -8,34 +10,65 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "ocm"))
 import esys  # noqa: E402
 
 
-class JavaRuntimeSelection(unittest.TestCase):
-    def test_java_8_uses_builtin_nashorn(self):
-        with patch.object(esys, "java_major", return_value=8):
-            self.assertEqual(esys.js_shell("unused"), "jdk.nashorn.tools.Shell")
-
-    def test_java_11_uses_builtin_nashorn(self):
+class Java17Gate(unittest.TestCase):
+    def test_java_11_does_not_need_experimental_switch(self):
         with patch.object(esys, "java_major", return_value=11):
-            self.assertEqual(esys.js_shell("unused"), "jdk.nashorn.tools.Shell")
+            self.assertEqual(esys.check_java("unused", {"experimental_java17": False}), 11)
 
-    def test_java_17_uses_standalone_nashorn(self):
-        with patch.object(esys, "java_major", return_value=17):
-            self.assertEqual(esys.js_shell("unused"), "org.openjdk.nashorn.tools.Shell")
+    def test_java_17_requires_experimental_switch(self):
+        with patch.object(esys, "java_major", return_value=17), \
+             patch.object(esys, "esys_version", return_value="26.10.01"):
+            with self.assertRaises(SystemExit) as err:
+                esys.check_java("unused", {"experimental_java17": False})
+            self.assertIn(esys.EXPERIMENTAL_LABEL, str(err.exception))
 
-    def test_legacy_runtime_does_not_add_external_jars(self):
-        with patch.object(esys, "java_major", return_value=11):
-            self.assertEqual(esys.standalone_nashorn_classpath("unused"), [])
+    def test_java_17_uses_standalone_nashorn_when_enabled(self):
+        with patch.object(esys, "java_major", return_value=17), \
+             patch.object(esys, "ensure_nashorn") as ensure:
+            self.assertEqual(esys.check_java("unused", {"experimental_java17": True}), 17)
+        ensure.assert_called_once()
 
-    def test_e_sys_26_10_line_is_enabled_for_tools(self):
-        self.assertIn("26.10.", esys.TESTED_ESYS)
+    def test_script_runner_uses_standalone_nashorn_for_java17(self):
+        jars = [r"C:\\runtime\\nashorn-core-15.7.jar"]
+        with patch.object(esys, "java_major", return_value=17), \
+             patch.object(esys, "nashorn_jars", return_value=jars):
+            shell, cp = esys.script_runner("unused")
+        self.assertEqual(shell, esys.STANDALONE_SHELL)
+        self.assertEqual(cp, jars)
 
-    def test_java17_tool_loader_has_startup_retry_and_engine_fallback(self):
+
+class ESys2610Compatibility(unittest.TestCase):
+    def test_gui_controller_and_fdl_controller_moved_classes_are_supported(self):
         root = Path(__file__).resolve().parents[1]
         tools = (root / "esys" / "tools.js").read_text(encoding="utf-8")
+        cheat = (root / "esys" / "cheatsheet.js").read_text(encoding="utf-8")
         agent = (root / "esys" / "agent.js").read_text(encoding="utf-8")
-        self.assertIn('"25.,26.10."', tools)
-        self.assertIn("waiting for E-Sys OutlookBarPanel", tools)
-        self.assertIn("NashornScriptEngineFactory", agent)
+        self.assertIn("com.bmw.esys.gui.control.guicontroller.EsysGUIController", tools)
+        self.assertIn("fdlTreeController", cheat)
+        self.assertIn("com.bmw.esys.gui.fdl.model.Fdl1TreeNode", agent)
 
+    def test_java17_option_is_saved_in_launcher_settings(self):
+        root = Path(__file__).resolve().parents[1]
+        ui = (root / "openlauncher.py").read_text(encoding="utf-8")
+        cfg = (root / "ocm" / "config.py").read_text(encoding="utf-8")
+        self.assertIn('self.cfg["experimental_java17"] = self.experimental17.get()', ui)
+        self.assertIn('"experimental_java17": False', cfg)
+
+    def test_java_module_options_are_preserved_as_complete_arguments(self):
+        with tempfile.TemporaryDirectory() as folder:
+            os.makedirs(os.path.join(folder, "lib", "environment"))
+            bat = os.path.join(folder, "E-Sys.bat")
+            with open(bat, "w", encoding="latin-1") as f:
+                f.write(
+                    'javaw.exe --add-opens java.base/java.lang=ALL-UNNAMED '
+                    '--add-exports=java.base/sun.nio.ch=ALL-UNNAMED '
+                    '-Xmx4g -cp "lib/*" com.bmw.esys.gui.control.Framework\\n'
+                )
+            spec = esys.parse_bat(folder)
+            self.assertEqual(spec["main"], "com.bmw.esys.gui.control.Framework")
+            self.assertEqual(esys.module_options(spec),
+                             ["--add-opens", "java.base/java.lang=ALL-UNNAMED",
+                              "--add-exports=java.base/sun.nio.ch=ALL-UNNAMED"])
 
 
 if __name__ == "__main__":
