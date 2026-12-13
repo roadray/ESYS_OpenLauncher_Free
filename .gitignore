@@ -1,1 +1,13 @@
+# Per-install state: never commit vehicle paths, settings, or local update metadata.
+config.json
+workspace/
 .source_commit
+
+# Python / local build output.
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+build/
+dist/
+*.log
