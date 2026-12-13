@@ -70,7 +70,8 @@ function Find-Python {
     foreach ($candidate in $cands) {
         try {
             $probe = 'import sys, tkinter; print(sys.executable); print("%d.%d" % sys.version_info[:2])'
-            $output = @(& $candidate.Exe @($candidate.Args) -c $probe 2>$null)
+            $invokeArgs = @($candidate.Args) + @('-c', $probe)
+            $output = @(& $candidate.Exe @invokeArgs 2>$null)
             $exitCode = $LASTEXITCODE
             if ($exitCode -eq 0 -and $output.Count -ge 2) {
                 $versionParts = $output[1].Trim().Split('.')
