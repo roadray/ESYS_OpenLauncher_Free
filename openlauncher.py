@@ -203,7 +203,7 @@ class OpenLauncher(tk.Tk):
         ttk.Label(left, text="Launch", style="CardH.TLabel").pack(anchor="w")
         self.launch_sub = tk.StringVar(value="Launch E-Sys or BimmerCode Backup Editor")   # E-Sys version: refresh_status
         ttk.Label(left, textvariable=self.launch_sub, style="CardMuted.TLabel").pack(anchor="w", pady=(2, 12))
-        ttk.Label(left, text=f"Installed: {installed_date()}", style="CardMuted.TLabel").pack(anchor="w", pady=(0, 10))
+        ttk.Label(left, text=f"Last installed/updated: {installed_date()}", style="CardMuted.TLabel").pack(anchor="w", pady=(0, 10))
         row = ttk.Frame(left, style="Card.TFrame")
         row.pack(anchor="w")
         self.btn_esys = ttk.Button(row, text="▶  Start E-Sys", style="Hero.TButton", command=self.start_esys)
@@ -636,7 +636,9 @@ class OpenLauncher(tk.Tk):
     # ---------------------------------------------------------------- definition updates
     def show_versions(self, available):
         cur = updater.installed().get("version", "0")
-        self.update_label.set(f"Installed {cur}" + (f"\nAvailable {available}" if available and available != cur else ""))
+        date_line = f"Last installed/updated: {installed_date()}"
+        available_line = f"\nAvailable {available}" if available and available != cur else ""
+        self.update_label.set(f"Installed {cur}\n{date_line}" + available_line)
 
     def set_update_state(self, state, available=None):
         self.update_state = state
