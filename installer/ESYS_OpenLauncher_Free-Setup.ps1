@@ -256,6 +256,17 @@ try {
         New-Item -ItemType Directory $dir -Force | Out-Null
     }
     Get-ChildItem $new -Force | Where-Object { $Keep -notcontains $_.Name } | Copy-Item -Destination $dir -Recurse -Force
+    # Also place the current installer scripts in the launcher install root for easy access.
+    $installerSource = Join-Path $new 'installer'
+    foreach ($installerName in @('ESYS_OpenLauncher_Free-Setup.ps1', 'ESYS_OpenLauncher_Free-Setup.bat')) {
+        $installerFile = Join-Path $installerSource $installerName
+        if (Test-Path -LiteralPath $installerFile -PathType Leaf) {
+            Copy-Item -LiteralPath $installerFile -Destination (Join-Path $dir $installerName) -Force
+            Say ("설치 폴더의 설치 파일 업데이트: " + $installerName)
+        } else {
+            Say ("설치 파일을 찾을 수 없어 건너뜁니다: " + $installerName) 'Yellow'
+        }
+    }
     # Keep the original installation timestamp across launcher upgrades.
     $installStamp = Join-Path $dir '.installed_at'
     if (-not (Test-Path -LiteralPath $installStamp)) {
