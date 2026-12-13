@@ -1018,3 +1018,6 @@ _TRANSLATIONS.update({
     "After editing names": "이름 파일을 수정한 후 실행하세요",
     "Before you contribute": "기여 파일을 제출하기 전에 실행하세요",
 })
+
+
+_TRANSLATIONS.update({"UI language": "언어 선택"})
