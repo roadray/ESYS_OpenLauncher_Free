@@ -31,14 +31,14 @@ function Find-Python {
     }
     $py = Get-Command py.exe -ErrorAction SilentlyContinue
     if ($py) {
-        foreach ($ver in @('3.15','3.14','3.13','3.12','3.11','3.10')) {
+        foreach ($ver in @('3.12','3.13','3.14','3.11','3.10')) {
             try {
                 & $py.Source "-$ver" -c "import sys, tkinter; assert sys.version_info >= (3,10)" 2>$null
                 if ($LASTEXITCODE -eq 0) { return "py.exe -$ver" }
             } catch { }
         }
     }
-    throw 'Python 3.10+ with tkinter is required. Install Python and rerun this script.'
+    throw 'Python 3.10-3.14 with tkinter is required. Python 3.15 is not yet supported by the pinned PyInstaller 6.x build tool. Use GitHub Actions (Build Windows EXE) or install Python 3.12.'
 }
 
 try {
@@ -57,19 +57,18 @@ try {
     New-Item -ItemType Directory -Path $DistRoot, $WorkRoot, $SpecRoot -Force | Out-Null
 
     Write-Step 'Checking PyInstaller...'
-    if ($Python -eq 'py.exe') { throw 'Unexpected Python launcher resolution.' }
     if ($Python -like 'py.exe -*') {
         $parts = $Python.Split(' ', [StringSplitOptions]::RemoveEmptyEntries)
-        & $parts[0] $parts[1] -m pip install --upgrade 'pyinstaller>=6.10,<7'
-        if ($LASTEXITCODE -ne 0) { throw 'Could not install PyInstaller.' }
-        $PyArgs = @($parts[1])
         $PyExe = $parts[0]
+        $PyArgs = @($parts[1])
     } else {
-        & $Python -m pip install --upgrade 'pyinstaller>=6.10,<7'
-        if ($LASTEXITCODE -ne 0) { throw 'Could not install PyInstaller.' }
         $PyExe = $Python
         $PyArgs = @()
     }
+    & $PyExe @PyArgs -m pip install --upgrade 'pyinstaller>=6.10,<7'
+    if ($LASTEXITCODE -ne 0) { throw 'Could not install PyInstaller. Check Python/pip compatibility and internet access.' }
+    & $PyExe @PyArgs -c "import PyInstaller; print('PyInstaller', PyInstaller.__version__)"
+    if ($LASTEXITCODE -ne 0) { throw 'PyInstaller installation could not be verified.' }
 
     $PyInstallerArgs = @()
     $PyInstallerArgs += $PyArgs
@@ -97,7 +96,8 @@ try {
         (Join-Path $Root 'launcher_start.py'))
 
     Write-Step 'Building the standalone Windows application...'
-    & $PyExe @Args
+    Write-Step 'Source: checked-out GitHub repository contents (same script is used by GitHub Actions).'
+    & $PyExe @PyInstallerArgs
     if ($LASTEXITCODE -ne 0) { throw "PyInstaller failed with exit code $LASTEXITCODE." }
 
     $Exe = Join-Path $DistRoot "$AppName\$AppName.exe"
@@ -114,6 +114,7 @@ try {
     Write-Host 'BUILD SUCCESS' -ForegroundColor Green
     Write-Host "EXE: $Exe" -ForegroundColor Green
     Write-Host 'Copy the complete ESYS_OpenLauncher_Free folder; do not copy the EXE alone.'
+    Write-Host 'GitHub build: Actions > Build Windows EXE > Run workflow > download artifact.'
     Write-Host "Build log: $Log"
     Stop-Transcript | Out-Null
     exit 0
