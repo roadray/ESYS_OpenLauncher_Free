@@ -56,7 +56,7 @@ class ESys2610Compatibility(unittest.TestCase):
         ui = (root / "openlauncher.py").read_text(encoding="utf-8")
         cfg = (root / "ocm" / "config.py").read_text(encoding="utf-8")
         self.assertIn('self.cfg["experimental_java17"] = self.experimental17.get()', ui)
-        self.assertIn('"experimental_java17": False', cfg)
+        self.assertIn('"experimental_java17": True', cfg)
 
     def test_java_module_options_are_preserved_as_complete_arguments(self):
         with tempfile.TemporaryDirectory() as folder:
