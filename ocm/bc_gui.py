@@ -19,6 +19,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import appicon  # noqa: E402
 import bc_tool as bt  # noqa: E402
+import i18n  # noqa: E402
+
+i18n.install()  # Korean-first UI for the backup editor
 
 
 def scrolled(parent, widget_factory):
