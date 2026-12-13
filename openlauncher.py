@@ -710,7 +710,9 @@ class OpenLauncher(tk.Tk):
                     if not silent or avail:
                         self.q.put(f"Launcher (git clone): {g['branch']} @ {g['head']}, "
                                    f"origin/{g['target']} @ {g['latest']}"
-                                   + (f" - {g['behind']} new commit(s) (Updates > Update launcher)" if avail else ""))
+                                   + (f" - {g['behind']} new commit(s)" if avail else ""))
+                    if avail and auto:
+                        self.q.put(lambda: self.auto_update_git_launcher(g))
                     return
                 cur, new, avail = updater.launcher_check()
                 self.q.put(lambda: self.set_launcher_state("available" if avail else "current", new))
@@ -724,6 +726,21 @@ class OpenLauncher(tk.Tk):
                 if not silent:
                     self.q.put(f"Launcher update check: {e}")
         threading.Thread(target=work, daemon=True).start()
+
+    def auto_update_git_launcher(self, state):
+        """Auto-pull only a clean, correctly tracking clone; never overwrite local work."""
+        if self.busy:
+            self.write("Launcher update found; automatic installation is deferred until the current task finishes.")
+            return
+        if esys_running():
+            self.write("Launcher update found; close E-Sys, then press Update launcher to install it safely.")
+            return
+        if state.get("dirty") or state.get("ahead") or state.get("branch") != state.get("target"):
+            self.write("Launcher update found, but this git clone has local changes or is on another branch; "
+                       "use Update launcher or Force update after reviewing the local work.")
+            return
+        self.write("A launcher update was found. Updating the clean git clone...")
+        self._git_update(force=False)
 
     def auto_update_launcher(self, version):
         """Install a detected stable update automatically; defer safely if E-Sys is open."""
