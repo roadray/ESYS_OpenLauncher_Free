@@ -19,7 +19,7 @@ class ParseModernJavaOptions(unittest.TestCase):
                     'javaw.exe --add-opens java.base/java.lang=ALL-UNNAMED '
                     '--add-exports=java.base/sun.nio.ch=ALL-UNNAMED '
                     '-Xmx4g -Dexample.flag=true -cp "lib/*" '
-                    'com.bmw.esys.gui.control.Framework\\n'
+                    'com.bmw.esys.gui.control.Framework\n'
                 )
             spec = esys.parse_bat(folder)
             self.assertIsNotNone(spec)
