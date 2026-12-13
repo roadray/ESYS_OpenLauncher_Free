@@ -4,7 +4,7 @@ rem UTF-8 without BOM. Existing workspace and config.json are preserved.
 setlocal
 chcp 65001 >nul
 set "OCM_SETUP_SELF=%~f0"
-powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -Command "$ErrorActionPreference='Stop'; $log=Join-Path $env:TEMP 'ESYS_OpenLauncher_Free-Setup.log'; try { try { Start-Transcript -Path $log -Append | Out-Null } catch {}; $s=[IO.File]::ReadAllText($env:OCM_SETUP_SELF,[Text.Encoding]::UTF8); $i=$s.IndexOf('#PS-START'); if($i -lt 0){ throw 'PowerShell installer section (#PS-START) was not found.' }; $code=$s.Substring($i+9); & ([scriptblock]::Create($code)); try { Stop-Transcript | Out-Null } catch {} } catch { Write-Host ('[FATAL] ' + $_.Exception.Message) -ForegroundColor Red; try { Stop-Transcript | Out-Null } catch {}; Write-Host ('로그 파일: ' + $log) -ForegroundColor Yellow; exit 1 }"
+powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -Command "$ErrorActionPreference='Stop'; $log=Join-Path $env:TEMP 'ESYS_OpenLauncher_Free-Setup.log'; try { try { Start-Transcript -Path $log -Append | Out-Null } catch {}; $s=[IO.File]::ReadAllText($env:OCM_SETUP_SELF,[Text.Encoding]::UTF8); $marker='#'+'PS-START'; $i=$s.IndexOf($marker); if($i -lt 0){ throw 'PowerShell installer marker was not found.' }; $code=$s.Substring($i+9); & ([scriptblock]::Create($code)); try { Stop-Transcript | Out-Null } catch {} } catch { Write-Host ('[FATAL] ' + $_.Exception.Message) -ForegroundColor Red; try { Stop-Transcript | Out-Null } catch {}; Write-Host ('로그 파일: ' + $log) -ForegroundColor Yellow; exit 1 }"
 set "RC=%ERRORLEVEL%"
 if not "%OCM_SETUP_QUIET%"=="1" (
   echo.
