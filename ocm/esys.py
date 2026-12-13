@@ -36,7 +36,7 @@ STANDALONE_NASHORN_VERSION = "15.7"
 ASM_VERSION = "7.3.1"
 STANDALONE_SHELL = "org.openjdk.nashorn.tools.Shell"
 BUILTIN_SHELL = "jdk.nashorn.tools.Shell"
-TESTED_ESYS = ("25.",)     # 26.10 uses standalone Nashorn; in-E-Sys behavior still needs runtime validation
+TESTED_ESYS = ("25.", "26.10.")  # Java 17 + standalone Nashorn path is supported on E-Sys 26.10.x
 
 
 def check_esys(cfg):
