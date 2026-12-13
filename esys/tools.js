@@ -1,5 +1,5 @@
-// Open CAFD Map tools inside E-Sys: an "OpenLauncher" section in E-Sys's left navigation bar with our utilities.
-// Loaded by agent.js (only in an E-Sys started by OpenLauncher). Nothing here writes coding data or NCDs; the only
+// Open CAFD Map tools inside E-Sys: an "ESYS_OpenLauncher_Free" section in E-Sys's left navigation bar with our utilities.
+// Loaded by agent.js (only in an E-Sys started by ESYS_OpenLauncher_Free). Nothing here writes coding data or NCDs; the only
 // request that changes the car is DTC's "Clear all faults", after the user confirms it.
 //
 //   Compare NCD   two NCD files side by side, with BMW / community names; differences in red; Save diff (TSV)
@@ -15,7 +15,7 @@
   var File = java.io.File;
   var Sw = javax.swing;
   var Awt = java.awt;
-  var BAR_NAME = "OpenLauncher";
+  var BAR_NAME = "ESYS_OpenLauncher_Free";
   var log = api.log;
 
   var DEF_DIR = api.defDir;
@@ -439,7 +439,7 @@
     try { w.write("﻿" + L.join("\r\n") + "\r\n"); } finally { w.close(); }
   }
 
-  // ------------------------------------------------------------------ the OpenLauncher section
+  // ------------------------------------------------------------------ the ESYS_OpenLauncher_Free section
   var views = {};
   function openTool(id, build) {
     try {
@@ -447,7 +447,7 @@
       showView(views[id]);
       selectTool(id);
     } catch (e) {
-      log("OpenLauncher tool '" + id + "' failed: " + e);
+      log("ESYS_OpenLauncher_Free tool '" + id + "' failed: " + e);
     }
   }
 
@@ -464,7 +464,7 @@
 
   // Cheat Sheet window (esys/cheatsheet.js): E-Sys's FDL Editor + cheat sheet pane.
   // Soft gate: on E-Sys versions it wasn't tested on, the window still runs (checking, Go to), but Apply - which edits
-  // through E-Sys's FDL Editor internals - is off unless "Try anyway" is set in OpenLauncher (-Docm.tryUntested=1).
+  // through E-Sys's FDL Editor internals - is off unless "Try anyway" is set in ESYS_OpenLauncher_Free (-Docm.tryUntested=1).
   var ESYS_VER = String(System.getProperty("ocm.esysVersion") || "");
   var TESTED = String(System.getProperty("ocm.testedEsys") || "25.").split(",").some(function (p) {
     return p && ESYS_VER.indexOf(p) === 0;
@@ -472,7 +472,7 @@
   var TRY = String(System.getProperty("ocm.tryUntested")) === "1";
   var cheat = null;
   if (!TESTED) log("Cheat Sheet window on untested E-Sys " + (ESYS_VER || "(unknown version)") + ": Apply "
-                   + (TRY ? "enabled (Try anyway)" : "off (enable Try anyway in OpenLauncher)"));
+                   + (TRY ? "enabled (Try anyway)" : "off (enable Try anyway in ESYS_OpenLauncher_Free)"));
   try {
     var CONTRIB = System.getProperty("ocm.contrib") ? String(System.getProperty("ocm.contrib")) : null;
     cheat = load(new File(new File(String(System.getProperty("ocm.agent"))).getParentFile(), "cheatsheet.js").getPath())({
@@ -480,8 +480,8 @@
       contribDir: CONTRIB,   // every FDL cheat sheet under definitions\ (community-cheatsheets and contributed ones)
       localDir: System.getProperty("ocm.cheatdir") ? String(System.getProperty("ocm.cheatdir")) : null,
       applyEnabled: TESTED || TRY,
-      applyOffReason: "Apply is off on E-Sys " + (ESYS_VER || "(unknown version)") + ": OpenLauncher wasn't tested with " +
-                      "this version. Tick \"Try anyway\" in OpenLauncher and restart E-Sys to use it."
+      applyOffReason: "Apply is off on E-Sys " + (ESYS_VER || "(unknown version)") + ": ESYS_OpenLauncher_Free wasn't tested with " +
+                      "this version. Tick \"Try anyway\" in ESYS_OpenLauncher_Free and restart E-Sys to use it."
     });
   } catch (eC) {
     log("Cheat Sheet window not loaded: " + eC);
@@ -497,11 +497,11 @@
         esysDataDir: System.getProperty("ocm.datadir") ? String(System.getProperty("ocm.datadir")) : null,
         // same soft gate as Cheat Sheet Apply: editing E-Sys's documents only on tested versions unless "Try anyway"
         applyEnabled: TESTED || TRY,
-        applyOffReason: "Apply is off on E-Sys " + (ESYS_VER || "(unknown version)") + ": OpenLauncher wasn't tested with " +
-                        "this version. Use Save FA as..., or tick \"Try anyway\" in OpenLauncher and restart E-Sys."
+        applyOffReason: "Apply is off on E-Sys " + (ESYS_VER || "(unknown version)") + ": ESYS_OpenLauncher_Free wasn't tested with " +
+                        "this version. Use Save FA as..., or tick \"Try anyway\" in ESYS_OpenLauncher_Free and restart E-Sys."
       });
     } else {
-      log("FA Helper not added: no data\\fa\\ tables (Check for updates in OpenLauncher)");
+      log("FA Helper not added: no data\\fa\\ tables (Check for updates in ESYS_OpenLauncher_Free)");
     }
   } catch (eF) {
     log("FA Helper not loaded: " + eF);
@@ -516,7 +516,7 @@
         log: log, cls: cls, dataDir: dtcData
       });
     } else {
-      log("DTC not added: no data\\dtc\\ tables (Check for updates in OpenLauncher)");
+      log("DTC not added: no data\\dtc\\ tables (Check for updates in ESYS_OpenLauncher_Free)");
     }
   } catch (eD) {
     log("DTC not loaded: " + eD);
@@ -639,7 +639,7 @@
   function install() {
     if (installed || gaveUp) return;
     var OBP = cls("com.bmw.esys.gui.outlookbar.OutlookBarPanel");
-    if (!OBP) { gaveUp = true; log("OpenLauncher section: this E-Sys has no outlook bar, tools not added"); return; }
+    if (!OBP) { gaveUp = true; log("ESYS_OpenLauncher_Free section: this E-Sys has no outlook bar, tools not added"); return; }
     var wins = Awt.Window.getWindows();
     for (var i = 0; i < wins.length; i++) {
       if (!wins[i].isShowing()) continue;
@@ -650,11 +650,11 @@
         outlook = ob;
         ob.addBar(BAR_NAME, sectionPanel(darkMode() ? new Awt.Color(0x3C, 0x3F, 0x41) : new Awt.Color(0xA0, 0xA0, 0xA3)));
         installed = true;
-        log("OpenLauncher section added to E-Sys (Compare NCD" + (cheat ? ", Cheat Sheet" : "") + (faHelper ? ", FA Helper" : "") +
+        log("ESYS_OpenLauncher_Free section added to E-Sys (Compare NCD" + (cheat ? ", Cheat Sheet" : "") + (faHelper ? ", FA Helper" : "") +
             (dtc ? ", DTC" : "") + ")");
       } catch (e) {
         gaveUp = true;
-        log("OpenLauncher section could not be added: " + e);
+        log("ESYS_OpenLauncher_Free section could not be added: " + e);
       }
       return;
     }
