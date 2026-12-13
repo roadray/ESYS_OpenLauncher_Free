@@ -880,16 +880,54 @@ def install():
     tk._esys_ko_installed = True
 
     original_options = tk.Misc._options
+    def _translate_option_map(options):
+        if not isinstance(options, dict):
+            return options
+        options = dict(options)
+        for key in ("text", "title", "label", "message", "prompt"):
+            if isinstance(options.get(key), str):
+                options[key] = tr(options[key])
+        if isinstance(options.get("values"), (tuple, list)):
+            options["values"] = tuple(tr(item) if isinstance(item, str) else item
+                                      for item in options["values"])
+        return options
+
     def translated_options(self, cnf, kw=None):
-        if kw:
-            kw = dict(kw)
-            for key in ("text", "title"):
-                if key in kw and isinstance(kw[key], str):
-                    kw[key] = tr(kw[key])
-            if isinstance(kw.get("values"), (tuple, list)):
-                kw["values"] = tuple(tr(item) if isinstance(item, str) else item for item in kw["values"])
+        # Tkinter passes most widget options in the first positional argument
+        # (cnf), not kw. The previous wrapper translated kw only, leaving the
+        # majority of ttk labels in English.
+        cnf = _translate_option_map(cnf)
+        kw = _translate_option_map(kw)
         return original_options(self, cnf, kw)
     tk.Misc._options = translated_options
+
+    # ttk.Treeview headings/columns bypass Misc._options in some Tk versions.
+    try:
+        original_heading = ttk.Treeview.heading
+        def translated_heading(self, column, option=None, **kw):
+            if isinstance(kw.get("text"), str):
+                kw["text"] = tr(kw["text"])
+            return original_heading(self, column, option, **kw)
+        ttk.Treeview.heading = translated_heading
+        original_column = ttk.Treeview.column
+        def translated_column(self, column, option=None, **kw):
+            if isinstance(kw.get("text"), str):
+                kw["text"] = tr(kw["text"])
+            return original_column(self, column, option, **kw)
+        ttk.Treeview.column = translated_column
+    except Exception:
+        pass
+
+    # Notebook tab captions are set through tab(), not widget configure().
+    try:
+        original_tab = ttk.Notebook.tab
+        def translated_tab(self, tab_id, option=None, **kw):
+            if isinstance(kw.get("text"), str):
+                kw["text"] = tr(kw["text"])
+            return original_tab(self, tab_id, option, **kw)
+        ttk.Notebook.tab = translated_tab
+    except Exception:
+        pass
 
     original_string_init = tk.StringVar.__init__
     def translated_string_init(self, *args, **kwargs):
@@ -931,3 +969,30 @@ def install():
                 return fn(tr(title), tr(message), *args, **kwargs)
             return wrapper
         setattr(messagebox, name, make_wrapper(original))
+
+
+# Additional strings used in menus, status cards and launch-option descriptions.
+_TRANSLATIONS.update({
+    "Launch": "실행",
+    "E-SYS": "E-Sys",
+    "E-SYS LABELS": "E-Sys 설명",
+    "BACKUP EDITOR": "백업 편집기",
+    "DEFINITIONS (NAMES)": "정의 파일 (이름)",
+    "LAUNCHER": "런처",
+    "Name Injection": "이름 주입",
+    "Names and value labels in the CAF / FDL trees and the vehicle profile": "CAF / FDL 트리와 차량 프로필에 이름 및 값 설명 표시",
+    "Build labels on demand": "필요할 때 설명 생성",
+    "New CAFD versions are labelled in the background": "새 CAFD 버전을 백그라운드에서 자동으로 설명",
+    "Additional Utilities": "추가 도구",
+    "Compare NCD, Cheat Sheet, FA Helper and DTC in E-Sys's navigation bar": "E-Sys 탐색 메뉴에서 NCD 비교, 치트시트, FA 도우미 및 DTC 사용",
+    "FA / SVT auto-backup": "FA / SVT 자동 백업",
+    "Copies every FA / SVT read from the car to FA\\FABak and SVT\\SVTBak": "차량에서 읽은 모든 FA / SVT를 FA\\FABak 및 SVT\\SVTBak에 자동 복사",
+    "Clean boot": "클린 실행",
+    "on": "켜짐",
+    "off": "꺼짐",
+    "source checkout": "소스 코드 실행",
+    "ESYS_OpenLauncher_Free is free. If you paid for it, ask for a refund and download the verified release from GitHub.": "ESYS_OpenLauncher_Free는 무료입니다. 유료로 구매했다면 환불을 요청하고 GitHub에서 공식 파일을 다운로드하세요.",
+    "Not needed: E-Sys and the BC Backup Editor build on demand": "필요하지 않음: E-Sys와 백업 편집기가 필요한 항목을 자동 생성합니다",
+    "After editing names": "이름 파일을 수정한 후 실행하세요",
+    "Before you contribute": "기여 파일을 제출하기 전에 실행하세요",
+})
