@@ -35,7 +35,7 @@ FIELDS = [  # key, label, kind, help
      "Your car's main series (F030 for an F82). Value labels and their option codes are worked out for it; names "
      "don't depend on it. Not the E-Sys target: see the lookup below"),
     ("context", "Reference vehicle", "context", "shortens value labels to what matters for this vehicle class"),
-    ("esys_ui_scale", "E-Sys UI scale", "uiscale", "try 1 if E-Sys's window gets drawn over itself on a scaled display"),
+    ("esys_ui_scale", "E-Sys UI scale", "uiscale", "Auto follows Windows display scaling and monitor changes; choose a fixed scale only if needed"),
     ("esys_language", "E-Sys language", "esyslang", "E-Sys's menus and messages, for E-Sys started by ESYS_OpenLauncher_Free"),
     ("workspace", "Workspace", "dir", "DB, decrypted cache, definitions, logs (never committed)"),
     ("bimmercode_backups_dir", "BimmerCode backups", "dir", "optional: folder with your .cod (iOS) or .dat (Android) backups"),
