@@ -12,7 +12,7 @@ PALETTES = {
         "accent_lo":"#982b35","ok":"#39c98a","warn":"#f2b84b","bad":"#ff626d","log":"#0b0e13",
     },
     "light": {
-        "bg":"#f3f5f9","side":"#ffffff","card":"#ffffff","card2":"#edf1f6","border":"#dce2eb",
+        "bg":"#f3f5f9","side":"#e8edf4","card":"#ffffff","card2":"#edf1f6","border":"#dce2eb",
         "text":"#172033","muted":"#596579","faint":"#8994a5","accent":"#d92f43","accent_hi":"#ed4b5e",
         "accent_lo":"#a82235","ok":"#16865a","warn":"#a96b0b","bad":"#c72e3e","log":"#f8fafc",
     },
