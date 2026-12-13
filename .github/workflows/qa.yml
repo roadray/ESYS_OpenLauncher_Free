@@ -58,13 +58,15 @@ jobs:
           if ($bat -notmatch "ESYS_OpenLauncher_Free-Setup.ps1") { throw "BAT wrapper does not download the PS1 installer" }
           if ($bat -notmatch "SHA1|SHA256|blob SHA") { throw "BAT wrapper does not verify the downloaded PS1" }
           Write-Host "Installer PowerShell syntax and BAT wrapper checks OK"
-      - name: Validate installer filenames and updater URL
+      - name: Validate installer filenames and updater URLs
         shell: pwsh
         run: |
-          if (-not (Test-Path "installer/ESYS_OpenLauncher_Free-Setup.bat")) { throw "Renamed setup file missing" }
+          if (-not (Test-Path "installer/ESYS_OpenLauncher_Free-Setup.bat")) { throw "Canonical setup BAT missing" }
+          if (-not (Test-Path "installer/ESYS_OpenLauncher_Free-Setup.ps1")) { throw "PowerShell setup script missing" }
           if (-not (Test-Path "installer/OpenLauncher-Setup.bat")) { throw "Legacy setup compatibility alias missing" }
-          if (-not (Select-String -Path "installer/OpenLauncher-Setup.bat" -Pattern "#PS-START" -Quiet)) { throw "Legacy setup alias is invalid" }
-          if (-not (Select-String -Path "ocm/updater.py" -Pattern "installer/ESYS_OpenLauncher_Free-Setup.bat" -Quiet)) { throw "Updater URL not renamed" }
+          if (-not (Select-String -Path "installer/OpenLauncher-Setup.bat" -Pattern "ESYS_OpenLauncher_Free-Setup.bat" -Quiet)) { throw "Legacy setup alias does not delegate to canonical BAT" }
+          if (-not (Select-String -Path "ocm/updater.py" -Pattern "installer/ESYS_OpenLauncher_Free-Setup.bat" -Quiet)) { throw "Updater BAT URL missing" }
+          if (-not (Select-String -Path "ocm/updater.py" -Pattern "installer/ESYS_OpenLauncher_Free-Setup.ps1" -Quiet)) { throw "Updater PS1 URL missing" }
       - name: Run installer end-to-end
         shell: pwsh
         env:
