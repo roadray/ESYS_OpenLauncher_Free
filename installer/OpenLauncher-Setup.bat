@@ -35,20 +35,25 @@ function Fail($t) { Say "`n[오류] $t" 'Red'; throw $t }
 
 function Get-GitHubHeaders {
     $headers = @{ 'User-Agent' = 'ESYS_OpenLauncher_Free-Setup'; 'Accept' = 'application/vnd.github+json' }
-    $token = if ($env:GH_TOKEN) { $env:GH_TOKEN } elseif ($env:GITHUB_TOKEN) { $env:GITHUB_TOKEN } else { $null }
+    $token = $env:GH_TOKEN
+    if (-not $token) { $token = $env:GITHUB_TOKEN }
+
     if (-not $token -and (Get-Command gh -ErrorAction SilentlyContinue)) {
         try {
-            $token = (& gh auth token 2>$null | Select-Object -First 1)
-            if ($LASTEXITCODE -ne 0) { $token = $null }
-        } catch { $token = $null }
+            $ghOutput = gh auth token 2>$null
+            if ($LASTEXITCODE -eq 0) { $token = ($ghOutput | Select-Object -First 1) }
+        } catch { }
     }
+
     if (-not $token -and (Get-Command git -ErrorAction SilentlyContinue)) {
         try {
-            $credential = "protocol=https`nhost=github.com`n`n" | & git credential fill 2>$null
+            $inputText = "protocol=https`nhost=github.com`n`n"
+            $credential = $inputText | git credential fill 2>$null
             $password = $credential | Where-Object { $_ -like 'password=*' } | Select-Object -First 1
             if ($password) { $token = $password.Substring(9) }
-        } catch { $token = $null }
+        } catch { }
     }
+
     if ($token) { $headers.Authorization = "Bearer $($token.Trim())" }
     return $headers
 }
