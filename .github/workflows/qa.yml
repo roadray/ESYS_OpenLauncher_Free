@@ -51,7 +51,11 @@ jobs:
           $errors = $null
           [System.Management.Automation.Language.Parser]::ParseInput($code, [ref]$tokens, [ref]$errors) | Out-Null
           if ($errors.Count) {
-            $errors | Format-List | Out-String | Write-Error
+            foreach ($errorItem in $errors) {
+              Write-Host ("PowerShell parse error at line {0}, column {1}: {2}" -f $errorItem.Extent.StartLineNumber, $errorItem.Extent.StartColumnNumber, $errorItem.Message)
+              $lineText = ($code -split "`n")[$errorItem.Extent.StartLineNumber - 1]
+              Write-Host $lineText
+            }
             exit 1
           }
           Write-Host "Installer PowerShell syntax OK"
