@@ -18,7 +18,7 @@ ROOT = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(ROOT, "ocm"))
 import config  # noqa: E402
 import esys  # noqa: E402
-from esys_targets import CHASSIS_TARGET, SERIES_CHASSIS, explain  # noqa: E402
+from esys_targets import CHASSIS_TARGET, SERIES_CHASSIS, TARGET_CHASSIS, explain, explain_istep  # noqa: E402
 import pipeline  # noqa: E402
 import updater  # noqa: E402
 import appicon  # noqa: E402
@@ -447,6 +447,23 @@ class OpenLauncher(tk.Tk):
         target_help.pack(side="left", padx=(12, 0))
         chassis.bind("<<ComboboxSelected>>",
                      lambda _: target_help.configure(text=explain(chassis.get())))
+
+        ttk.Label(target, text="E-Sys Open Connection target lookup", style="CardH.TLabel"
+                  ).pack(anchor="w", pady=(14, 4))
+        ttk.Label(target, text="Enter the I-step shown by the vehicle (for example F001_26_03_550_V_004_000_000). "
+                               "The VehicleInfo prefix and matching Series list are resolved from the installed psdzdata.",
+                  style="CardMuted.TLabel", wraplength=760, justify="left").pack(anchor="w", pady=(0, 8))
+        istep_row = ttk.Frame(target, style="Card.TFrame")
+        istep_row.pack(fill="x")
+        istep_var = tk.StringVar()
+        istep_entry = ttk.Entry(istep_row, textvariable=istep_var, width=38)
+        istep_entry.pack(side="left")
+        istep_result = ttk.Label(istep_row, text="VehicleInfo=...  >  Series= ...",
+                                 style="CardMuted.TLabel", wraplength=620, justify="left")
+        istep_result.pack(side="left", padx=(12, 0), fill="x", expand=True)
+        def update_istep_result(*_):
+            istep_result.configure(text=explain_istep(istep_var.get()))
+        istep_var.trace_add("write", update_istep_result)
 
         o = ui.card(page, padding=(22, 16))
         o.outer.pack(fill="x", pady=(14, 0))
