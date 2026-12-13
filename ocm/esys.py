@@ -230,11 +230,18 @@ def parse_bat(esys_dir):
                     cp = rest[k + 1].split(";")
                     k += 2
                     continue
-                if t in VALUE_VM_OPTIONS and k + 1 < len(rest):
-                    # Keep modern modular-Java flags and their separate values.
-                    opts.extend((t, rest[k + 1]))
-                    k += 2
-                    continue
+                option_name, has_inline_value, _inline_value = t.partition("=")
+                if option_name in VALUE_VM_OPTIONS:
+                    # Java accepts both --option=value and --option value forms.
+                    # Keep the complete token in the first form, or both tokens in the second.
+                    if has_inline_value:
+                        opts.append(t)
+                        k += 1
+                        continue
+                    if k + 1 < len(rest):
+                        opts.extend((t, rest[k + 1]))
+                        k += 2
+                        continue
                 if t.startswith("-splash:"):
                     pass                            # we show our own splash
                 elif t.startswith(KEEP_PREFIXES):
