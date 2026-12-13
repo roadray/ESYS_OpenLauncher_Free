@@ -267,14 +267,13 @@ try {
             Say ("설치 파일을 찾을 수 없어 건너뜁니다: " + $installerName) 'Yellow'
         }
     }
-    # Keep the original installation timestamp across launcher upgrades.
+    # Refresh the installation timestamp on every successful install or launcher update.
+    # This is displayed on the launcher's Home > Updates card.
     $installStamp = Join-Path $dir '.installed_at'
-    if (-not (Test-Path -LiteralPath $installStamp)) {
-        $installDateUtc = if ($upgrade) { (Get-Item -LiteralPath $dir).CreationTimeUtc } else { [DateTime]::UtcNow }
-        $installDateUtc.ToString('o', [Globalization.CultureInfo]::InvariantCulture) |
-            Set-Content -LiteralPath $installStamp -Encoding ASCII
-        Say ("최초 설치 날짜 기록: " + $installDateUtc.ToLocalTime().ToString('yyyy-MM-dd'))
-    }
+    $installDateUtc = [DateTime]::UtcNow
+    $installDateUtc.ToString('o', [Globalization.CultureInfo]::InvariantCulture) |
+        Set-Content -LiteralPath $installStamp -Encoding ASCII
+    Say ("설치/업데이트 날짜 갱신: " + $installDateUtc.ToLocalTime().ToString('yyyy-MM-dd'))
     if ($sourceCommit -and $sourceCommit -match '^[0-9a-fA-F]{40}$') {
         Set-Content -LiteralPath (Join-Path $dir '.source_commit') -Value $sourceCommit.ToLowerInvariant() -Encoding ASCII
     }
