@@ -30,9 +30,9 @@ def report_startup_error() -> None:
             pass
 
     message = (
-        "ESYS_OpenLauncher_Free could not start.\\n\\n"
-        "The full error details were saved to:\\n"
-        f"{log_path}\\n\\n"
+        "ESYS_OpenLauncher_Free could not start.\n\n"
+        "The full error details were saved to:\n"
+        f"{log_path}\n\n"
         "Please send that log file for troubleshooting."
     )
     try:
