@@ -117,7 +117,7 @@ class OpenLauncher(tk.Tk):
         foot = ttk.Frame(side, style="Side.TFrame", padding=(18, 14))
         foot.pack(side="bottom", fill="x")
         ttk.Label(foot, text="OpenLauncher", style="SideBold.TLabel").pack(anchor="w")
-        ttk.Label(foot, text="Part of the Open CAFD Map project", style="SideMuted.TLabel").pack(anchor="w")
+        ttk.Label(foot, text="Part of the ESYS OpenLauncher Free project", style="SideMuted.TLabel").pack(anchor="w")
         self._side_icons = []
 
         def side_link(icon, text, url, pady):
@@ -139,7 +139,6 @@ class OpenLauncher(tk.Tk):
                 w.bind("<Leave>", lambda e: lt.configure(style="SideLink.TLabel"))
 
         side_link("github-16.png", updater.UPDATE_REPO, f"https://github.com/{updater.UPDATE_REPO}", (6, 4))
-        side_link("kofi-16.png", "Top up my gas tank on Ko-fi?", "https://ko-fi.com/shamair", (0, 10))
         ttk.Label(foot, text="OpenLauncher is free. If you paid for it, ask for a refund and download the verified "
                              "release from GitHub.", style="SideNote.TLabel", wraplength=196,
                   justify="left").pack(anchor="w")
