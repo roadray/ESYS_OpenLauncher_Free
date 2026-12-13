@@ -42,6 +42,37 @@ MAX_ZIP = 300 * 1024 * 1024
 UA = {"User-Agent": "ESYS_OpenLauncher_Free-updater"}
 
 
+def _github_headers():
+    """Use an existing GitHub CLI / Git Credential Manager login for private repositories."""
+    headers = dict(UA)
+    token = os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN")
+    no_window = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+    if not token and shutil.which("gh"):
+        try:
+            r = subprocess.run(["gh", "auth", "token"], capture_output=True, text=True, timeout=8,
+                               creationflags=no_window)
+            if r.returncode == 0:
+                token = r.stdout.strip()
+        except (OSError, subprocess.SubprocessError):
+            pass
+    if not token and shutil.which("git"):
+        try:
+            env = dict(os.environ, GIT_TERMINAL_PROMPT="0")
+            r = subprocess.run(["git", "credential", "fill"], input="protocol=https\\nhost=github.com\\n\\n",
+                               capture_output=True, text=True, timeout=8, env=env, creationflags=no_window)
+            if r.returncode == 0:
+                for line in r.stdout.splitlines():
+                    if line.startswith("password="):
+                        token = line[len("password="):].strip()
+                        break
+        except (OSError, subprocess.SubprocessError):
+            pass
+    if token:
+        headers["Authorization"] = "Bearer " + token
+        headers["Accept"] = "application/vnd.github+json"
+    return headers
+
+
 class UpdateError(Exception):
     pass
 
@@ -65,12 +96,14 @@ def vtuple(v):
 
 
 def _get(url, limit, timeout=30):
-    req = urllib.request.Request(url, headers=UA)
+    req = urllib.request.Request(url, headers=_github_headers())
     try:
         with urllib.request.urlopen(req, timeout=timeout) as r:
             data = r.read(limit + 1)
     except urllib.error.HTTPError as e:
-        raise UpdateError(f"{url}: HTTP {e.code}") from e
+        hint = ("; if this is a private repository, sign in with 'gh auth login' or configure Git Credential Manager"
+                if e.code in (401, 403, 404) else "")
+        raise UpdateError(f"{url}: HTTP {e.code}{hint}") from e
     except (urllib.error.URLError, TimeoutError, OSError) as e:
         raise UpdateError(f"can't reach GitHub ({e})") from e
     if len(data) > limit:
