@@ -19,7 +19,8 @@ DEFAULTS = {
     "series": "G020",            # main series to build, not the E-Sys connection target
     "workspace": "",             # where the DB, decrypted cache, definitions, logs go (default: <repo>\workspace)
     "context": "G20_LCI_US_330ixDrive_89FF.xml",  # data\contexts\ reference vehicle for shorter labels; "none"
-    "try_untested_esys": False,    # True: Cheat Sheet Apply also on E-Sys versions ESYS_OpenLauncher_Free wasn't tested with
+    "try_untested_esys": False,    # True: Cheat Sheet Apply also on untested E-Sys versions
+    "experimental_java17": False,  # True: enable experimental Java 17 / E-Sys 26.x support    # True: Cheat Sheet Apply also on E-Sys versions ESYS_OpenLauncher_Free wasn't tested with
     "esys_ui_scale": "",           # "" = E-Sys's own UI.Scale; "1", "1.25", ...: passed as -Dsun.java2d.uiScale
     "esys_language": "",           # "" = E-Sys's own language=; "en" / "de": E-Sys's language for that start
     # Launch options (ESYS_OpenLauncher_Free > Launch options): what E-Sys gets when started by ESYS_OpenLauncher_Free
