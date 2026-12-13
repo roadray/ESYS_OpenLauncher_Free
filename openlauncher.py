@@ -298,21 +298,25 @@ class OpenLauncher(tk.Tk):
         self._last_box.bind("<Configure>", lambda e: self._fit_last())
 
     def _build_launch_options(self, parent):
-        """Visible, directly clickable launch-option checkboxes (no popup menu)."""
+        """Collapsible drop-down section for E-Sys launch options."""
         self.opt_vars = {k: tk.BooleanVar(value=esys.option(self.cfg, k)) for k in esys.OPTION_LABELS}
         row = ttk.Frame(parent, style="Card.TFrame")
         row.pack(fill="x", anchor="w", pady=(12, 0))
-        header = ttk.Frame(row, style="Card.TFrame")
-        header.pack(fill="x")
-        ttk.Label(header, text="Launch options", style="CardBold.TLabel").pack(side="left")
-        ttk.Button(header, text="Turn all features on", style="Ghost.TButton",
-                   command=self._all_options_on).pack(side="right")
+        self.opt_open = False
+        self.opt_toggle = ttk.Button(row, text="▸  Launch options", style="Ghost.TButton",
+                                     command=self._toggle_launch_options)
+        self.opt_toggle.pack(anchor="w")
         self.opt_summary = ttk.Label(row, style="CardMuted.TLabel")
-        self.opt_summary.pack(anchor="w", pady=(2, 6))
+        self.opt_summary.pack(anchor="w", pady=(3, 0))
+        self.opt_panel = ttk.Frame(row, style="Card.TFrame")
+        panel_header = ttk.Frame(self.opt_panel, style="Card.TFrame")
+        panel_header.pack(fill="x", pady=(8, 4))
+        ttk.Button(panel_header, text="Turn all features on", style="Ghost.TButton",
+                   command=self._all_options_on).pack(side="right")
         self.opt_checks = {}
         for key, label, help_text in esys.LAUNCH_OPTIONS:
-            line = ttk.Frame(row, style="Card.TFrame")
-            line.pack(fill="x", anchor="w", pady=1)
+            line = ttk.Frame(self.opt_panel, style="Card.TFrame")
+            line.pack(fill="x", anchor="w", pady=2)
             check = ttk.Checkbutton(line, text=label, variable=self.opt_vars[key],
                                     onvalue=True, offvalue=False, style="Card.TCheckbutton",
                                     command=lambda k=key: self._set_option(k))
@@ -320,8 +324,8 @@ class OpenLauncher(tk.Tk):
             ttk.Label(line, text=help_text, style="CardMuted.TLabel",
                       wraplength=650, justify="left").pack(side="left", padx=(10, 0))
             self.opt_checks[key] = check
-        clean_line = ttk.Frame(row, style="Card.TFrame")
-        clean_line.pack(fill="x", anchor="w", pady=(3, 1))
+        clean_line = ttk.Frame(self.opt_panel, style="Card.TFrame")
+        clean_line.pack(fill="x", anchor="w", pady=(4, 2))
         clean = ttk.Checkbutton(clean_line, text="Clean boot (troubleshooting)",
                                 variable=self.opt_vars["launch_clean"], onvalue=True, offvalue=False,
                                 style="Card.TCheckbutton",
@@ -331,6 +335,15 @@ class OpenLauncher(tk.Tk):
                   style="CardMuted.TLabel").pack(side="left", padx=(10, 0))
         self.opt_checks["launch_clean"] = clean
         self._sync_options()
+
+    def _toggle_launch_options(self):
+        self.opt_open = not self.opt_open
+        if self.opt_open:
+            self.opt_panel.pack(fill="x", pady=(2, 0))
+            self.opt_toggle.configure(text="▾  Launch options")
+        else:
+            self.opt_panel.pack_forget()
+            self.opt_toggle.configure(text="▸  Launch options")
 
     def _all_options_on(self):
         for k, v in self.opt_vars.items():
