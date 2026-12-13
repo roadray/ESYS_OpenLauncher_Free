@@ -4,7 +4,7 @@
     python installer/build_release.py v1.0.0
 
 Run by .github/workflows/release.yml when a v* tag is pushed; the release then carries
-OpenCAFDMap.zip, OpenCAFDMap.zip.sha256 and installer/OpenLauncher-Setup.bat.
+OpenCAFDMap.zip, OpenCAFDMap.zip.sha256 and installer/ESYS_OpenLauncher_Free-Setup.bat.
 """
 import hashlib
 import os
