@@ -1,4 +1,4 @@
-"""Open CAFD Map settings: one config.json next to OpenLauncher (not committed; see config.example.json).
+"""Open CAFD Map settings: one config.json next to ESYS_OpenLauncher_Free (not committed; see config.example.json).
 
 Every tool reads its paths from here, so nothing is tied to one machine's drive layout.
 """
@@ -19,12 +19,12 @@ DEFAULTS = {
     "series": "G020",            # main series to build, not the E-Sys connection target
     "workspace": "",             # where the DB, decrypted cache, definitions, logs go (default: <repo>\workspace)
     "context": "G20_LCI_US_330ixDrive_89FF.xml",  # data\contexts\ reference vehicle for shorter labels; "none"
-    "try_untested_esys": False,    # True: Cheat Sheet Apply also on E-Sys versions OpenLauncher wasn't tested with
+    "try_untested_esys": False,    # True: Cheat Sheet Apply also on E-Sys versions ESYS_OpenLauncher_Free wasn't tested with
     "esys_ui_scale": "",           # "" = E-Sys's own UI.Scale; "1", "1.25", ...: passed as -Dsun.java2d.uiScale
     "esys_language": "",           # "" = E-Sys's own language=; "en" / "de": E-Sys's language for that start
-    # Launch options (OpenLauncher > Launch options): what E-Sys gets when started by OpenLauncher
+    # Launch options (ESYS_OpenLauncher_Free > Launch options): what E-Sys gets when started by ESYS_OpenLauncher_Free
     "launch_labels": True, "launch_on_demand": True, "launch_tools": True, "launch_backup": True,
-    "launch_clean": False,         # True: start E-Sys.bat exactly as it is (troubleshooting), no OpenLauncher features
+    "launch_clean": False,         # True: start E-Sys.bat exactly as it is (troubleshooting), no ESYS_OpenLauncher_Free features
     "export_all_versions": False,  # False: newest 3 versions per CAFD + versions found in your BimmerCode backups
     "cheat_sheets_dir": "",      # optional: folder of FDL cheat-sheet XMLs to import (kept local, never committed)
     "ista_db": "",               # optional: decrypted ISTA DiagDocDb sqlite (SA option titles in labels)
