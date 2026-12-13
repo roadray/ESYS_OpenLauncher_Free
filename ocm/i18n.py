@@ -1,0 +1,374 @@
+"""Korean UI translations for ESYS_OpenLauncher_Free.
+
+The application is Korean-first. E-Sys/CAFD identifiers, file paths, command output,
+hex values and user data are deliberately left unchanged.
+"""
+import re
+import tkinter as tk
+from tkinter import messagebox
+
+LANGUAGE = "ko"
+
+_TRANSLATIONS = {
+    "Home": "홈",
+    "Settings": "설정",
+    "Activity": "작업 기록",
+    "Start E-Sys, build definitions, stay up to date": "E-Sys 실행, 정의 파일 생성 및 업데이트",
+    "Paths and options, saved to config.json": "경로 및 옵션 설정 (config.json에 저장)",
+    "Everything ESYS_OpenLauncher_Free did this session": "이번 실행 중 런처가 수행한 모든 작업",
+    "Open CAFD Map": "CAFD 맵",
+    "E-Sys folder": "E-Sys 폴더",
+    "psdzdata folder": "psdzdata 폴더",
+    "Main series": "차량 메인 시리즈",
+    "Reference vehicle": "참조 차량",
+    "E-Sys UI scale": "E-Sys 화면 배율",
+    "E-Sys language": "E-Sys 언어",
+    "Workspace": "작업 폴더",
+    "BimmerCode backups": "BimmerCode 백업",
+    "Cheat sheets": "치트시트",
+    "ISTA DiagDocDb": "ISTA DiagDocDb",
+    "contains E-Sys.bat, jre\\ and lib\\": "E-Sys.bat, jre\\ 및 lib\\ 폴더가 있는 위치",
+    "empty = the one E-Sys is set up with": "비워두면 E-Sys에 설정된 경로를 사용합니다",
+    "Your car's main series (F030 for an F82). Value labels and their option codes are worked out for it; names don't depend on it. Not the E-Sys target: see the lookup below": "차량의 메인 시리즈입니다. 값 설명과 옵션 코드를 이 시리즈 기준으로 계산합니다. E-Sys 연결 대상과는 다릅니다.",
+    "shortens value labels to what matters for this vehicle class": "이 차량 등급에 필요한 값 설명만 간결하게 표시합니다",
+    "try 1 if E-Sys's window gets drawn over itself on a scaled display": "배율이 적용된 화면에서 E-Sys 창이 겹치면 1을 시도하세요",
+    "E-Sys's menus and messages, for E-Sys started by ESYS_OpenLauncher_Free": "런처에서 실행한 E-Sys의 메뉴 및 메시지 언어",
+    "DB, decrypted cache, definitions, logs (never committed)": "DB, 복호화 캐시, 정의 파일 및 로그 저장 위치 (GitHub에 업로드되지 않음)",
+    "optional: folder with your .cod (iOS) or .dat (Android) backups": "선택 사항: .cod(iOS) 또는 .dat(Android) 백업 폴더",
+    "optional: FDL cheat-sheet XMLs (imported locally only)": "선택 사항: FDL 치트시트 XML 폴더 (로컬에서만 가져옴)",
+    "optional: decrypted DiagDocDb .sqlite (option-code titles)": "선택 사항: 복호화된 DiagDocDb .sqlite 파일 (옵션 코드 설명)",
+    "Launch": "실행",
+    "Launch E-Sys or BimmerCode Backup Editor": "E-Sys 또는 BimmerCode 백업 편집기를 실행합니다",
+    "▶  Start E-Sys": "▶  E-Sys 실행",
+    "BimmerCode Backup Editor": "BimmerCode 백업 편집기",
+    "E-SYS": "E-Sys",
+    "PSDZDATA": "PSDZDATA",
+    "E-SYS LABELS": "E-Sys 설명",
+    "BACKUP EDITOR": "백업 편집기",
+    "Definitions": "정의 파일",
+    "Build definitions": "정의 파일 생성",
+    "Apply names": "이름 적용",
+    "Check contributions": "기여 파일 검사",
+    "Updates": "업데이트",
+    "Check for updates": "업데이트 확인",
+    "Update now": "지금 업데이트",
+    "... up to date": "최신 상태입니다",
+    "DEFINITIONS (NAMES)": "정의 파일 (이름)",
+    "LAUNCHER": "런처",
+    "Check for launcher update": "런처 업데이트 확인",
+    "Force update": "강제 업데이트",
+    "Back to stable": "정식 버전으로 복귀",
+    "You're on the v0 preview": "현재 v0 미리보기 버전입니다",
+    "Try the preview": "미리보기 버전 사용",
+    "Test the next v0 version early; Back to stable returns any time": "다음 v0 버전을 먼저 사용합니다. 언제든 정식 버전으로 돌아갈 수 있습니다.",
+    "Names": "이름 파일",
+    "Logs": "로그",
+    "Desktop shortcut": "바탕 화면 바로가기",
+    "Ready.": "준비 완료.",
+    "Launch options": "실행 옵션",
+    "Clean boot (troubleshooting)": "클린 실행 (문제 해결)",
+    "Turn all features on": "모든 기능 켜기",
+    "All features on": "모든 기능 켜짐",
+    "Paths": "경로",
+    "Browse": "찾아보기",
+    "Options": "옵션",
+    "Save settings": "설정 저장",
+    "Open logs folder": "로그 폴더 열기",
+    "Clear": "지우기",
+    "All": "전체",
+    "SQLite": "SQLite",
+    "Chassis lookup: main series and E-Sys connection target": "차종 코드 조회: 메인 시리즈 및 E-Sys 연결 대상",
+    "Choose your chassis code": "차종 코드 선택",
+    "No chassis list yet: Check for updates brings data\\fa": "차종 목록이 없습니다. 업데이트 확인을 눌러 데이터를 가져오세요.",
+    "Export every CAFD version (bigger; otherwise the newest 3 plus the versions in your BimmerCode backups)": "모든 CAFD 버전 내보내기 (파일이 커집니다. 해제 시 최신 3개 및 BimmerCode 백업 버전만 포함)",
+    "Try anyway: allow Cheat Sheet Apply on E-Sys versions ESYS_OpenLauncher_Free wasn't tested with (tested: 25.x)": "시험되지 않은 E-Sys 버전에서도 치트시트 적용 허용 (테스트 버전: 25.x)",
+    "Settings saved to config.json": "설정을 config.json에 저장했습니다",
+    "Found": "찾음",
+    "Not found": "찾을 수 없음",
+    "Set the E-Sys folder in Settings": "설정에서 E-Sys 폴더를 지정하세요",
+    "Ready": "준비",
+    "Check the psdzdata folder": "psdzdata 폴더를 확인하세요",
+    "Others built on demand": "그 외 항목은 필요할 때 생성",
+    "On demand": "필요 시 생성",
+    "Built as you open CAFDs": "CAFD를 열 때 생성",
+    "Definitions built": "정의 파일 생성 완료",
+    "Built when you open it": "열 때 생성",
+    "Working...": "작업 중...",
+    "Update definitions": "정의 파일 업데이트",
+    "Launcher up to date": "런처가 최신 상태입니다",
+    "Launcher updates off": "런처 업데이트가 꺼져 있습니다",
+    "Update launcher": "런처 업데이트",
+    "E-Sys is already running": "E-Sys가 이미 실행 중입니다",
+    "Start E-Sys": "E-Sys 실행",
+    "Start E-Sys (clean boot)": "E-Sys 클린 실행",
+    "E-Sys closed.": "E-Sys가 종료되었습니다.",
+    "E-Sys started": "E-Sys 실행됨",
+    "BimmerCode Backup Editor started.": "BimmerCode 백업 편집기를 실행했습니다.",
+    "Select a backup on the left.": "왼쪽에서 백업을 선택하세요.",
+    "Refresh": "새로 고침",
+    "Diff 2 selected backups": "선택한 백업 2개 비교",
+    "Check originals": "원본 검사",
+    "Open out folder": "결과 폴더 열기",
+    "Import new backups from source folder": "원본 폴더에서 새 백업 가져오기",
+    "Backups (ctrl-click two for Diff)": "백업 (Ctrl 키를 누르고 두 개를 선택해 비교)",
+    "Search": "검색",
+    "Group": "그룹",
+    "named only": "이름이 있는 항목만",
+    "staged only": "변경 예약 항목만",
+    "Apply filter": "필터 적용",
+    "Values (* = current, double-click to stage)": "값 (* = 현재 값, 더블 클릭하여 적용 예약)",
+    "Stage selected value": "선택한 값 적용 예약",
+    "Custom value (hex, e.g. 01000B5A... or 01, 00, 0B, 5A, ...)": "사용자 지정 값 (16진수)",
+    "allow values outside the CAFD's list": "CAFD 목록에 없는 값도 허용",
+    "Stage custom": "사용자 값 예약",
+    "Staged changes (for the loaded backup)": "적용 예약된 변경 사항 (불러온 백업)",
+    "Remove": "제거",
+    "Clear all": "모두 지우기",
+    "Write new backup": "새 백업 저장",
+    "Discard staged changes?": "예약된 변경 사항을 취소할까요?",
+    "The definitions for your backups aren't ready yet.": "백업용 정의 파일이 아직 준비되지 않았습니다.",
+    "Not in definition DB": "정의 DB에 없음",
+    "Not editable": "편집할 수 없음",
+    "SYSTEM datagroup (signature) - not editable": "SYSTEM 데이터 그룹 (서명 영역) - 편집 불가",
+    "SYSTEM (signature) datagroups can't be edited.": "SYSTEM(서명) 데이터 그룹은 편집할 수 없습니다.",
+    "Invalid value": "잘못된 값",
+    "Select a parameter first.": "먼저 매개변수를 선택하세요.",
+    "Type or paste a value into the custom value box first.": "사용자 지정 값 입력란에 값을 입력하거나 붙여넣으세요.",
+    "Nothing to write": "저장할 내용이 없습니다",
+    "Load a backup and stage at least one change.": "백업을 불러온 후 하나 이상의 변경 사항을 예약하세요.",
+    "Write new backup?": "새 백업을 저장할까요?",
+    "Write failed": "저장 실패",
+    "New backup written": "새 백업 저장 완료",
+    "Diff": "비교",
+    "Ctrl-click exactly two backups (same ECU / CAFD version).": "동일한 ECU/CAFD 버전의 백업 두 개를 Ctrl 키로 선택하세요.",
+    "Import": "가져오기",
+    "Discard": "취소",
+    "folder": "폴더",
+    "status": "상태",
+    "English": "영어",
+    "German (Deutsch)": "독일어 (Deutsch)",
+    "Clean boot": "클린 실행",
+    "Name Injection": "이름 주입",
+    "Build labels on demand": "설명 필요 시 생성",
+    "Additional Utilities": "추가 도구",
+    "FA / SVT auto-backup": "FA / SVT 자동 백업",
+    "E-Sys default (its own UI.Scale)": "E-Sys 기본값 (UI.Scale 설정 사용)",
+    "1 - no scaling": "1 - 배율 사용 안 함",
+    "E-Sys default (its own language setting)": "E-Sys 기본값 (자체 언어 설정)"
+}
+
+_FRAGMENTS = [
+    [
+        "Start E-Sys or BimmerCode Backup Editor",
+        "E-Sys 또는 BimmerCode 백업 편집기 실행"
+    ],
+    [
+        "E-Sys started with a clean boot",
+        "E-Sys를 클린 실행했습니다"
+    ],
+    [
+        "E-Sys started with Open CAFD Map",
+        "E-Sys를 Open CAFD Map 기능과 함께 실행했습니다"
+    ],
+    [
+        "An E-Sys window is already open. Two E-Sys instances can conflict (PsdZ). Start another one anyway?",
+        "E-Sys 창이 이미 열려 있습니다. E-Sys를 두 개 실행하면 PsdZ 충돌이 발생할 수 있습니다. 그래도 실행할까요?"
+    ],
+    [
+        "Close E-Sys first",
+        "먼저 E-Sys를 종료하세요"
+    ],
+    [
+        "Wait for the current task to finish first.",
+        "현재 작업이 끝날 때까지 기다리세요."
+    ],
+    [
+        "Update available",
+        "업데이트 가능"
+    ],
+    [
+        "up to date",
+        "최신 상태"
+    ],
+    [
+        "Installed",
+        "설치됨"
+    ],
+    [
+        "Available",
+        "사용 가능"
+    ],
+    [
+        "FAILED",
+        "실패"
+    ],
+    [
+        "ERROR",
+        "오류"
+    ],
+    [
+        "DONE",
+        "완료"
+    ],
+    [
+        "E-SYS STARTED",
+        "E-Sys 실행됨"
+    ],
+    [
+        "SETTINGS SAVED",
+        "설정 저장됨"
+    ],
+    [
+        "SHORTCUT CREATED",
+        "바로가기 생성됨"
+    ],
+    [
+        "Check for updates",
+        "업데이트 확인"
+    ],
+    [
+        "Check for launcher update",
+        "런처 업데이트 확인"
+    ],
+    [
+        "Launcher update check",
+        "런처 업데이트 확인"
+    ],
+    [
+        "Update check",
+        "업데이트 확인"
+    ],
+    [
+        "Update now?",
+        "지금 업데이트할까요?"
+    ],
+    [
+        "Continue?",
+        "계속할까요?"
+    ],
+    [
+        "Confirm",
+        "확인"
+    ],
+    [
+        "Nothing is lost",
+        "데이터는 삭제되지 않습니다"
+    ],
+    [
+        "Your workspace and settings are kept.",
+        "작업 폴더와 설정은 유지됩니다."
+    ],
+    [
+        "Your workspace and config.json are not touched.",
+        "작업 폴더와 config.json은 변경되지 않습니다."
+    ],
+    [
+        "Start E-Sys",
+        "E-Sys 실행"
+    ],
+    [
+        "BimmerCode Backup Editor",
+        "BimmerCode 백업 편집기"
+    ],
+    [
+        "Set the E-Sys folder first",
+        "먼저 E-Sys 폴더를 지정하세요"
+    ],
+    [
+        "This file can't be used as the ISTA DiagDocDb",
+        "이 파일은 ISTA DiagDocDb로 사용할 수 없습니다"
+    ],
+    [
+        "This is optional",
+        "선택 사항입니다"
+    ],
+    [
+        "The source is not changed",
+        "원본 파일은 변경되지 않습니다"
+    ],
+    [
+        "A NEW backup is written to out\\ (the source is not changed). Continue?",
+        "새 백업은 out\\ 폴더에 저장되며 원본은 변경되지 않습니다. 계속할까요?"
+    ],
+    [
+        "Select a backup on the left.",
+        "왼쪽에서 백업을 선택하세요."
+    ],
+    [
+        "No stable release was found. Check again later.",
+        "정식 버전을 찾지 못했습니다. 나중에 다시 확인하세요."
+    ],
+    [
+        "There's no preview newer than this version right now. Check again later.",
+        "현재 버전보다 새로운 미리보기 버전이 없습니다. 나중에 다시 확인하세요."
+    ],
+    [
+        "Launcher up to date",
+        "런처가 최신 상태입니다"
+    ],
+    [
+        "Definitions up to date",
+        "정의 파일이 최신 상태입니다"
+    ],
+    [
+        "Working...",
+        "작업 중..."
+    ],
+    [
+        "Ready.",
+        "준비 완료."
+    ],
+    [
+        "Ready",
+        "준비"
+    ]
+]
+
+def tr(value):
+    if not isinstance(value, str):
+        return value
+    if value in _TRANSLATIONS:
+        return _TRANSLATIONS[value]
+    out = value
+    for source, target in sorted(_FRAGMENTS, key=lambda pair: len(pair[0]), reverse=True):
+        if source in out:
+            out = out.replace(source, target)
+    return out
+
+def install():
+    """Translate Tk/ttk widget captions, Tk variables, text widgets and message boxes."""
+    if getattr(tk, "_esys_ko_installed", False):
+        return
+    tk._esys_ko_installed = True
+
+    original_options = tk.Misc._options
+    def translated_options(self, cnf, kw=None):
+        if kw:
+            kw = dict(kw)
+            for key in ("text", "title"):
+                if key in kw and isinstance(kw[key], str):
+                    kw[key] = tr(kw[key])
+        return original_options(self, cnf, kw)
+    tk.Misc._options = translated_options
+
+    original_set = tk.Variable.set
+    def translated_set(self, value):
+        if isinstance(value, str):
+            value = tr(value)
+        return original_set(self, value)
+    tk.Variable.set = translated_set
+
+    original_insert = tk.Text.insert
+    def translated_insert(self, index, chars, *args):
+        if isinstance(chars, str):
+            chars = tr(chars)
+        return original_insert(self, index, chars, *args)
+    tk.Text.insert = translated_insert
+
+    for name in ("showinfo", "showwarning", "showerror", "askyesno", "askokcancel", "askretrycancel", "askquestion"):
+        original = getattr(messagebox, name)
+        def make_wrapper(fn):
+            def wrapper(title=None, message=None, **kwargs):
+                return fn(tr(title), tr(message), **kwargs)
+            return wrapper
+        setattr(messagebox, name, make_wrapper(original))
