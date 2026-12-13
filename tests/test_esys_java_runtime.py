@@ -50,6 +50,8 @@ class CheatSheetLocalization(unittest.TestCase):
         self.assertIn('-Docm.uiLanguage={cfg.get(\'ui_language\', \'ko\')}', launch)
         self.assertIn('uiLanguage: String(System.getProperty("ocm.uiLanguage") || "ko")', tools)
         self.assertIn('var LANG = String(h.uiLanguage || "ko").toLowerCase()', cheat)
+        # Translation packs are initialized before tr()/KEYS; they must not call tr() during construction.
+        self.assertNotIn('tr("Save and code in E-Sys as usual.")', cheat)
 
     def test_cheat_sheet_has_translation_pack_for_every_launcher_language(self):
         root = Path(__file__).resolve().parents[1]
