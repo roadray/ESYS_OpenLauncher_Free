@@ -54,7 +54,7 @@ try {
     $EntryPoint = Join-Path $Root 'launcher_start.py'
     if (-not (Test-Path -LiteralPath $EntryPoint -PathType Leaf)) { throw "Launcher entry point is missing: $EntryPoint" }
     $EntryText = Get-Content -LiteralPath $EntryPoint -Raw
-    if ($EntryText -match 'runpy\\.run_path') { throw 'Obsolete launcher_start.py detected (runpy.run_path). Download the latest GitHub source ZIP and extract it to a NEW folder before building.' }
+    if ($EntryText -match 'runpy\.run_path\s*\(') { throw 'Obsolete launcher_start.py detected (runpy.run_path). Download the latest GitHub source ZIP and extract it to a NEW folder before building.' }
     $EntryHash = (Get-FileHash -LiteralPath $EntryPoint -Algorithm SHA256).Hash
     Write-Step "Entry point SHA256: $EntryHash"
     $Python = Find-Python
