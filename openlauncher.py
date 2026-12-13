@@ -257,16 +257,16 @@ class OpenLauncher(tk.Tk):
         self.launcher_label = tk.StringVar()
         ttk.Label(u, textvariable=self.launcher_label, style="CardMuted.TLabel", wraplength=380,
                   justify="left").pack(anchor="w", pady=(6, 0))
-        # v3 preview (pre-release install or v3-testing clone): the way back to the stable release; a stable
+        # v0 preview (pre-release install or v0-testing clone): the way back to the stable release; a stable
         # install can try the newest preview instead
         sr = ttk.Frame(u, style="Card.TFrame")
         sr.pack(anchor="w", pady=(8, 0))
         if updater.is_preview():
             self.btn_stable = ttk.Button(sr, text="Back to stable", style="Ghost.TButton", command=self.back_to_stable)
-            note = "You're on the v3 preview"
+            note = "You're on the v0 preview"
         else:
             self.btn_stable = ttk.Button(sr, text="Try the preview", style="Ghost.TButton", command=self.try_preview)
-            note = "Test the next v3 version early; Back to stable returns any time"
+            note = "Test the next v0 version early; Back to stable returns any time"
         self.btn_stable.pack(side="left")
         ttk.Label(sr, text=note, style="CardMuted.TLabel").pack(side="left", padx=10)
         self.set_launcher_state("check")
@@ -749,15 +749,15 @@ class OpenLauncher(tk.Tk):
         self.after(300, self.destroy)
 
     def try_preview(self):
-        """Updates > Try the preview (stable v3 installs): the newest v3 pre-release if it's newer than this
-        version, or the v3-testing branch in a git clone."""
+        """Updates > Try the preview (stable v0 installs): the newest v0 pre-release if it's newer than this
+        version, or the v0-testing branch in a git clone."""
         title = "Try the preview"
         if not self._launcher_update_allowed(title):
             return
         back = "\n\nTo come back: Updates > Back to stable (installs the newest stable release)."
         if updater.is_git_clone():
             if messagebox.askyesno(
-                    title, f"This switches the git clone in\n{ROOT}\nto the {updater.PREVIEW_BRANCH} branch (v3 "
+                    title, f"This switches the git clone in\n{ROOT}\nto the {updater.PREVIEW_BRANCH} branch (v0 "
                            "preview) and restarts ESYS_OpenLauncher_Free. Uncommitted changes are saved to a git stash and local "
                            "commits to a backup branch first. Your workspace and config.json are not touched."
                            + back + "\n\nSwitch now?"):
@@ -783,7 +783,7 @@ class OpenLauncher(tk.Tk):
         threading.Thread(target=work, daemon=True).start()
 
     def back_to_stable(self):
-        """Updates > Back to stable (v3 preview only): the newest v3 release (the newest v2 one before v3.0.0), or
+        """Updates > Back to stable (v0 preview only): the newest v0 release, or
         the main branch in a clone."""
         title = "Back to stable"
         if not self._launcher_update_allowed(title):
