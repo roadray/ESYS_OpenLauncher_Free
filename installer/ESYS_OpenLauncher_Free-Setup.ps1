@@ -1,4 +1,4 @@
-$ErrorActionPreference = 'Stop'
+﻿$ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 $SetupLog = Join-Path $env:TEMP 'ESYS_OpenLauncher_Free-Setup.log'
 $TranscriptStarted = $false
@@ -20,7 +20,7 @@ trap {
         try { Stop-Transcript | Out-Null } catch { }
         $TranscriptStarted = $false
     }
-    break
+    exit 1
 }
 $utf8 = New-Object System.Text.UTF8Encoding($false)
 [Console]::InputEncoding = $utf8
@@ -247,7 +247,7 @@ try {
         Fail '다운로드한 소스에 launcher_start.py가 없습니다. GitHub 소스 패키지를 확인하세요.'
     }
     $new = $entry.Directory.FullName
-    $version = if (Test-Path (Join-Path $new 'VERSION')) { (Get-Content (Join-Path $new 'VERSION') -Raw).Trim() } else { 'v0.1.3' }
+    $version = if (Test-Path (Join-Path $new 'VERSION')) { (Get-Content (Join-Path $new 'VERSION') -Raw).Trim() } else { 'v0.1.4' }
     if ($upgrade) {
         Say "$version 업데이트 중... (workspace와 config.json은 보존됩니다.)" 'Yellow'
         Get-ChildItem $dir -Force | Where-Object { $Keep -notcontains $_.Name } | Remove-Item -Recurse -Force
