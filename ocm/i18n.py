@@ -866,12 +866,12 @@ def install():
         return original_options(self, cnf, kw)
     tk.Misc._options = translated_options
 
-    original_init = tk.Variable.__init__
-    def translated_init(self, master=None, value=None, name=None):
+    original_string_init = tk.StringVar.__init__
+    def translated_string_init(self, master=None, value=tk._default, name=None):
         if isinstance(value, str):
             value = tr(value)
-        return original_init(self, master=master, value=value, name=name)
-    tk.Variable.__init__ = translated_init
+        return original_string_init(self, master=master, value=value, name=name)
+    tk.StringVar.__init__ = translated_string_init
 
     original_set = tk.Variable.set
     def translated_set(self, value):
