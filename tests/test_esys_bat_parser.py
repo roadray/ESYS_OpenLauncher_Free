@@ -18,6 +18,7 @@ class ParseModernJavaOptions(unittest.TestCase):
                 f.write(
                     'javaw.exe --add-opens java.base/java.lang=ALL-UNNAMED '
                     '--add-exports=java.base/sun.nio.ch=ALL-UNNAMED '
+                    '--add-opens=java.base/java.util=ALL-UNNAMED '
                     '-Xmx4g -Dexample.flag=true -cp "lib/*" '
                     'com.bmw.esys.gui.control.Framework\n'
                 )
@@ -26,6 +27,7 @@ class ParseModernJavaOptions(unittest.TestCase):
             self.assertIn("--add-opens", spec["vm_options"])
             self.assertIn("java.base/java.lang=ALL-UNNAMED", spec["vm_options"])
             self.assertIn("--add-exports=java.base/sun.nio.ch=ALL-UNNAMED", spec["vm_options"])
+            self.assertIn("--add-opens=java.base/java.util=ALL-UNNAMED", spec["vm_options"])
             self.assertIn("-Xmx4g", spec["vm_options"])
             self.assertIn("-Dexample.flag=true", spec["vm_options"])
             self.assertEqual(spec["main"], "com.bmw.esys.gui.control.Framework")
