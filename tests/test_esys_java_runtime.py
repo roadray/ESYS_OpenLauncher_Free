@@ -61,6 +61,10 @@ class CheatSheetLocalization(unittest.TestCase):
         self.assertIn("state.selected = selected", cheat)
         self.assertIn("entries.forEach(function (entry)", cheat)
         self.assertIn("entry.results.forEach(function (r)", cheat)
+        self.assertIn("var selectedList = new Sw.JList(selectedModel)", cheat)
+        self.assertIn("selectedModel.addElement(entry.code.desc", cheat)
+        self.assertIn("selectedList.getSelectedIndex()", cheat)
+        self.assertIn('tr("Selected cheats")', cheat)
 
     def test_cheat_sheet_has_translation_pack_for_every_launcher_language(self):
         root = Path(__file__).resolve().parents[1]
