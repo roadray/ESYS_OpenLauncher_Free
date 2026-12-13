@@ -43,25 +43,33 @@ class ConnectionTargets(unittest.TestCase):
     def test_every_chassis_has_one_target(self):
         self.assertEqual(len(T.CHASSIS_TARGET), sum(len(v) for v in T.TARGET_CHASSIS.values()))
 
-    def test_istep_vehicleinfo_and_series_lookup_uses_configured_psdzdata(self):
-        import tempfile
-        from pathlib import Path
+    def test_istep_series_is_displayed_even_without_configured_psdzdata(self):
+        expected = "VehicleInfo=F001  >  Series= F001, F002, F003, F004, F007, RR04, RR05, RR06"
+        self.assertEqual(T.explain_istep("F001_26_03_550_V_004_000_000"), expected)
 
-        if "F001" not in T.TARGET_CHASSIS:
-            self.skipTest("F001 mapping is not in the bundled reference table")
+        import tempfile
         with tempfile.TemporaryDirectory() as root:
+            # The mapping remains visible if the local target folder is absent.
+            missing = T.explain_istep("F001_26_03_550_V_004_000_000", psdzdata_dir=root)
+            self.assertIn(expected, missing)
+            self.assertIn("VehicleInfo target folder not found", missing)
+
+            from pathlib import Path
             project = Path(root) / "mainseries" / "F001" / "F001_26_03_550_V_004_000_000"
             project.mkdir(parents=True)
-            self.assertEqual(
-                T.explain_istep("F001_26_03_550_V_004_000_000", psdzdata_dir=root),
-                "VehicleInfo=F001  >  Series= F001, F002, F003, F004, F007, RR04, RR05, RR06",
-            )
-            self.assertIn("not found in configured PSdZData",
-                          T.explain_istep("F010_26_03_550_V_004_000_000", psdzdata_dir=root))
-        self.assertIn("PSdZData path is not configured",
-                      T.explain_istep("F001_26_03_550_V_004_000_000"))
-        self.assertEqual(T.explain_istep("not-an-istep", psdzdata_dir=root),
-                         "Enter an I-step, e.g. F001_26_03_550_V_004_000_000")
+            self.assertEqual(T.explain_istep("F001_26_03_550_V_004_000_000", psdzdata_dir=root), expected)
+
+            other = T.explain_istep("F010_26_03_550_V_004_000_000", psdzdata_dir=root)
+            self.assertIn("Series=", other)
+            self.assertIn("VehicleInfo target folder not found", other)
+
+        self.assertEqual(T.explain_istep("not-an-istep"), "Enter an I-step, e.g. F001_26_03_550_V_004_000_000")
+
+    def test_f001_series_has_fallback_if_reference_mapping_is_missing(self):
+        from unittest.mock import patch
+        expected = "VehicleInfo=F001  >  Series= F001, F002, F003, F004, F007, RR04, RR05, RR06"
+        with patch.object(T, "target_series", return_value=[]):
+            self.assertEqual(T.explain_istep("F001_26_03_550_V_004_000_000"), expected)
 
 
 if __name__ == "__main__":
