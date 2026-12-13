@@ -83,7 +83,7 @@ It also includes a **BimmerCode Backup Editor**: edit parameters inside BimmerCo
 - **Python 3.10+** with tkinter (the python.org installer includes it). No extra packages needed; setup can install Python for you.
 
 ## Install
-1. On the [**Releases**](https://github.com/roadray/ESYS_OpenLauncher_Free/releases/latest) page, download **`OpenLauncher-Setup.bat`** and double-click it. Windows may warn about a downloaded file: choose *More info* → *Run anyway* if you trust it.
+1. On the [**Releases**](https://github.com/roadray/ESYS_OpenLauncher_Free/releases/latest) page, download **`ESYS_OpenLauncher_Free-Setup.bat`** and double-click it. Windows may warn about a downloaded file: choose *More info* → *Run anyway* if you trust it.
 2. Setup:
    - asks for an install folder (default `%LOCALAPPDATA%\ESYS_OpenLauncher_Free`; no admin rights needed)
    - checks for Python and offers to install it with `winget` if it's missing
@@ -147,7 +147,7 @@ Open CAFD Map **only runs inside an E-Sys it starts itself**: ESYS_OpenLauncher_
 - When you open a CAFD that has no definition file yet, the agent saves that CAFD as E-Sys loaded it to `workspace\runtime_cafd\` and runs [`ocm/runtime_defs.py`](ocm/runtime_defs.py) on it, the same labelling code as **Build definitions**. Everything stays on your machine. **Apply names** refreshes these definitions too.
 - The agent also adds an **ESYS_OpenLauncher_Free** section to E-Sys's left navigation bar ([`esys/tools.js`](esys/tools.js), below). It's only in E-Sys started by ESYS_OpenLauncher_Free.
 
-**E-Sys versions:** the original in-E-Sys tools were tested with E-Sys 25.10 (Java 11) and 3.35.3 (Java 8). Java 15+ no longer bundles Nashorn, so ESYS_OpenLauncher_Free now prepares standalone Nashorn 15.7 and its ASM dependencies for Java 17-based E-Sys 26.10. This removes the JavaScript-runner startup blocker without changing E-Sys files. The 26.10 launch path is added, but still needs validation against an actual 26.10.01 installation; Cheat Sheet Apply remains guarded on untested versions unless **Try anyway** is enabled. Labels (including definitions built on demand) work on both legacy CAF models and the newer CAF model, subject to the E-Sys API being compatible. The BMW-themed roundel icon and animated startup screen are generated locally by the launcher. The ESYS_OpenLauncher_Free navigation section (Compare NCD, Cheat Sheet) requires the compatible E-Sys navigation bar.
+**E-Sys versions:** the original in-E-Sys tools were tested with E-Sys 25.10 (Java 11) and 3.35.3 (Java 8). Java 15+ no longer bundles Nashorn, so ESYS_OpenLauncher_Free now prepares standalone Nashorn 15.7 and its ASM dependencies for Java 17-based E-Sys 26.10. This removes the JavaScript-runner startup blocker without changing E-Sys files. The 26.10 launch path is added, but still needs validation against an actual 26.10.01 installation; Cheat Sheet Apply remains guarded on untested versions unless **Try anyway** is enabled. Labels (including definitions built on demand) work on both legacy CAF models and the newer CAF model, subject to the E-Sys API being compatible. The ESYS icon and animated startup screen are generated locally by the launcher. The ESYS_OpenLauncher_Free navigation section (Compare NCD, Cheat Sheet) requires the compatible E-Sys navigation bar.
 
 **Other E-Sys versions** (for example 22-24 or 26) are tried rather than blocked. Labels, Compare NCD, the Cheat Sheet window and the FA/SVT backup run wherever E-Sys has what they need, and switch themselves off (with a line in `agent.log`) where it doesn't. Only Cheat Sheet **Apply**, which edits through E-Sys's FDL Editor, is held back on versions ESYS_OpenLauncher_Free wasn't tested with: tick **Try anyway** in ESYS_OpenLauncher_Free to allow it there.
 
@@ -253,7 +253,7 @@ esys\                      bootstrap.js + agent.js + tools.js + cheatsheet.js + 
 ocm\                       Python tools: build_defdb, export_defs, rules, defdb, bc_tool, bc_gui, ...
 docs\                      Backup Editor guide, examples
 assets\                    ESYS_OpenLauncher_Free icon (make_icon.py redraws it)
-installer\                 OpenLauncher-Setup.bat + release builder (used by the release workflow)
+installer\                 ESYS_OpenLauncher_Free-Setup.bat + release builder (used by the release workflow)
 workspace\                 (created locally, git-ignored) DB, decrypted cache, definitions, runtime_cafd, logs, backups
 ```
 
