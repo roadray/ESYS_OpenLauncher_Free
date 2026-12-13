@@ -53,7 +53,7 @@
   }
 
   function xmlFiles(dir) {
-    var out = [,"Ausgewählte Codierhilfen"], d = new File(dir);
+    var out = [], d = new File(dir);
     var kids = d.listFiles();
     if (!kids) return out;
     java.util.Arrays.sort(kids);
@@ -433,11 +433,25 @@
     // Visible list of all selected cheats; selecting one changes only the detail view.
     var selectedModel = new Sw.DefaultListModel();
     var selectedList = new Sw.JList(selectedModel);
-    selectedList.setVisibleRowCount(3);
+    selectedList.setVisibleRowCount(4);
     selectedList.setSelectionMode(Sw.ListSelectionModel.SINGLE_SELECTION);
+    selectedList.setFocusable(true);
+    var selectedScroll = new Sw.JScrollPane(selectedList);
+    selectedScroll.setPreferredSize(new Awt.Dimension(300, 104));
     var selectedPanel = new Sw.JPanel(new Awt.BorderLayout(4, 2));
-    selectedPanel.setBorder(Sw.BorderFactory.createTitledBorder(tr("Selected cheats")));
-    selectedPanel.add(new Sw.JScrollPane(selectedList), Awt.BorderLayout.CENTER);
+    selectedPanel.setBorder(Sw.BorderFactory.createTitledBorder(tr("Selected cheats") + " (0)"));
+    selectedPanel.setPreferredSize(new Awt.Dimension(300, 126));
+    selectedPanel.setMinimumSize(new Awt.Dimension(120, 90));
+    selectedPanel.add(selectedScroll, Awt.BorderLayout.CENTER);
+    function updateSelectedList(entries) {
+      selectedModel.clear();
+      entries.forEach(function (entry) {
+        selectedModel.addElement(entry.code.desc + "  [" + entry.code.sheet + "]");
+      });
+      selectedPanel.setBorder(Sw.BorderFactory.createTitledBorder(tr("Selected cheats") + " (" + entries.length + ")"));
+      selectedPanel.revalidate();
+      selectedPanel.repaint();
+    }
     var bGo = new Sw.JButton(tr("Go to")), bApply = new Sw.JButton(tr("Apply")), status = new Sw.JLabel(" ");
     bGo.setToolTipText(tr("Select this function in the FDL tree (the selected step, or the first one)"));
     bApply.setToolTipText(tr("Pick these values in the FDL editor (only the open NCD changes; save and code in E-Sys as usual)"));
@@ -517,10 +531,7 @@
       }
       state.selected = selected;
       state.sel = selected.length ? selected[0] : null;
-      selectedModel.clear();
-      selected.forEach(function (entry) {
-        selectedModel.addElement(entry.code.desc + "  [" + entry.code.sheet + "]");
-      });
+      updateSelectedList(selected);
       if (selected.length) selectedList.setSelectedIndex(0);
       else selectedList.clearSelection();
       stepModel.fireTableDataChanged();
