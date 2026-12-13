@@ -4,7 +4,7 @@ title ESYS Open Launcher Setup
 
 set "LOG=%USERPROFILE%\Desktop\ESYS_OpenLauncher_Free-Setup.log"
 set "SCRIPT=%TEMP%\ESYS_OpenLauncher_Free-Setup.ps1"
-set "SCRIPT_URL=https://raw.githubusercontent.com/roadray/ESYS_OpenLauncher_Free/main/installer/ESYS_OpenLauncher_Free-Setup.ps1?v=6fe77a67ed01"
+set "SCRIPT_URL=https://raw.githubusercontent.com/roadray/ESYS_OpenLauncher_Free/main/installer/ESYS_OpenLauncher_Free-Setup.ps1?v=e7fd77a6cb0d"
 set "RC=1"
 
 > "%LOG%" echo ESYS Open Launcher setup started
