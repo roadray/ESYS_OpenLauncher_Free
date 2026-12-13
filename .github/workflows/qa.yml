@@ -65,7 +65,7 @@ jobs:
       - name: Run installer end-to-end
         shell: pwsh
         env:
-          OCM_SETUP_DIR: ${{ runner.temp }}\\ESYS_OpenLauncher_Free-CI
+          OCM_SETUP_DIR: ${{ runner.temp }}\ESYS_OpenLauncher_Free-CI
           OCM_SETUP_QUIET: "1"
           OCM_SETUP_NO_PAUSE: "1"
           OCM_SETUP_NO_SHORTCUTS: "1"
