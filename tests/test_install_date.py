@@ -17,7 +17,7 @@ class InstallationDateTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as root:
             Path(root, ".installed_at").write_text("2026-12-13T08:30:00+00:00", encoding="ascii")
             result = installed_date(root)
-            self.assertRegex(result, r"^\\d{4}-\\d{2}-\\d{2}$")
+            self.assertRegex(result, r"^\d{4}-\d{2}-\d{2}$")
 
 
 if __name__ == "__main__":
