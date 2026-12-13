@@ -1061,9 +1061,19 @@
               log("Detected change in agent.js, hot-reloading...");
               var sem = new javax.script.ScriptEngineManager();
               var eng = sem.getEngineByName("nashorn");
+              // Java 17 E-Sys uses standalone Nashorn. Some class-loader layouts do not expose its
+              // service-provider alias to ScriptEngineManager, so fall back to the factory directly.
+              if (!eng) {
+                try {
+                  var NashornFactory = Java.type("org.openjdk.nashorn.api.scripting.NashornScriptEngineFactory");
+                  eng = new NashornFactory().getScriptEngine();
+                } catch (eFactory) {
+                  log("Hot reload: standalone Nashorn factory unavailable: " + eFactory);
+                }
+              }
+              if (!eng) throw "No Nashorn script engine is available for hot reload";
               var fr = new java.io.FileReader(SCRIPT_FILE);
-              eng.eval(fr);
-              fr.close();
+              try { eng.eval(fr); } finally { fr.close(); }
             }
             var r = System.getProperties().get("ocm.tick");
             if (r) {
