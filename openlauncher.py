@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """ESYS_OpenLauncher_Free (ESYS_OpenLauncher_Free): set your paths, build the definitions, start E-Sys with labels, or open
 the BimmerCode Backup Editor. Start it with OpenLauncher.bat (or: pythonw openlauncher.py)."""
+import datetime
 import glob
 import os
 import queue
@@ -69,6 +70,18 @@ PAGES = {  # key: (nav button, title, subtitle)
 }
 VERSION = "v" + config.app_version() if config.app_version() else ""   # '' for a source checkout
 pythonw = esys.pythonw
+
+
+def installed_date(root=ROOT):
+    """Return the install date recorded by the installer, or a clear fallback."""
+    stamp = os.path.join(root, ".installed_at")
+    try:
+        with open(stamp, "r", encoding="ascii") as stream:
+            raw = stream.read().strip()
+        value = datetime.datetime.fromisoformat(raw.replace("Z", "+00:00"))
+        return value.strftime("%Y-%m-%d")
+    except (OSError, ValueError):
+        return "Not recorded"
 
 
 class OpenLauncher(tk.Tk):
@@ -190,6 +203,7 @@ class OpenLauncher(tk.Tk):
         ttk.Label(left, text="Launch", style="CardH.TLabel").pack(anchor="w")
         self.launch_sub = tk.StringVar(value="Launch E-Sys or BimmerCode Backup Editor")   # E-Sys version: refresh_status
         ttk.Label(left, textvariable=self.launch_sub, style="CardMuted.TLabel").pack(anchor="w", pady=(2, 12))
+        ttk.Label(left, text=f"Installed: {installed_date()}", style="CardMuted.TLabel").pack(anchor="w", pady=(0, 10))
         row = ttk.Frame(left, style="Card.TFrame")
         row.pack(anchor="w")
         self.btn_esys = ttk.Button(row, text="▶  Start E-Sys", style="Hero.TButton", command=self.start_esys)
