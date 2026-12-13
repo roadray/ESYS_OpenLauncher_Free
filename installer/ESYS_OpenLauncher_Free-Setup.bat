@@ -142,7 +142,7 @@ try {
     }
 
     $extract = Join-Path $tmp 'extract'
-    Expand-Archive -LiteralPath $zip -DestinationPath $extract -Force
+    Expand-Archive -LiteralPath $zip -DestinationPath $extract
     $entry = Get-ChildItem $extract -Filter 'openlauncher.py' -Recurse -File | Select-Object -First 1
     if (-not $entry) { Fail '다운로드한 ZIP에서 openlauncher.py를 찾지 못했습니다.' }
     $new = $entry.Directory.FullName
