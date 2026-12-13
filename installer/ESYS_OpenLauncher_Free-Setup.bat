@@ -5,7 +5,7 @@ rem Use UTF-8 for Korean console output and input.
 chcp 65001 >nul
 title ESYS Open Launcher Setup
 
-set "LOG=%USERPROFILE%\Desktop\ESYS_OpenLauncher_Free-Setup.log"
+set "LOG=%TEMP%\ESYS_OpenLauncher_Free-Setup.log"
 set "SCRIPT=%TEMP%\ESYS_OpenLauncher_Free-Setup.ps1"
 set "RC=1"
 set "REPO_API=https://api.github.com/repos/roadray/ESYS_OpenLauncher_Free/contents/installer/ESYS_OpenLauncher_Free-Setup.ps1?ref=main"
@@ -15,7 +15,7 @@ set "REPO_API=https://api.github.com/repos/roadray/ESYS_OpenLauncher_Free/conten
 >>"%LOG%" echo Checking Windows tools
 
 echo ESYS Open Launcher Setup
-echo Version: v0.1.6
+echo Version: v0.1.7
 echo Log: "%LOG%"
 echo.
 
@@ -23,7 +23,7 @@ where powershell.exe >nul 2>&1
 if errorlevel 1 goto POWERSHELL_MISSING
 
 echo Checking latest installer script on GitHub...
->>"%LOG%" echo Installer version: v0.1.6
+>>"%LOG%" echo Installer version: v0.1.7
 >>"%LOG%" echo Checking GitHub main branch for the latest PS1
 
 del "%SCRIPT%" >nul 2>&1
@@ -34,7 +34,7 @@ if not exist "%SCRIPT%" goto DOWNLOAD_FAILED
 for %%F in ("%SCRIPT%") do if %%~zF LSS 1000 goto DOWNLOAD_FAILED
 
 echo Latest GitHub PS1 downloaded and verified.
-echo Installer version: v0.1.6
+echo Installer version: v0.1.7
 >>"%LOG%" echo Latest GitHub PS1 downloaded and Git blob SHA-1 verified.
 echo Starting PowerShell installer...
 >>"%LOG%" echo Starting PowerShell installer
