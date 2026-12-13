@@ -55,31 +55,13 @@ function Ask($q, $default) {
 function Fail($t) { Say "`n[오류] $t" 'Red'; throw $t }
 
 function Get-GitHubHeaders {
-    $headers = @{
+    # Repository is public: use anonymous GitHub API access.
+    # This avoids expired local gh tokens or credential helpers breaking setup.
+    return @{
         'User-Agent' = 'ESYS_OpenLauncher_Free-Setup'
         'Accept' = 'application/vnd.github+json'
         'X-GitHub-Api-Version' = '2022-11-28'
     }
-    $token = $env:GH_TOKEN
-    if ([string]::IsNullOrWhiteSpace($token)) { $token = $env:GITHUB_TOKEN }
-
-    # Prefer an explicitly supplied token, then GitHub CLI.
-    # Do not call "git credential fill": its stdin protocol is not reliable
-    # through Windows PowerShell pipelines and can terminate the installer.
-    if ([string]::IsNullOrWhiteSpace($token) -and (Get-Command gh -ErrorAction SilentlyContinue)) {
-        try {
-            $ghOutput = & gh auth token 2>$null
-            if ($LASTEXITCODE -eq 0 -and $ghOutput) {
-                $token = [string]($ghOutput | Select-Object -First 1)
-            }
-        } catch { }
-    }
-
-    if (-not [string]::IsNullOrWhiteSpace($token)) {
-        $headers.Authorization = "Bearer $($token.Trim())"
-    }
-    return $headers
-}
 
 function Find-Python {
     $cands = @()
@@ -141,11 +123,11 @@ try {
             $statusCode = 0
             try { $statusCode = [int]$_.Exception.Response.StatusCode } catch { }
             if ($statusCode -eq 401) {
-                Fail "GitHub 인증 토큰이 유효하지 않습니다. 'gh auth login' 후 다시 실행하거나 GH_TOKEN을 새로 설정하세요."
+                Fail "GitHub API 요청이 인증 오류로 거부되었습니다. 잠시 후 다시 시도하세요."
             } elseif ($statusCode -eq 403) {
-                Fail "GitHub 접근이 거부되었습니다. 토큰에 저장소 읽기 권한이 있는지 확인하고 'gh auth refresh -h github.com -s repo'를 실행하세요."
+                Fail "GitHub API 접근이 제한되었습니다. 잠시 후 다시 시도하거나 네트워크 연결을 확인하세요."
             } elseif ($statusCode -eq 404) {
-                Fail "저장소가 없거나 비공개 저장소 인증 권한이 없습니다. 'gh auth login' 후 'gh auth refresh -h github.com -s repo'를 실행하세요. 또는 GH_TOKEN에 해당 저장소의 Contents 읽기 권한을 부여하세요."
+                Fail "저장소가 없거나 공개 저장소를 찾을 수 없습니다. 저장소 주소와 공개 설정을 확인하세요."
             } else {
                 Fail ("GitHub 저장소 확인에 실패했습니다. 네트워크와 인증 상태를 확인하세요. " + $_.Exception.Message)
             }
@@ -169,7 +151,7 @@ try {
             $tagResponse = Invoke-RestMethod -Uri "$ApiUrl/commits/$tag" -Headers $GitHubHeaders -UseBasicParsing
             $sourceCommit = $tagResponse.sha
         } catch {
-            Fail ("GitHub 태그에 접근할 수 없습니다. 비공개 저장소라면 'gh auth login'을 실행하거나 GH_TOKEN을 설정하세요. " + $_.Exception.Message)
+            Fail ("GitHub 태그에 접근할 수 없습니다. 공개 저장소 접근이 실패했습니다. 인터넷 연결 또는 GitHub API 제한 여부를 확인하세요. " + $_.Exception.Message)
         }
         Invoke-WebRequest -Uri "$ApiUrl/zipball/$tag" -Headers $GitHubHeaders -OutFile $zip -UseBasicParsing
     } else {
