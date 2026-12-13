@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 r"""Edit BimmerCode backups (iOS .cod, Android .dat) parameter-by-parameter and repackage them as NEW backups.
 
-Workspace: <Open CAFD Map workspace>/bimmercode (set paths in OpenLauncher)
+Workspace: <Open CAFD Map workspace>/bimmercode (set paths in ESYS_OpenLauncher_Free)
   originals\   copies of your BimmerCode backups. Never modified; `init` copies, `check` verifies.
   decoded\     readable dump per backup (.txt) + raw blocks (.json)
   edits\       edit files for `apply` (see edits\EXAMPLE.tsv)
@@ -493,7 +493,7 @@ def decode_one(con, cod, folder=DEC):
 def cmd_init(a):
     src = a.folder or SRC
     if not src or not os.path.isdir(src):
-        sys.exit("BimmerCode backups folder not set or missing: set it in OpenLauncher (or pass a folder)")
+        sys.exit("BimmerCode backups folder not set or missing: set it in ESYS_OpenLauncher_Free (or pass a folder)")
     n = 0
     for p in backup_files(src):
         dst = os.path.join(ORIG, os.path.basename(p))
