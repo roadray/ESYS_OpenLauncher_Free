@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-r"""Open CAFD Map build steps (OpenLauncher's buttons, also usable from a terminal).
+r"""Open CAFD Map build steps (ESYS_OpenLauncher_Free's buttons, also usable from a terminal).
 
     python ocm\pipeline.py build      decrypt your psdzdata, build the DB, apply names, export definitions
     python ocm\pipeline.py names      re-apply names (after editing names\*.tsv or my_names.tsv) + export
     python ocm\pipeline.py check      check the names files
 
-Paths come from config.json (edit them in OpenLauncher).
+Paths come from config.json (edit them in ESYS_OpenLauncher_Free).
 """
 import json
 import os
@@ -74,7 +74,7 @@ def build(out, full=True):
         _py("export_defs.py", [], out)
     elif not on_demand_series(P):
         # Apply names without a full build: only definitions E-Sys made on demand can exist, and there are none yet
-        out("Nothing to apply names to yet: open a CAFD in E-Sys started by OpenLauncher first.")
+        out("Nothing to apply names to yet: open a CAFD in E-Sys started by ESYS_OpenLauncher_Free first.")
         out("Done.")
         return
     relabel_on_demand(out, on_demand_series(P))
@@ -84,7 +84,7 @@ def build(out, full=True):
 
 # ------------------------------------------------------------------ definitions vs. the installed names
 # Definitions keep the names they were made with. Which launcher and definitions version made them is kept in
-# workspace\definitions_made_with.json, so OpenLauncher can apply the installed names by itself after a launcher or
+# workspace\definitions_made_with.json, so ESYS_OpenLauncher_Free can apply the installed names by itself after a launcher or
 # definitions update instead of relying on someone pressing Apply names.
 STAMP = "definitions_made_with.json"
 
@@ -114,7 +114,7 @@ def has_definitions(P):
 
 def needs_refresh(P=None):
     """True when there are definitions and they were made by another launcher or definitions version (or before
-    OpenLauncher kept track: 3.0.0 and older)."""
+    ESYS_OpenLauncher_Free kept track: 3.0.0 and older)."""
     P = P or config.paths()
     return has_definitions(P) and load_stamp(P) != current_stamp()
 
