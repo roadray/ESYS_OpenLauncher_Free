@@ -11,7 +11,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(os.path.dirname(HERE), "ocm"))
 import updater as U  # noqa: E402
 
-SETUP = b"@echo off\\r\\nrem OCM_SETUP_TAG OCM_SETUP_COMMIT\\r\\n#PS-START\\r\\n$Repo = '" + U.UPDATE_REPO.encode() + b"'\\r\\n"
+SETUP = b"@echo off\r\nrem OCM_SETUP_TAG OCM_SETUP_COMMIT\r\n#PS-START\r\n$Repo = '" + U.UPDATE_REPO.encode() + b"'\r\n"
 SHA_A = "a" * 40
 SHA_B = "b" * 40
 
