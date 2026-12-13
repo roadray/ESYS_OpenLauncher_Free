@@ -36,7 +36,7 @@ import defs_manifest as dm  # noqa: E402
 
 # The update source is fixed in code on purpose: it is not a setting, so nothing in config.json (or a
 # tampered settings file) can point ESYS_OpenLauncher_Free at someone else's repository. Forks change these lines.
-UPDATE_REPO = "roadray/ESYS_ESYS_OpenLauncher_Free_Free"
+UPDATE_REPO = "roadray/ESYS_OpenLauncher_Free"
 UPDATE_BRANCH = "main"
 MAX_ZIP = 300 * 1024 * 1024
 UA = {"User-Agent": "OpenCAFDMap-updater"}
@@ -199,15 +199,15 @@ SETUP_URL = f"https://github.com/{UPDATE_REPO}/releases/latest/download/OpenLaun
 KEEP = ("workspace", "config.json")             # what setup keeps on an upgrade (must match OpenLauncher-Setup.bat)
 
 # Release channels, by tag (fixed in code like UPDATE_REPO):
-#   v3.x.y        ESYS_OpenLauncher_Free v3, the current version: GitHub's "latest" release, built from main
-#   v3.x.y-rc.N   v3 previews: GitHub pre-releases from the v3-testing branch, followed only by preview installs
-#   v2.x.y        ESYS_OpenLauncher_Free v2 maintenance releases from the v2 branch, never "latest"
+#   v0.x.y        ESYS_OpenLauncher_Free v0, the current version: GitHub's "latest" release, built from main
+#   v0.x.y-rc.N   v0 previews: GitHub pre-releases from the v3-testing branch, followed only by preview installs
+#   legacy v2.x.y  ESYS_OpenLauncher_Free v2 maintenance releases from the v2 branch, never "latest"
 # An install follows the newest release of its own major version (CHANNEL), never GitHub's "latest" release, so
 # v2 stays on v2 and v3 on v3. Setup is always given the exact tag to install. Names (definitions.json) come from
 # main for every version.
 CHANNEL = 0
-PREVIEW_BRANCH = "v3-testing"
-LEGACY_PREVIEW_BRANCHES = ("testing",)          # the v3 preview branch's name before v3.0.0
+PREVIEW_BRANCH = "v0-testing"
+LEGACY_PREVIEW_BRANCHES = ()          # the v3 preview branch's name before v3.0.0
 TAG_RE = re.compile(r"^v\d+\.\d+\.\d+(-[0-9A-Za-z]+(\.[0-9A-Za-z]+)*)?$")   # the only tags setup is given
 
 
@@ -287,7 +287,7 @@ def launcher_check():
 
 
 def stable_target():
-    """What "Back to stable" installs: the newest v3 release, or the newest v2 one while there is no v3 release."""
+    """What "Back to stable" installs: the newest v0 release, or the newest v2 one while there is no v3 release."""
     rels = releases()
     return newest(CHANNEL, False, rels)
 
@@ -302,7 +302,7 @@ def launcher_update(cfg=None, out=print, version=None):
         raise UpdateError(why)
     version = version or launcher_latest()
     if not version:
-        raise UpdateError("there's no ESYS_OpenLauncher_Free v3 release to install yet")
+        raise UpdateError("there's no ESYS_OpenLauncher_Free v0 release to install yet")
     tag = f"v{version.lstrip('v')}"
     if not TAG_RE.match(tag):
         raise UpdateError(f"not a release tag: {tag}")
