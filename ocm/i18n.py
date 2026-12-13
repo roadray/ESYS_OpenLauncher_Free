@@ -16,7 +16,7 @@ _TRANSLATIONS = {
     "Start E-Sys, build definitions, stay up to date": "E-Sys 실행, 정의 파일 생성 및 업데이트",
     "Paths and options, saved to config.json": "경로 및 옵션 설정 (config.json에 저장)",
     "Everything ESYS_OpenLauncher_Free did this session": "이번 실행 중 런처가 수행한 모든 작업",
-    "Open CAFD Map": "CAFD 맵",
+    "Open CAFD Map": "ESYS_OpenLauncher_Free",
     "E-Sys folder": "E-Sys 폴더",
     "psdzdata folder": "psdzdata 폴더",
     "Main series": "차량 메인 시리즈",
@@ -214,6 +214,19 @@ _TRANSLATIONS.update({
     "Additional Utilities":"추가 도구",
     "FA / SVT auto-backup":"FA / SVT 자동 백업",
 })
+_TRANSLATIONS.update({
+    "Appearance": "화면 테마",
+    "Color theme": "색상 테마",
+    "Applies immediately and is saved automatically.": "즉시 적용되며 자동 저장됩니다.",
+    "System default": "시스템 기본값",
+    "Light": "라이트",
+    "Dark": "다크",
+    "Midnight": "미드나이트",
+    "Graphite": "그라파이트",
+    "Ocean": "오션",
+    "ESYS_OpenLauncher_Free": "ESYS_OpenLauncher_Free",
+})
+
 _FRAGMENTS = [
     [
         "Start E-Sys or BimmerCode Backup Editor",
@@ -224,8 +237,8 @@ _FRAGMENTS = [
         "E-Sys를 클린 실행했습니다"
     ],
     [
-        "E-Sys started with Open CAFD Map",
-        "E-Sys를 Open CAFD Map 기능과 함께 실행했습니다"
+        "E-Sys started with ESYS_OpenLauncher_Free",
+        "E-Sys를 ESYS_OpenLauncher_Free 기능과 함께 실행했습니다"
     ],
     [
         "An E-Sys window is already open. Two E-Sys instances can conflict (PsdZ). Start another one anyway?",
