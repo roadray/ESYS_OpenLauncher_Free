@@ -19,6 +19,7 @@ import re
 import shlex
 import subprocess
 import sys
+import urllib.request
 import zipfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -30,8 +31,12 @@ MAIN_CLASS = "com.bmw.esys.gui.control.Framework"
 CP_DIRS = ["3rd-party", "PsdZ", "UUID", "environment", "estcm", "", "fs", "odxchecker",
            os.path.join("odxchecker", "odx201", "lib"), "xml"]
 NO_WINDOW = 0x08000000 if os.name == "nt" else 0
-NASHORN_LAST = 14          # Java's JavaScript runner (Nashorn) was removed in Java 15
-TESTED_ESYS = ("25.",)     # E-Sys versions the in-E-Sys tools were tested on (others: Cheat Sheet Apply needs "Try anyway")
+NASHORN_LAST = 14          # Built-in Nashorn was removed in Java 15
+STANDALONE_NASHORN_VERSION = "15.7"
+ASM_VERSION = "7.3.1"
+STANDALONE_SHELL = "org.openjdk.nashorn.tools.Shell"
+BUILTIN_SHELL = "jdk.nashorn.tools.Shell"
+TESTED_ESYS = ("25.",)     # 26.10 uses standalone Nashorn; in-E-Sys behavior still needs runtime validation
 
 
 def check_esys(cfg):
@@ -100,17 +105,68 @@ def esys_version(esys_dir):
 
 def nashorn_options(esys_dir):
     """-Dnashorn.args only where the JRE knows the flag (Java 11-14); Java 8 refuses to start with it."""
-    return ["-Dnashorn.args=--no-deprecation-warning"] if java_major(esys_dir) >= 11 else []
+    return ["-Dnashorn.args=--no-deprecation-warning"] if 11 <= java_major(esys_dir) <= NASHORN_LAST else []
+
+
+def standalone_nashorn_dir():
+    """Private cache for Nashorn on Java 15+; no files are added to the BMW E-Sys installation."""
+    return os.path.join(config.ROOT, "runtime", "nashorn", STANDALONE_NASHORN_VERSION)
+
+
+def standalone_nashorn_classpath(esys_dir):
+    """Fetch standalone Nashorn + ASM only when the bundled JRE no longer contains Nashorn (Java 15+)."""
+    if java_major(esys_dir) <= NASHORN_LAST:
+        return []
+    if java_major(esys_dir) < 11:
+        raise SystemExit("Standalone Nashorn requires Java 11 or later.")
+    folder = standalone_nashorn_dir()
+    os.makedirs(folder, exist_ok=True)
+    artifacts = [
+        ("org.openjdk.nashorn", "nashorn-core", STANDALONE_NASHORN_VERSION),
+        ("org.ow2.asm", "asm", ASM_VERSION),
+        ("org.ow2.asm", "asm-commons", ASM_VERSION),
+        ("org.ow2.asm", "asm-tree", ASM_VERSION),
+        ("org.ow2.asm", "asm-util", ASM_VERSION),
+        ("org.ow2.asm", "asm-analysis", ASM_VERSION),
+    ]
+    jars = []
+    for group, artifact, version in artifacts:
+        name = f"{artifact}-{version}.jar"
+        dest = os.path.join(folder, name)
+        if not os.path.isfile(dest) or not zipfile.is_zipfile(dest):
+            url = (f"https://repo.maven.apache.org/maven2/{group.replace('.', '/')}/"
+                   f"{artifact}/{version}/{name}")
+            tmp = dest + ".download"
+            try:
+                with urllib.request.urlopen(url, timeout=45) as response, open(tmp, "wb") as out:
+                    out.write(response.read())
+                if not zipfile.is_zipfile(tmp):
+                    raise OSError("download is not a valid JAR")
+                os.replace(tmp, dest)
+            except Exception as exc:
+                try: os.remove(tmp)
+                except OSError: pass
+                raise SystemExit(f"Could not prepare standalone Nashorn ({name}): {exc}. Check internet and retry.") from exc
+        jars.append(dest)
+    with zipfile.ZipFile(jars[0]) as jar:
+        if "org/openjdk/nashorn/tools/Shell.class" not in jar.namelist():
+            raise SystemExit("Downloaded Nashorn package does not contain its Shell entry point.")
+    return jars
+
+
+def js_shell(esys_dir):
+    return STANDALONE_SHELL if java_major(esys_dir) > NASHORN_LAST else BUILTIN_SHELL
 
 
 def check_java(esys_dir):
     j = java_major(esys_dir)
+    if j and j < 8:
+        raise SystemExit(f"Unsupported E-Sys Java runtime: Java {j}. Java 8 or later is required.")
+    if not j:
+        raise SystemExit("Could not determine the Java version bundled with this E-Sys installation.")
     if j > NASHORN_LAST:
-        raise SystemExit(f"This E-Sys ({esys_version(esys_dir) or 'unknown version'}) uses Java {j}. OpenLauncher "
-                         f"starts E-Sys through Java's JavaScript runner, which only exists up to Java {NASHORN_LAST}, "
-                         "so this E-Sys version is not supported yet.")
+        standalone_nashorn_classpath(esys_dir)
     return j
-
 
 # ------------------------------------------------------------------ E-Sys.bat
 _VAR = re.compile(r"%([^%\s]+?)%")
@@ -377,8 +433,8 @@ def launch_command(cfg, spec=None):
     if option(cfg, "launch_labels") and option(cfg, "launch_on_demand"):   # CAFDs without a definition get one on demand
         props.append(f"-Docm.runtime={os.path.join(p.workspace, 'runtime_cafd', cfg['series'])}")
     return [javaw] + vm_options(cfg, spec) + props + [
-        "-cp", ";".join(spec["classpath"]), f"-splash:{splash_image()}",
-        "jdk.nashorn.tools.Shell", os.path.join(config.ESYS_SCRIPTS, "bootstrap.js")]
+        "-cp", ";".join(spec["classpath"] + standalone_nashorn_classpath(d)), f"-splash:{splash_image()}",
+        js_shell(d), os.path.join(config.ESYS_SCRIPTS, "bootstrap.js")]
 
 
 def esys_log(cfg):
@@ -436,8 +492,8 @@ def run_script(script, args, cfg=None, log=None, on_line=None):
     spec = launch_spec(d)
     java = os.path.join(d, "jre", "bin", "java.exe")
     dopts = [o for o in spec["vm_options"] if o.startswith("-D")]   # e.g. java.endorsed.dirs on E-Sys 3.x
-    cmd = [java, "-Xmx2048m"] + dopts + nashorn_options(d) + ["-cp", ";".join(spec["classpath"]),
-                                                               "jdk.nashorn.tools.Shell", script, "--"] + [str(a) for a in args]
+    cmd = [java, "-Xmx2048m"] + dopts + nashorn_options(d) + ["-cp", ";".join(spec["classpath"] + standalone_nashorn_classpath(d)),
+                                                               js_shell(d), script, "--"] + [str(a) for a in args]
     lf = open(log, "a", encoding="utf-8") if log else None
     pr = subprocess.Popen(cmd, cwd=spec["cwd"], env=env_for(d), creationflags=NO_WINDOW,
                           stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
