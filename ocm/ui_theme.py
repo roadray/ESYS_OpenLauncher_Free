@@ -1,4 +1,4 @@
-"""OpenLauncher's dark theme: plain tkinter / ttk (no extra packages), dark surfaces with red accents."""
+"""ESYS_OpenLauncher_Free's dark theme: plain tkinter / ttk (no extra packages), dark surfaces with red accents."""
 import ctypes
 import sys
 import tkinter as tk
