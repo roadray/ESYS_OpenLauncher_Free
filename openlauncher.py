@@ -450,19 +450,21 @@ class OpenLauncher(tk.Tk):
 
         ttk.Label(target, text="E-Sys Open Connection target lookup", style="CardH.TLabel"
                   ).pack(anchor="w", pady=(14, 4))
-        ttk.Label(target, text="Enter the I-step shown by the vehicle (for example F001_26_03_550_V_004_000_000). "
-                               "The VehicleInfo prefix and matching Series list are resolved from the installed psdzdata.",
+        ttk.Label(target, text="Enter the I-Step shown by the vehicle. The launcher checks VehicleInfo against the "
+                               "PSdZData path configured in E-Sys (mainseries\\VehicleInfo), then shows the "
+                               "matching Series list from the launcher reference table.",
                   style="CardMuted.TLabel", wraplength=760, justify="left").pack(anchor="w", pady=(0, 8))
         istep_row = ttk.Frame(target, style="Card.TFrame")
         istep_row.pack(fill="x")
         istep_var = tk.StringVar()
-        istep_entry = ttk.Entry(istep_row, textvariable=istep_var, width=38)
+        istep_entry = ttk.Entry(istep_row, textvariable=istep_var, width=42)
         istep_entry.pack(side="left")
-        istep_result = ttk.Label(istep_row, text="VehicleInfo=...  >  Series= ...",
-                                 style="CardMuted.TLabel", wraplength=620, justify="left")
-        istep_result.pack(side="left", padx=(12, 0), fill="x", expand=True)
+        istep_result = ttk.Label(target, text="VehicleInfo=...  >  Series= ...",
+                                 style="CardMuted.TLabel", wraplength=760, justify="left")
+        istep_result.pack(anchor="w", fill="x", pady=(8, 0))
         def update_istep_result(*_):
-            istep_result.configure(text=explain_istep(istep_var.get()))
+            psdz_home = config.psdzdata_dir(self.cfg)
+            istep_result.configure(text=explain_istep(istep_var.get(), psdzdata_dir=psdz_home))
         istep_var.trace_add("write", update_istep_result)
 
         o = ui.card(page, padding=(22, 16))
