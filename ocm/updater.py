@@ -36,7 +36,7 @@ import defs_manifest as dm  # noqa: E402
 
 # The update source is fixed in code on purpose: it is not a setting, so nothing in config.json (or a
 # tampered settings file) can point OpenLauncher at someone else's repository. Forks change these lines.
-UPDATE_REPO = "shamair28/OpenCAFDMap"
+UPDATE_REPO = "roadray/ESYS_OpenLauncher_Free"
 UPDATE_BRANCH = "main"
 MAX_ZIP = 300 * 1024 * 1024
 UA = {"User-Agent": "OpenCAFDMap-updater"}
