@@ -86,9 +86,9 @@ def target_series(target):
     # typekeys.tsv.gz stores shortened BMW labels (F01, RR4); E-Sys target
     # details use the padded VehicleInfo form (F001, RR04).
     def display_series(value):
-        if re.fullmatch(r"F\\d{2}", value):
+        if re.fullmatch(r"F\d{2}", value):
             return "F0" + value[1:]
-        if re.fullmatch(r"RR\\d", value):
+        if re.fullmatch(r"RR\d", value):
             return "RR0" + value[2:]
         return value
     return [display_series(value) for value in values]
