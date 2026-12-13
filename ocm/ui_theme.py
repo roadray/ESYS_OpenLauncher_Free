@@ -45,7 +45,7 @@ def _system_theme():
         try:
             import winreg
             with winreg.OpenKey(winreg.HKEY_CURRENT_USER,
-                                r"Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize") as key:
+                                r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize") as key:
                 return "light" if winreg.QueryValueEx(key, "AppsUseLightTheme")[0] else "dark"
         except (OSError, ImportError):
             pass
