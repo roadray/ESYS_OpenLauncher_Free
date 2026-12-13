@@ -41,7 +41,7 @@ class Java17Gate(unittest.TestCase):
         self.assertEqual(cp, jars)
 
 
-class E-SysDisplayScaling(unittest.TestCase):
+class ESysDisplayScaling(unittest.TestCase):
     def test_default_uses_windows_swt_hidpi_and_tracks_monitor_changes(self):
         opts = esys.vm_options({"esys_ui_scale": ""}, {"vm_options": ["-Xmx4g", "-Dswt.autoScale=false"]})
         self.assertIn("-Dswt.autoScale=quarter", opts)
