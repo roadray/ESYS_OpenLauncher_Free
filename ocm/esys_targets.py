@@ -95,34 +95,46 @@ def target_series(target):
 
 
 def explain_istep(value, psdzdata_dir=None):
-    """Resolve an I-step and always show its Series mapping, even if local PSdZData is not configured.
+    """Add the launcher Series mapping to either an I-step or an E-Sys TargetSelector line.
 
-    The FA/KIS table maps a VehicleInfo target to the Series entries E-Sys associates with it.
-    A missing local PSdZData folder is reported as a secondary diagnostic; it must not hide the
-    Series mapping the user came here to see.
+    E-Sys' own diagnostic line only contains Project and VehicleInfo. This helper keeps
+    those fields and appends Series in the launcher's Settings lookup, without modifying
+    E-Sys project files or its internal TargetSelector implementation.
     """
     raw = (value or "").strip().upper()
-    match = re.match(r"^([A-Z]{1,4}\d{2,3})(?:[_-]|$)", raw)
-    if not match:
-        return "Enter an I-step, e.g. F001_26_03_550_V_004_000_000"
-    vehicle_info = match.group(1)
+    # Accept a plain I-Step/project string, or a complete diagnostic line such as:
+    # TargetSelector: Project=F001_26_03_550_V_004_000_000, VehicleInfo=F001
+    project_match = re.search(
+        r"\bPROJECT\s*=\s*([A-Z]{1,4}\d{2,3}(?:[_-][A-Z0-9]+)+)", raw
+    )
+    if project_match:
+        project = project_match.group(1)
+        vehicle_match = re.search(r"\bVEHICLEINFO\s*=\s*([A-Z]{1,4}\d{2,3})\b", raw)
+        vehicle_info = vehicle_match.group(1) if vehicle_match else re.match(
+            r"^([A-Z]{1,4}\d{2,3})", project
+        ).group(1)
+    else:
+        project = raw
+        match = re.match(r"^([A-Z]{1,4}\d{2,3})(?:[_-]|$)", raw)
+        if not match:
+            return "Paste an I-Step or TargetSelector line containing Project= and VehicleInfo="
+        vehicle_info = match.group(1)
 
-    # The bundled table is generated from the shipped FA/KIS type-key mapping. Keep a
-    # known-good F001 fallback so the requested F001 family remains visible if a reduced
-    # or damaged local reference-table set is installed.
     series = target_series(vehicle_info)
+    # F001 is a valid E-Sys VehicleInfo target whose family mapping is not present in
+    # every reduced reference-data package. Keep the known E-Sys association visible.
     if not series and vehicle_info == "F001":
         series = ["F001", "F002", "F003", "F004", "F007", "RR04", "RR05", "RR06"]
     if not series:
-        return f"VehicleInfo={vehicle_info}  >  Series mapping not found in launcher FA/KIS reference table"
+        series_text = "Series mapping not found in launcher FA/KIS reference table"
+    else:
+        series_text = ", ".join(series)
 
-    result = f"VehicleInfo={vehicle_info}  >  Series= {', '.join(series)}"
+    result = f"TargetSelector: Project={project}, VehicleInfo={vehicle_info}, Series={series_text}"
     if not psdzdata_dir:
         return result
 
     configured = os.path.abspath(psdzdata_dir)
-    # Accommodate E-Sys installations where Path.PsdzHome points either to the
-    # parent data directory or directly to the psdzdata directory.
     candidates = [configured, os.path.join(configured, "psdzdata"), os.path.dirname(configured)]
     target_dir = next((os.path.join(root, "mainseries", vehicle_info)
                        for root in candidates
