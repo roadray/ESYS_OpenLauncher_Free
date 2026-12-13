@@ -26,9 +26,22 @@ jobs:
         run: |
           $path = "installer/ESYS_OpenLauncher_Free-Setup.bat"
           $source = Get-Content -LiteralPath $path -Raw -Encoding UTF8
-          $marker = $source.IndexOf("#PS-START")
-          if ($marker -lt 0) { throw "PowerShell marker missing from installer" }
-          $code = $source.Substring($marker + 9)
+          $match = [regex]::Match($source, '(?m)^#PS-START\\s*
+          $tokens = $null
+          $errors = $null
+          [System.Management.Automation.Language.Parser]::ParseInput($code, [ref]$tokens, [ref]$errors) | Out-Null
+          if ($errors.Count) { $errors | Format-List | Out-String | Write-Error; exit 1 }
+          Write-Host "Installer PowerShell syntax OK"
+      - name: Validate installer filename references
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "installer/ESYS_OpenLauncher_Free-Setup.bat")) { throw "Renamed setup file missing" }
+          if (-not (Test-Path "installer/OpenLauncher-Setup.bat")) { throw "Legacy setup compatibility alias missing" }
+          if (-not (Select-String -Path "installer/OpenLauncher-Setup.bat" -Pattern "#PS-START" -Quiet)) { throw "Legacy setup alias is invalid" }
+          if ((Select-String -Path "ocm/updater.py" -Pattern "installer/ESYS_OpenLauncher_Free-Setup.bat" -Quiet) -eq $false) { throw "Updater URL not renamed" }
+)
+          if (-not $match.Success) { throw "PowerShell marker missing from installer" }
+          $code = $source.Substring($match.Index + $match.Length)
           $tokens = $null
           $errors = $null
           [System.Management.Automation.Language.Parser]::ParseInput($code, [ref]$tokens, [ref]$errors) | Out-Null
