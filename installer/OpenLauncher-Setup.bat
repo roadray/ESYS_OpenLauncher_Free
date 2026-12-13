@@ -118,7 +118,7 @@ if (-not $tag -and -not $env:OCM_SETUP_ZIP) {
 $tmp = Join-Path $env:TEMP ("ocm-setup-" + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory $tmp | Out-Null
 try {
-    $zip = Join-Path $tmp 'ESYS_OpenLauncher_Free.zip'
+    $zip = Join-Path $tmp 'OpenCAFDMap.zip'
     if ($env:OCM_SETUP_ZIP) {
         Say "Using $env:OCM_SETUP_ZIP"
         Copy-Item $env:OCM_SETUP_ZIP $zip
