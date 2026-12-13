@@ -1,6 +1,6 @@
-"""BMW-themed application icon and animated startup splash.
+"""ESYS application icon and animated startup splash.
 
-The roundel is drawn locally with the Python standard library; no network request,
+The ESYS mark is drawn locally with the Python standard library; no network request,
 third-party image package, or external BMW artwork is required.
 """
 import math
@@ -23,7 +23,7 @@ def _inside_circle(x, y, cx, cy, radius):
     return (x - cx) ** 2 + (y - cy) ** 2 <= radius ** 2
 
 
-def _roundel(size):
+def _monogram(size):
     """Draw a distinctive ESYS launcher mark with a dark navy field and cyan lettering."""
     pixels = bytearray(size * size * 4)
     center = (size - 1) / 2
@@ -69,7 +69,7 @@ def _roundel(size):
     return pixels
 
 def _png(size):
-    rgba = _roundel(size)
+    rgba = _monogram(size)
     raw = b"".join(b"\x00" + bytes(rgba[y * size * 4:(y + 1) * size * 4]) for y in range(size))
     def chunk(kind, data):
         body = kind + data
