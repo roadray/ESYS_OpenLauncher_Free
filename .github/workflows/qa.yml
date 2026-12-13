@@ -39,26 +39,25 @@ jobs:
         run: python -W error::SyntaxWarning -m compileall -q ocm tests openlauncher.py
       - name: Regression tests
         run: python -m unittest discover -s tests -v
-      - name: Validate installer PowerShell section
+      - name: Validate installer PowerShell script
         shell: pwsh
         run: |
-          $path = "installer/ESYS_OpenLauncher_Free-Setup.bat"
-          $source = Get-Content -LiteralPath $path -Raw -Encoding UTF8
-          $match = [regex]::Match($source, '(?m)^#PS-START\r?$')
-          if (-not $match.Success) { throw "PowerShell marker missing from installer" }
-          $code = $source.Substring($match.Index + $match.Length)
+          $path = (Resolve-Path "installer/ESYS_OpenLauncher_Free-Setup.ps1").Path
           $tokens = $null
           $errors = $null
-          [System.Management.Automation.Language.Parser]::ParseInput($code, [ref]$tokens, [ref]$errors) | Out-Null
+          [System.Management.Automation.Language.Parser]::ParseFile($path, [ref]$tokens, [ref]$errors) | Out-Null
           if ($errors.Count) {
             foreach ($errorItem in $errors) {
               Write-Host ("PowerShell parse error at line {0}, column {1}: {2}" -f $errorItem.Extent.StartLineNumber, $errorItem.Extent.StartColumnNumber, $errorItem.Message)
-              $lineText = ($code -split "`n")[$errorItem.Extent.StartLineNumber - 1]
+              $lineText = (Get-Content -LiteralPath $path)[$errorItem.Extent.StartLineNumber - 1]
               Write-Host $lineText
             }
             exit 1
           }
-          Write-Host "Installer PowerShell syntax OK"
+          $bat = Get-Content -LiteralPath "installer/ESYS_OpenLauncher_Free-Setup.bat" -Raw
+          if ($bat -notmatch "ESYS_OpenLauncher_Free-Setup.ps1") { throw "BAT wrapper does not download the PS1 installer" }
+          if ($bat -notmatch "SHA1|SHA256|blob SHA") { throw "BAT wrapper does not verify the downloaded PS1" }
+          Write-Host "Installer PowerShell syntax and BAT wrapper checks OK"
       - name: Validate installer filenames and updater URL
         shell: pwsh
         run: |
