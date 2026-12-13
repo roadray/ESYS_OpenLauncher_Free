@@ -58,6 +58,20 @@ jobs:
           if ($bat -notmatch "ESYS_OpenLauncher_Free-Setup.ps1") { throw "BAT wrapper does not download the PS1 installer" }
           if ($bat -notmatch "SHA1|SHA256|blob SHA") { throw "BAT wrapper does not verify the downloaded PS1" }
           Write-Host "Installer PowerShell syntax and BAT wrapper checks OK"
+      - name: Validate EXE build scripts
+        shell: pwsh
+        run: |
+          $path = (Resolve-Path "installer/Build-EXE.ps1").Path
+          $tokens = $null
+          $errors = $null
+          [System.Management.Automation.Language.Parser]::ParseFile($path, [ref]$tokens, [ref]$errors) | Out-Null
+          if ($errors.Count) { throw ("EXE builder PowerShell parse failed: " + ($errors | ForEach-Object Message -join "; ")) }
+          if (-not (Test-Path "installer/Build-EXE.bat")) { throw "EXE builder BAT is missing" }
+          $script = Get-Content -Raw "installer/Build-EXE.ps1"
+          foreach ($required in @("--onedir", "--windowed", "launcher_start.py", "PyInstaller")) {
+            if ($script -notlike "*$required*") { throw "EXE builder is missing required option: $required" }
+          }
+          Write-Host "EXE builder syntax and configuration checks passed"
       - name: Validate installer filenames and updater URLs
         shell: pwsh
         run: |
