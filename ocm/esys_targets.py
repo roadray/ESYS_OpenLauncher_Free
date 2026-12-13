@@ -88,7 +88,7 @@ def target_series(target):
 def explain_istep(value):
     """Resolve an I-step such as F001_26_03_550_V_004_000_000 to its VehicleInfo and Series list."""
     raw = (value or "").strip().upper()
-    match = re.match(r"^([A-Z]{1,4}\\d{2,3})(?:[_-]|$)", raw)
+    match = re.match(r"^([A-Z]{1,4}\d{2,3})(?:[_-]|$)", raw)
     if not match:
         return "Enter an I-step, e.g. F001_26_03_550_V_004_000_000"
     vehicle_info = match.group(1)
