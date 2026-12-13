@@ -905,12 +905,16 @@ def install():
     try:
         original_heading = ttk.Treeview.heading
         def translated_heading(self, column, option=None, **kw):
+            if isinstance(option, dict):
+                option = _translate_option_map(option)
             if isinstance(kw.get("text"), str):
                 kw["text"] = tr(kw["text"])
             return original_heading(self, column, option, **kw)
         ttk.Treeview.heading = translated_heading
         original_column = ttk.Treeview.column
         def translated_column(self, column, option=None, **kw):
+            if isinstance(option, dict):
+                option = _translate_option_map(option)
             if isinstance(kw.get("text"), str):
                 kw["text"] = tr(kw["text"])
             return original_column(self, column, option, **kw)
@@ -922,6 +926,8 @@ def install():
     try:
         original_tab = ttk.Notebook.tab
         def translated_tab(self, tab_id, option=None, **kw):
+            if isinstance(option, dict):
+                option = _translate_option_map(option)
             if isinstance(kw.get("text"), str):
                 kw["text"] = tr(kw["text"])
             return original_tab(self, tab_id, option, **kw)
