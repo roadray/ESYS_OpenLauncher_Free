@@ -2,7 +2,7 @@
 
 **ESYS_OpenLauncher_Free** is a free, open-source launcher for BMW E-Sys that brings readable coding names back to F- and G-chassis CAFDs, using your own psdzdata and a community-maintained list of names. **Open CAFD Map** is the name data behind it.
 
-**Version:** `v0.1.0` · **Releases:** [Download the latest release](https://github.com/roadray/ESYS_OpenLauncher_Free/releases/latest)
+**Version:** `v0.1.1` · **Source / latest updates:** [GitHub main branch](https://github.com/roadray/ESYS_OpenLauncher_Free/tree/main) · **Releases:** [GitHub Releases](https://github.com/roadray/ESYS_OpenLauncher_Free/releases)
 
 > **Documentation:** [shamair28.github.io/OpenCAFDMap-docs](https://shamair28.github.io/OpenCAFDMap-docs/)
 >
@@ -125,7 +125,7 @@ New names and definition files are merged into the repo all the time; you don't 
 
 Your workspace (DB, settings, `my_names.tsv`) is never touched.
 
-**Launcher updates** (new ESYS_OpenLauncher_Free releases) are checked when ESYS_OpenLauncher_Free opens too. **Update launcher** downloads the latest release's `OpenLauncher-Setup.bat` and runs it for the folder ESYS_OpenLauncher_Free is installed in, even if that isn't the default folder. ESYS_OpenLauncher_Free closes, setup replaces the program files (keeping `workspace\` and `config.json`) and ESYS_OpenLauncher_Free starts again. Close E-Sys first. Any edits you made in `names\`, `definitions\` or `data\` are backed up to `workspace\backups\` first. If the release's definitions are older than the ones you had, ESYS_OpenLauncher_Free offers the newer definitions again right after.
+**Launcher updates** are checked automatically shortly after ESYS_OpenLauncher_Free opens. A normal install follows the latest commit on GitHub's `main` branch (preview installs follow `v0-testing`), so new commits are detected even before a tagged Release is published. **Update launcher** downloads the exact commit archive and the current setup script, then updates this install folder in place. ESYS_OpenLauncher_Free closes and starts again after setup. Your `workspace\` and `config.json` are kept. Close E-Sys first. Any edits you made in `names\`, `definitions\` or `data\` are backed up to `workspace\backups\` first.
 
 **Git clones** follow `origin/main` instead of releases:
 - **Update launcher** runs `git pull --ff-only`, then restarts ESYS_OpenLauncher_Free.
@@ -147,7 +147,7 @@ Open CAFD Map **only runs inside an E-Sys it starts itself**: ESYS_OpenLauncher_
 - When you open a CAFD that has no definition file yet, the agent saves that CAFD as E-Sys loaded it to `workspace\runtime_cafd\` and runs [`ocm/runtime_defs.py`](ocm/runtime_defs.py) on it, the same labelling code as **Build definitions**. Everything stays on your machine. **Apply names** refreshes these definitions too.
 - The agent also adds an **ESYS_OpenLauncher_Free** section to E-Sys's left navigation bar ([`esys/tools.js`](esys/tools.js), below). It's only in E-Sys started by ESYS_OpenLauncher_Free.
 
-**E-Sys versions:** the original in-E-Sys tools were tested with E-Sys 25.10 (Java 11) and 3.35.3 (Java 8). Java 15+ no longer bundles Nashorn, so ESYS_OpenLauncher_Free now prepares standalone Nashorn 15.7 and its ASM dependencies for Java 17-based E-Sys 26.10. This removes the JavaScript-runner startup blocker without changing E-Sys files. The 26.10 launch path is added, but still needs validation against an actual 26.10.01 installation; Cheat Sheet Apply remains guarded on untested versions unless **Try anyway** is enabled. Labels (including definitions built on demand) work on both legacy CAF models and the newer CAF model, subject to the E-Sys API being compatible. The ESYS_OpenLauncher_Free navigation section (Compare NCD, Cheat Sheet) requires the compatible E-Sys navigation bar.
+**E-Sys versions:** the original in-E-Sys tools were tested with E-Sys 25.10 (Java 11) and 3.35.3 (Java 8). Java 15+ no longer bundles Nashorn, so ESYS_OpenLauncher_Free now prepares standalone Nashorn 15.7 and its ASM dependencies for Java 17-based E-Sys 26.10. This removes the JavaScript-runner startup blocker without changing E-Sys files. The 26.10 launch path is added, but still needs validation against an actual 26.10.01 installation; Cheat Sheet Apply remains guarded on untested versions unless **Try anyway** is enabled. Labels (including definitions built on demand) work on both legacy CAF models and the newer CAF model, subject to the E-Sys API being compatible. The BMW-themed roundel icon and animated startup screen are generated locally by the launcher. The ESYS_OpenLauncher_Free navigation section (Compare NCD, Cheat Sheet) requires the compatible E-Sys navigation bar.
 
 **Other E-Sys versions** (for example 22-24 or 26) are tried rather than blocked. Labels, Compare NCD, the Cheat Sheet window and the FA/SVT backup run wherever E-Sys has what they need, and switch themselves off (with a line in `agent.log`) where it doesn't. Only Cheat Sheet **Apply**, which edits through E-Sys's FDL Editor, is held back on versions ESYS_OpenLauncher_Free wasn't tested with: tick **Try anyway** in ESYS_OpenLauncher_Free to allow it there.
 
