@@ -450,16 +450,17 @@ class OpenLauncher(tk.Tk):
 
         ttk.Label(target, text="E-Sys Open Connection target lookup", style="CardH.TLabel"
                   ).pack(anchor="w", pady=(14, 4))
-        ttk.Label(target, text="Enter the I-Step shown by the vehicle. The launcher checks VehicleInfo against the "
-                               "PSdZData path configured in E-Sys (mainseries\\VehicleInfo), then shows the "
-                               "matching Series list from the launcher reference table.",
+        ttk.Label(target, text="Paste the I-Step/Project or the complete E-Sys TargetSelector diagnostic line. "
+                               "The launcher extracts Project and VehicleInfo, then appends the matching Series "
+                               "list from its FA/KIS reference table. This is a launcher lookup; E-Sys's own "
+                               "diagnostic line remains unchanged.",
                   style="CardMuted.TLabel", wraplength=760, justify="left").pack(anchor="w", pady=(0, 8))
         istep_row = ttk.Frame(target, style="Card.TFrame")
         istep_row.pack(fill="x")
         istep_var = tk.StringVar()
         istep_entry = ttk.Entry(istep_row, textvariable=istep_var, width=42)
         istep_entry.pack(side="left")
-        istep_result = ttk.Label(target, text="VehicleInfo=...  >  Series= ...",
+        istep_result = ttk.Label(target, text="TargetSelector: Project=..., VehicleInfo=..., Series= ...",
                                  style="CardMuted.TLabel", wraplength=760, justify="left")
         istep_result.pack(anchor="w", fill="x", pady=(8, 0))
         def update_istep_result(*_):
