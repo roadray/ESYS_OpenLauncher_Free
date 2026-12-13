@@ -25,11 +25,19 @@ PREVIEWS = gh(("v0.2.0-rc.2", True), ("v0.2.0-rc.1", True), ("v0.1.1", False))
 
 class Channels(unittest.TestCase):
     def check(self, installed, answer, preview=False):
-        with mock.patch.object(U, "_get", return_value=answer), \\
-             mock.patch.object(U, "launcher_installed", return_value=installed), \\
-             mock.patch.object(U, "is_git_clone", return_value=False), \\
-             mock.patch.object(U, "is_preview", return_value=preview):
+        patches = [
+            mock.patch.object(U, "_get", return_value=answer),
+            mock.patch.object(U, "launcher_installed", return_value=installed),
+            mock.patch.object(U, "is_git_clone", return_value=False),
+            mock.patch.object(U, "is_preview", return_value=preview),
+        ]
+        for p in patches:
+            p.start()
+        try:
             return U.launcher_check()
+        finally:
+            for p in reversed(patches):
+                p.stop()
 
     def test_stable_install_tracks_only_v0_stable_releases(self):
         self.assertEqual(self.check("0.1.0", STABLES), ("0.1.0", "0.1.1", True))
@@ -52,17 +60,17 @@ class Channels(unittest.TestCase):
         self.assertNotIn(("not-a-tag", False), rels)
 
     def test_setup_always_gets_exact_requested_tag(self):
-        with mock.patch.object(U, "_get", side_effect=lambda url, *a, **k: SETUP if url == U.SETUP_URL else STABLES), \\
-             mock.patch.object(U, "launcher_blocker", return_value=None), \\
-             mock.patch.object(U.subprocess, "Popen") as popen:
-            U.launcher_update(version="0.1.0", out=lambda *_: None)
+        with mock.patch.object(U, "_get", side_effect=lambda url, *a, **k: SETUP if url == U.SETUP_URL else STABLES):
+            with mock.patch.object(U, "launcher_blocker", return_value=None):
+                with mock.patch.object(U.subprocess, "Popen") as popen:
+                    U.launcher_update(version="0.1.0", out=lambda *_: None)
         self.assertEqual(popen.call_args.kwargs["env"]["OCM_SETUP_TAG"], "v0.1.0")
 
     def test_default_update_uses_newest_v0_release(self):
-        with mock.patch.object(U, "_get", side_effect=lambda url, *a, **k: SETUP if url == U.SETUP_URL else STABLES), \\
-             mock.patch.object(U, "launcher_blocker", return_value=None), \\
-             mock.patch.object(U.subprocess, "Popen") as popen:
-            U.launcher_update(out=lambda *_: None)
+        with mock.patch.object(U, "_get", side_effect=lambda url, *a, **k: SETUP if url == U.SETUP_URL else STABLES):
+            with mock.patch.object(U, "launcher_blocker", return_value=None):
+                with mock.patch.object(U.subprocess, "Popen") as popen:
+                    U.launcher_update(out=lambda *_: None)
         self.assertEqual(popen.call_args.kwargs["env"]["OCM_SETUP_TAG"], "v0.1.1")
 
 
