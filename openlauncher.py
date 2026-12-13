@@ -79,7 +79,7 @@ def installed_date(root=ROOT):
         with open(stamp, "r", encoding="ascii") as stream:
             raw = stream.read().strip()
         value = datetime.datetime.fromisoformat(raw.replace("Z", "+00:00"))
-        return value.strftime("%Y-%m-%d")
+        return value.astimezone().strftime("%Y-%m-%d")
     except (OSError, ValueError):
         return "Not recorded"
 
