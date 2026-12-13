@@ -102,7 +102,7 @@ def explain_istep(value, psdzdata_dir=None):
     Series mapping the user came here to see.
     """
     raw = (value or "").strip().upper()
-    match = re.match(r"^([A-Z]{1,4}\\d{2,3})(?:[_-]|$)", raw)
+    match = re.match(r"^([A-Z]{1,4}\d{2,3})(?:[_-]|$)", raw)
     if not match:
         return "Enter an I-step, e.g. F001_26_03_550_V_004_000_000"
     vehicle_info = match.group(1)
@@ -128,8 +128,8 @@ def explain_istep(value, psdzdata_dir=None):
                        for root in candidates
                        if os.path.isdir(os.path.join(root, "mainseries", vehicle_info))), None)
     if not target_dir:
-        return result + f"\\nNOTE: VehicleInfo target folder not found in configured PSdZData: {os.path.join(configured, 'mainseries', vehicle_info)}"
+        return result + f"\nNOTE: VehicleInfo target folder not found in configured PSdZData: {os.path.join(configured, 'mainseries', vehicle_info)}"
     if not any(os.path.isdir(os.path.join(target_dir, name)) and name.upper().startswith(vehicle_info + "_")
                for name in os.listdir(target_dir)):
-        return result + f"\\nNOTE: No I-Step project folder found under {target_dir}"
+        return result + f"\nNOTE: No I-Step project folder found under {target_dir}"
     return result
