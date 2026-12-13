@@ -12,7 +12,7 @@ echo.
 echo [1/3] 설치 스크립트 준비 중...
 where powershell.exe >nul 2>&1
 if errorlevel 1 goto :failed
-powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -Command "$ErrorActionPreference='Stop'; try { $raw=[IO.File]::ReadAllText($env:OCM_SETUP_SELF); $mark='#'+'PS-START'; $pos=$raw.IndexOf($mark); if($pos -lt 0){ throw 'Embedded PowerShell section not found' }; $body=$raw.Substring($pos+9); $pre=[string]::Join([Environment]::NewLine,@('$ErrorActionPreference = ''Stop''','Start-Transcript -LiteralPath $env:OCM_SETUP_LOG -Force | Out-Null')); $post=[Environment]::NewLine+'Stop-Transcript | Out-Null'; [IO.File]::WriteAllText($env:OCM_SETUP_PS1,$pre+[Environment]::NewLine+$body+$post,[Text.UTF8Encoding]::new($false)) } catch { Write-Host ('[BOOTSTRAP ERROR] '+$_.Exception.Message) -ForegroundColor Red; exit 1 }"
+powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -Command "$ErrorActionPreference='Stop'; try { $raw=[IO.File]::ReadAllText($env:OCM_SETUP_SELF); $mark='#'+'PS-START'; $pos=$raw.IndexOf($mark); if($pos -lt 0){ throw 'Embedded PowerShell section not found' }; $body=$raw.Substring($pos+9); $pre=[string]::Join([Environment]::NewLine,@('$ErrorActionPreference = ''Stop''','Start-Transcript -LiteralPath $env:OCM_SETUP_LOG -Force | Out-Null')); $post=[Environment]::NewLine+'Stop-Transcript | Out-Null'; [IO.File]::WriteAllText($env:OCM_SETUP_PS1,$pre+[Environment]::NewLine+$body+$post,[Text.UTF8Encoding]::new($true)) } catch { Write-Host ('[BOOTSTRAP ERROR] '+$_.Exception.Message) -ForegroundColor Red; exit 1 }"
 if errorlevel 1 goto :failed
 if not exist "%OCM_SETUP_PS1%" goto :failed
 echo [2/3] 설치 프로그램 실행 중...
