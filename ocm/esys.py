@@ -170,7 +170,13 @@ def check_java(esys_dir):
 
 # ------------------------------------------------------------------ E-Sys.bat
 _VAR = re.compile(r"%([^%\s]+?)%")
-KEEP_PREFIXES = ("-X", "-D")                       # VM options taken from E-Sys.bat; everything else is dropped
+KEEP_PREFIXES = ("-X", "-D", "--add-opens", "--add-exports", "--add-reads", "--add-modules",
+                  "--add-uses", "--add-provides", "--enable-native-access", "--enable-preview",
+                  "--patch-module", "--limit-modules")
+# Java 9+ options that take their value as the following token (not --option=value).
+VALUE_VM_OPTIONS = {"--add-opens", "--add-exports", "--add-reads", "--add-modules", "--add-uses",
+                    "--add-provides", "--patch-module", "--limit-modules", "--module-path",
+                    "--upgrade-module-path", "--class-path"}
 
 
 def _expand(s, env, esys_dir):
@@ -220,8 +226,13 @@ def parse_bat(esys_dir):
             k = 0
             while k < len(rest):
                 t = rest[k]
-                if t in ("-cp", "-classpath") and k + 1 < len(rest):
+                if t in ("-cp", "-classpath", "--class-path") and k + 1 < len(rest):
                     cp = rest[k + 1].split(";")
+                    k += 2
+                    continue
+                if t in VALUE_VM_OPTIONS and k + 1 < len(rest):
+                    # Keep modern modular-Java flags and their separate values.
+                    opts.extend((t, rest[k + 1]))
                     k += 2
                     continue
                 if t.startswith("-splash:"):
