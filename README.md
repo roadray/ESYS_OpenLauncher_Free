@@ -2,7 +2,7 @@
 
 **ESYS_OpenLauncher_Free** is a free, open-source launcher for BMW E-Sys. It restores readable coding names in F- and G-chassis CAFDs using your own psdzdata and community-maintained definitions, and adds a set of useful tools directly inside E-Sys.
 
-**Version:** `v0.1.2` · **Source / latest updates:** [GitHub main branch](https://github.com/roadray/ESYS_OpenLauncher_Free/tree/main) · **Releases:** [GitHub Releases](https://github.com/roadray/ESYS_OpenLauncher_Free/releases)
+**Version:** `v0.1.3` · **Source / latest updates:** [GitHub main branch](https://github.com/roadray/ESYS_OpenLauncher_Free/tree/main) · **Releases:** [GitHub Releases](https://github.com/roadray/ESYS_OpenLauncher_Free/releases)
 
 > **Documentation:** [ESYS_OpenLauncher_Free documentation (current site)](https://shamair28.github.io/OpenCAFDMap-docs/)
 >
@@ -77,6 +77,19 @@ The same BDC NCD (CAFD 00007083) in E-Sys's FDL-Editor, first in stock E-Sys, th
 It also includes a **BimmerCode Backup Editor**: edit parameters inside BimmerCode backups (iOS and Android) and write them out as new backups to restore from the phone.
 
 > ESYS_OpenLauncher_Free is not affiliated with BMW. Contributed files in `definitions\` come from their contributors. Coding a car is at your own risk.
+
+## Appearance
+
+Choose the interface theme in **Settings → Appearance**. Changes apply immediately and are saved automatically:
+
+- **System default** follows the Windows app light/dark preference.
+- **Light** for a bright workspace.
+- **Dark** for the default charcoal interface with ESYS red accents.
+- **Midnight** for a deep navy interface with blue accents.
+- **Graphite** for a neutral graphite interface with warm accents.
+- **Ocean** for a blue-green interface.
+
+The interface follows the current ESYS_OpenLauncher_Free documentation layout: a compact navigation sidebar, a prominent E-Sys launch area, status cards, definitions and update panels.
 
 ## Requirements
 - Windows with **E-Sys** and its **psdzdata** (the psdzdata folder E-Sys is set up with)
