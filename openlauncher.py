@@ -106,7 +106,7 @@ class OpenLauncher(tk.Tk):
         self.show_page("home")
         self.after(100, self._drain)
         self.after(800, lambda: self.check_updates(silent=True))
-        self.after(1200, lambda: self.check_launcher(silent=True, auto=True))
+        self.after(1200, lambda: self.check_launcher(silent=True, auto=False))
         self.after(1500, self.refresh_definitions)
 
     # ---------------------------------------------------------------- layout
@@ -638,7 +638,7 @@ class OpenLauncher(tk.Tk):
         cur = updater.installed().get("version", "0")
         date_line = f"Last installed/updated: {installed_date()}"
         available_line = f"\nAvailable {available}" if available and available != cur else ""
-        self.update_label.set(f"Installed {cur}\n{date_line}" + available_line)
+        self.update_label.set(f"Installed\n{date_line}" + available_line)
 
     def set_update_state(self, state, available=None):
         self.update_state = state
