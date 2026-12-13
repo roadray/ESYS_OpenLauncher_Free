@@ -50,43 +50,83 @@ function Get-GitHubHeaders {
     }
 }
 
-function Find-Python {
-    # Keep each candidate as a single object so PowerShell does not flatten
-    # executable/argument pairs while building the candidate list.
-    $cands = New-Object System.Collections.Generic.List[object]
-    if (Get-Command py -ErrorAction SilentlyContinue) {
-        $cands.Add([pscustomobject]@{ Exe = 'py'; Args = @('-3') })
-    }
-    if (Get-Command python -ErrorAction SilentlyContinue) {
-        $cands.Add([pscustomobject]@{ Exe = 'python'; Args = @() })
-    }
-    $pythonDirs = @()
-    if ($env:LOCALAPPDATA) { $pythonDirs += (Join-Path $env:LOCALAPPDATA 'Programs\Python\Python3*') }
-    if ($env:ProgramFiles) { $pythonDirs += (Join-Path $env:ProgramFiles 'Python3*') }
-    foreach ($pattern in $pythonDirs) {
-        foreach ($d in (Get-ChildItem $pattern -Directory -ErrorAction SilentlyContinue | Sort-Object Name -Descending)) {
-            $exe = Join-Path $d.FullName 'python.exe'
-            if (Test-Path -LiteralPath $exe) {
-                $cands.Add([pscustomobject]@{ Exe = $exe; Args = @() })
-            }
-        }
-    }
-    foreach ($candidate in $cands) {
+function Test-Python315 {
+    param([string]$Exe)
+    if (-not $Exe -or -not (Test-Path -LiteralPath $Exe)) { return $false }
+    try {
+        $probe = 'import sys, tkinter; print(sys.version_info[0]); print(sys.version_info[1]); print(sys.executable)'
+        $output = @(& $Exe -c $probe 2>&1)
+        if ($LASTEXITCODE -ne 0 -or $output.Count -lt 3) { return $false }
+        return ([int]$output[0] -eq 3 -and [int]$output[1] -eq 15)
+    } catch { return $false }
+}
+
+function Find-Python315 {
+    $candidates = New-Object System.Collections.Generic.List[string]
+
+    # First inspect registered Python Launcher runtimes, but never trust a
+    # registration until its executable and tkinter have both been tested.
+    $pyLauncher = Get-Command py.exe -ErrorAction SilentlyContinue
+    if (-not $pyLauncher) { $pyLauncher = Get-Command py -ErrorAction SilentlyContinue }
+    if ($pyLauncher) {
         try {
-            $probe = 'import sys, tkinter; print(sys.executable); print("%d.%d" % sys.version_info[:2])'
-            $invokeArgs = @($candidate.Args) + @('-c', $probe)
-            $output = @(& $candidate.Exe @invokeArgs 2>$null)
-            $exitCode = $LASTEXITCODE
-            if ($exitCode -eq 0 -and $output.Count -ge 2) {
-                $versionParts = $output[1].Trim().Split('.')
-                if ($versionParts.Count -ge 2 -and
-                    ([int]$versionParts[0] -gt 3 -or ([int]$versionParts[0] -eq 3 -and [int]$versionParts[1] -ge 10))) {
-                    return $output[0].Trim()
+            $listed = @(& $pyLauncher.Source -0p 2>$null)
+            foreach ($line in $listed) {
+                if ($line -match '3\.15.*?(?<path>[A-Za-z]:\\.*?python\.exe)\s*$') {
+                    $candidates.Add($Matches.path)
                 }
             }
         } catch { }
     }
+
+    $standard = Join-Path $env:LOCALAPPDATA 'Programs\Python\Python315\python.exe'
+    $candidates.Add($standard)
+    foreach ($candidate in $candidates) {
+        if (Test-Python315 -Exe $candidate) { return $candidate }
+    }
     return $null
+}
+
+function Install-Python315 {
+    Say 'Python 3.15 is not available. Installing Python 3.15 automatically...' 'Yellow'
+    $installManager = Get-Command py.exe -ErrorAction SilentlyContinue
+    if (-not $installManager) { $installManager = Get-Command py -ErrorAction SilentlyContinue }
+
+    if ($installManager) {
+        Say 'Using Python install manager: py install 3.15'
+        & $installManager.Source install 3.15
+        $managerExit = $LASTEXITCODE
+        if ($managerExit -eq 0) {
+            Start-Sleep -Seconds 2
+            $found = Find-Python315
+            if ($found) { return $found }
+        }
+        Say "Python install manager did not provide a working Python 3.15 (exit code: $managerExit)." 'Yellow'
+    }
+
+    # Fallback to the official python.org 64-bit installer, not a third-party
+    # package source. The installer is downloaded to TEMP and verified by exit.
+    $installer = Join-Path $env:TEMP 'python-3.15.3-amd64.exe'
+    $installerUrl = 'https://www.python.org/ftp/python/3.15.3/python-3.15.3-amd64.exe'
+    Say 'Downloading the official Python 3.15.3 installer from python.org...'
+    try {
+        [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+        Invoke-WebRequest -Uri $installerUrl -OutFile $installer -UseBasicParsing
+        if (-not (Test-Path -LiteralPath $installer) -or (Get-Item -LiteralPath $installer).Length -lt 10MB) {
+            Fail 'The official Python 3.15.3 installer download is incomplete.'
+        }
+        $process = Start-Process -FilePath $installer -ArgumentList @('/quiet','InstallAllUsers=0','PrependPath=1','Include_launcher=1','Include_tcltk=1','Include_test=0') -Wait -PassThru
+        if ($process.ExitCode -ne 0) { Fail "Python 3.15.3 installer returned exit code $($process.ExitCode)." }
+        Refresh-PythonEnvironment
+        Start-Sleep -Seconds 3
+        $found = Find-Python315
+        if ($found) { return $found }
+    } catch {
+        Fail ("Python 3.15 automatic installation failed: " + $_.Exception.Message)
+    } finally {
+        Remove-Item -LiteralPath $installer -Force -ErrorAction SilentlyContinue
+    }
+    Fail 'Python 3.15 installation finished, but a working Python 3.15 with tkinter could not be detected.'
 }
 
 Say 'ESYS_OpenLauncher_Free 설치 프로그램' 'Cyan'
@@ -140,15 +180,17 @@ function Install-PythonIfMissing {
     Fail "Python 자동 설치/복구 후에도 Python 3.10 이상과 tkinter를 사용할 수 없습니다. winget 종료 코드: $installExit. Windows 설정의 설치된 앱에서 Python 3.12를 복구하거나 https://www.python.org/downloads/windows/ 에서 Python 3.12 이상을 설치한 뒤 다시 실행하세요."
 }
 
-$py = Find-Python
+$py = Find-Python315
 if (-not $py) {
-    $py = Install-PythonIfMissing
+    $py = Install-Python315
 }
-if (-not $py) { Fail '사용 가능한 Python을 확인하지 못했습니다.' }
+if (-not $py -or -not (Test-Python315 -Exe $py)) {
+    Fail 'A working Python 3.15 installation with tkinter is required.'
+}
 
 $pyw = Join-Path (Split-Path $py) 'pythonw.exe'
 if (-not (Test-Path -LiteralPath $pyw)) { $pyw = $py }
-Say "Python: $py"
+Say "Python 3.15: $py"
 
 $tmp = Join-Path $env:TEMP ("esys-openlauncher-setup-" + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory $tmp | Out-Null
