@@ -508,35 +508,19 @@ class OpenLauncher(tk.Tk):
         if p:
             self.vars[key].set(os.path.normpath(p))
 
+    def _selected_ui_language_code(self):
+        """Resolve the combobox label even when Tk's i18n wrapper translated its display value."""
+        label = (self.ui_language_var.get() or "").strip()
+        for code, name in i18n.SUPPORTED_LANGUAGES.items():
+            if label in {name, i18n.tr(name)}:
+                return code
+        return "ko"
+
     def change_ui_language(self, _event=None):
-        """Persist the selected UI language and restart the launcher so every existing widget is rebuilt."""
-        if getattr(self, "_language_restart_pending", False):
-            return
-        label = self.ui_language_var.get()
-        code = next((k for k, v in i18n.SUPPORTED_LANGUAGES.items() if v == label), "ko")
-        if code == self.cfg.get("ui_language", "ko"):
-            return
-
-        self.cfg["ui_language"] = code
-        try:
-            config.save(self.cfg)
-        except (OSError, TypeError, ValueError) as exc:
-            # Do not leave the selector showing a language that was not saved.
-            self.ui_language_var.set(i18n.SUPPORTED_LANGUAGES.get(
-                config.load().get("ui_language", "ko"), "한국어"))
-            messagebox.showerror("UI language", f"Could not save the language setting:\\n{exc}")
-            return
-
-        self._language_restart_pending = True
-        messagebox.showinfo(
-            "UI language",
-            "Language saved. ESYS_OpenLauncher_Free will restart now to apply it. "
-            "Restart E-Sys as well to update the Cheat Sheets language."
+        """Track the pending choice; Save settings commits and applies it."""
+        self._ui_language_selection_changed = (
+            self._selected_ui_language_code() != self.cfg.get("ui_language", "ko")
         )
-        # i18n translates widgets when they are created. Rebuilding the whole Tk
-        # window is safer than trying to mutate hundreds of existing widgets.
-        self.after(250, self.restart)
-
     def change_theme(self, _event=None):
         label = self.theme_var.get()
         selected = next((key for key, name in ui.THEME_NAMES.items() if i18n.tr(name) == label), "dark")
@@ -551,6 +535,8 @@ class OpenLauncher(tk.Tk):
         self.write(f"Appearance theme changed: {ui.THEME_NAMES[selected]}")
 
     def save(self, quiet=False):
+        previous_ui_language = self.cfg.get("ui_language", "ko")
+        selected_ui_language = self._selected_ui_language_code()
         for key, *_ in FIELDS:
             self.cfg[key] = self.vars[key].get().strip()
         self.cfg["series"] = series_code(self.cfg["series"]) or "G020"
@@ -558,13 +544,25 @@ class OpenLauncher(tk.Tk):
         self.cfg["esys_language"] = esys.esys_language_value(self.cfg["esys_language"])
         self.cfg["export_all_versions"] = self.all_versions.get()
         self.cfg["try_untested_esys"] = self.try_untested.get()
-        config.save(self.cfg)
+        self.cfg["ui_language"] = selected_ui_language
+        try:
+            config.save(self.cfg)
+        except (OSError, TypeError, ValueError) as exc:
+            messagebox.showerror("Settings", "Could not save settings to config.json:\\n" + str(exc))
+            return
         self.cfg = config.load()
         self.vars["workspace"].set(self.cfg["workspace"])
         self.vars["series"].set(series_label(self.cfg["series"]))
         self.vars["esys_ui_scale"].set(esys.ui_scale_label(self.cfg["esys_ui_scale"]))
         self.vars["esys_language"].set(esys.esys_language_label(self.cfg["esys_language"]))
         self.refresh_status()
+        language_changed = selected_ui_language != previous_ui_language
+        if language_changed and not quiet:
+            self._language_restart_pending = True
+            messagebox.showinfo("Language", "Language saved. The launcher will restart now to apply the selected language. "
+                                "Restart E-Sys as well to update the Cheat Sheets language.")
+            self.after(250, self.restart)
+            return
         if not quiet:
             self.write("Settings saved to config.json")
             bad = config.ista_db_problem(self.cfg.get("ista_db"))
