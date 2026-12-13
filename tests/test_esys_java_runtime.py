@@ -41,6 +41,27 @@ class Java17Gate(unittest.TestCase):
         self.assertEqual(cp, jars)
 
 
+class CheatSheetLocalization(unittest.TestCase):
+    def test_launcher_language_is_passed_to_e_sys(self):
+        root = Path(__file__).resolve().parents[1]
+        launch = (root / "ocm" / "esys.py").read_text(encoding="utf-8")
+        tools = (root / "esys" / "tools.js").read_text(encoding="utf-8")
+        cheat = (root / "esys" / "cheatsheet.js").read_text(encoding="utf-8")
+        self.assertIn('-Docm.uiLanguage={cfg.get(\'ui_language\', \'ko\')}', launch)
+        self.assertIn('uiLanguage: String(System.getProperty("ocm.uiLanguage") || "ko")', tools)
+        self.assertIn('var LANG = String(h.uiLanguage || "ko").toLowerCase()', cheat)
+
+    def test_cheat_sheet_has_translation_pack_for_every_launcher_language(self):
+        root = Path(__file__).resolve().parents[1]
+        i18n = (root / "ocm" / "i18n.py").read_text(encoding="utf-8")
+        cheat = (root / "esys" / "cheatsheet.js").read_text(encoding="utf-8")
+        for code in ("ko", "en", "ja", "zh", "es", "fr", "ru", "de"):
+            self.assertIn(code + ": [", cheat)
+        for key in ('"Apply"', '"Go to"', '"Refresh"', '"Status"'):
+            self.assertIn(key, cheat)
+        self.assertIn('"de": "Deutsch"', i18n)
+
+
 class ESys2610Compatibility(unittest.TestCase):
     def test_gui_class_lookup_uses_context_loader_and_nashorn_type_resolver(self):
         root = Path(__file__).resolve().parents[1]
