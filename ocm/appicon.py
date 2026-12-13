@@ -24,44 +24,38 @@ def _inside_circle(x, y, cx, cy, radius):
 
 
 def _roundel(size):
-    """Rasterize a clean BMW-style blue/white roundel at the requested size."""
+    """Draw a distinctive ESYS launcher mark with a dark navy field and cyan lettering."""
     pixels = bytearray(size * size * 4)
-    c = (size - 1) / 2
-    scale = size / 256.0
-    outer, silver, inner, field = (0.485, 0.445, 0.405, 0.315)
+    center = (size - 1) / 2
+    outer, ring, inner = (0.485, 0.445, 0.405)
     for y in range(size):
         for x in range(size):
-            dx, dy = (x - c) / size, (y - c) / size
-            r = math.hypot(dx, dy)
+            dx, dy = (x - center) / size, (y - center) / size
+            radius = math.hypot(dx, dy)
             rgba = (0, 0, 0, 0)
-            if r <= outer:
-                if r > silver:
-                    rgba = (185, 195, 207, 255)
-                elif r > inner:
-                    rgba = (8, 17, 30, 255)
-                elif r > field:
-                    rgba = (220, 228, 236, 255)
+            if radius <= outer:
+                if radius > ring:
+                    rgba = (166, 190, 211, 255)
+                elif radius > inner:
+                    rgba = (26, 53, 77, 255)
                 else:
-                    # Alternating blue and white quadrants.
-                    blue = (x < c and y < c) or (x >= c and y >= c)
-                    rgba = (0, 111, 190, 255) if blue else (245, 248, 251, 255)
+                    rgba = (5, 18, 34, 255)
             k = (y * size + x) * 4
             pixels[k:k + 4] = bytes(rgba)
 
-    # Compact geometric BMW lettering on the upper black ring.
+    # ESYS monogram, rasterized from a compact 5x7 vector-like font.
     glyphs = {
-        "B": ("11110","10001","10001","11110","10001","10001","11110"),
-        "M": ("10001","11011","10101","10101","10001","10001","10001"),
-        "W": ("10001","10001","10001","10101","10101","11011","10001"),
+        "E": ("11111", "10000", "10000", "11110", "10000", "10000", "11111"),
+        "S": ("01111", "10000", "10000", "01110", "00001", "00001", "11110"),
+        "Y": ("10001", "10001", "01010", "00100", "00100", "00100", "00100"),
     }
-    unit = max(1, size // 64)
-    text = "BMW"
-    widths = [5 * unit for _ in text]
-    gap = unit
-    total = sum(widths) + gap * (len(text) - 1)
-    x0 = (size - total) // 2
-    y0 = max(1, int(size * 0.105))
-    for letter in text:
+    unit = max(1, size // 48)
+    letters = "ESYS"
+    gap = max(1, unit // 2)
+    total = len(letters) * 5 * unit + (len(letters) - 1) * gap
+    x0 = int(center - total / 2)
+    y0 = int(center - 3.5 * unit)
+    for letter in letters:
         for gy, row in enumerate(glyphs[letter]):
             for gx, bit in enumerate(row):
                 if bit == "1":
@@ -70,10 +64,9 @@ def _roundel(size):
                             px, py = x0 + gx * unit + xx, y0 + gy * unit + yy
                             if 0 <= px < size and 0 <= py < size:
                                 k = (py * size + px) * 4
-                                pixels[k:k + 4] = bytes((245, 248, 251, 255))
-        x0 += 6 * unit
+                                pixels[k:k + 4] = bytes((75, 190, 255, 255))
+        x0 += 5 * unit + gap
     return pixels
-
 
 def _png(size):
     rgba = _roundel(size)
@@ -100,7 +93,7 @@ def _ico():
     return header + entries + b"".join(frames)
 
 
-def ensure_bmw_assets():
+def ensure_esys_assets():
     """Create PNG/ICO assets from vector-like geometry using only the standard library."""
     os.makedirs(ASSETS, exist_ok=True)
     try:
@@ -115,7 +108,7 @@ def ensure_bmw_assets():
         return False
 
 
-def set_app_id(app_id="ESYS_OpenLauncher_Free.BMW"):
+def set_app_id(app_id="ESYS_OpenLauncher_Free.Launcher"):
     """Group the app's windows under its own Windows taskbar identity."""
     if sys.platform == "win32":
         try:
@@ -126,8 +119,8 @@ def set_app_id(app_id="ESYS_OpenLauncher_Free.BMW"):
 
 
 def apply(win):
-    """Set the generated BMW roundel on a Tk / Toplevel window."""
-    ensure_bmw_assets()
+    """Set the generated ESYS launcher icon on a Tk / Toplevel window."""
+    ensure_esys_assets()
     try:
         import tkinter as tk
         if sys.platform == "win32" and os.path.exists(ICO):
@@ -140,7 +133,7 @@ def apply(win):
 
 
 def show_splash(root, duration=2100):
-    """Show a short BMW-inspired animated sedan / road splash while the main UI initializes."""
+    """Show the ESYS animated startup screen while the main UI initializes."""
     import tkinter as tk
 
     splash = tk.Toplevel(root)
@@ -156,12 +149,12 @@ def show_splash(root, duration=2100):
     canvas.pack(fill="both", expand=True)
     logo = tk.PhotoImage(file=PNG)
     canvas.create_image(width // 2, 75, image=logo)
-    splash._bmw_logo = logo
-    canvas.create_text(width // 2, 145, text="BMW", fill="#f4f7fb",
+    splash._esys_logo = logo
+    canvas.create_text(width // 2, 145, text="ESYS", fill="#f4f7fb",
                        font=("Segoe UI", 17, "bold"))
     canvas.create_text(width // 2, 176, text="ESYS_OpenLauncher_Free",
                        fill="#8db9df", font=("Segoe UI", 14, "bold"))
-    canvas.create_text(width // 2, 200, text="BMW 진단 · 코딩 런처",
+    canvas.create_text(width // 2, 200, text="E-Sys 코딩 · 진단 런처",
                        fill="#c4d7e9", font=("Malgun Gothic", 10))
     # Sedan side profile and glass.
     canvas.create_polygon(122, 260, 145, 229, 196, 218, 236, 190, 365, 190,
@@ -170,7 +163,7 @@ def show_splash(root, duration=2100):
     canvas.create_polygon(211, 220, 245, 194, 356, 194, 389, 222,
                           fill="#10263c", outline="#6eaed6", width=2)
     canvas.create_line(300, 195, 300, 221, fill="#477b9e", width=2)
-    # Front kidney grille and headlights.
+    # Front grille and headlights.
     canvas.create_rectangle(475, 244, 483, 265, fill="#071323", outline="#a9d8f5", width=2)
     canvas.create_rectangle(484, 244, 492, 265, fill="#071323", outline="#a9d8f5", width=2)
     canvas.create_polygon(137, 241, 164, 234, 171, 243, 141, 251,
@@ -187,7 +180,7 @@ def show_splash(root, duration=2100):
     road = canvas.create_line(70, 319, 550, 319, fill="#2b4b68", width=2)
     dashes = [canvas.create_line(i, 333, i + 42, 333, fill="#4d789b", width=3)
               for i in range(40, 620, 100)]
-    status = canvas.create_text(width // 2, 338, text="시스템 초기화 중",
+    status = canvas.create_text(width // 2, 338, text="ESYS 초기화 중",
                                 fill="#6f9ec5", font=("Malgun Gothic", 8, "bold"))
     state = {"frame": 0, "closed": False}
 
@@ -203,7 +196,7 @@ def show_splash(root, duration=2100):
         for i, item in enumerate(dashes):
             x1 = ((i * 100 - frame * 5) % 650) - 20
             canvas.coords(item, x1, 333, x1 + 42, 333)
-        canvas.itemconfigure(status, text=("시스템 초기화 중" if frame % 12 < 6 else "BMW 진단 런처 준비 완료"))
+        canvas.itemconfigure(status, text=("ESYS 초기화 중" if frame % 12 < 6 else "ESYS 런처 준비 완료"))
         state["frame"] += 1
         splash.after(45, animate)
 
