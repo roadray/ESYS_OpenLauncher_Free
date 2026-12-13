@@ -13,7 +13,7 @@ import appicon  # noqa: E402
 class BMWIcon(unittest.TestCase):
     def test_png_has_valid_signature_and_dimensions(self):
         data = appicon._png(64)
-        self.assertEqual(data[:8], b"\\x89PNG\\r\\n\\x1a\\n")
+        self.assertEqual(data[:8], b"\x89PNG\r\n\x1a\n")
         self.assertEqual(struct.unpack(">II", data[16:24]), (64, 64))
 
     def test_roundel_buffer_has_rgba_pixels(self):
