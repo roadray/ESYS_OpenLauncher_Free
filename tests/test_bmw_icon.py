@@ -20,8 +20,12 @@ class BMWIcon(unittest.TestCase):
         self.assertEqual(len(appicon._roundel(32)), 32 * 32 * 4)
 
     def test_ico_directory_header_is_standard(self):
-        # The generated ICO consists of a 6-byte header, 7 directory entries and PNG frames.
-        self.assertEqual(len(appicon._png(16)) > 32, True)
+        data = appicon._ico()
+        reserved, image_type, count = struct.unpack("<HHH", data[:6])
+        self.assertEqual((reserved, image_type, count), (0, 1, 7))
+        first_width, first_height = struct.unpack("<BB", data[6:8])
+        self.assertEqual((first_width, first_height), (16, 16))
+        self.assertEqual(data[22:30], b"\x89PNG\r\n\x1a\n")
 
 
 if __name__ == "__main__":
