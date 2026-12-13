@@ -496,13 +496,33 @@ class OpenLauncher(tk.Tk):
             self.vars[key].set(os.path.normpath(p))
 
     def change_ui_language(self, _event=None):
+        """Persist the selected UI language and restart the launcher so every existing widget is rebuilt."""
+        if getattr(self, "_language_restart_pending", False):
+            return
         label = self.ui_language_var.get()
         code = next((k for k, v in i18n.SUPPORTED_LANGUAGES.items() if v == label), "ko")
         if code == self.cfg.get("ui_language", "ko"):
             return
+
         self.cfg["ui_language"] = code
-        config.save(self.cfg)
-        messagebox.showinfo("UI language", "Language saved. Restart ESYS_OpenLauncher_Free and E-Sys to apply it everywhere.")
+        try:
+            config.save(self.cfg)
+        except (OSError, TypeError, ValueError) as exc:
+            # Do not leave the selector showing a language that was not saved.
+            self.ui_language_var.set(i18n.SUPPORTED_LANGUAGES.get(
+                config.load().get("ui_language", "ko"), "한국어"))
+            messagebox.showerror("UI language", f"Could not save the language setting:\\n{exc}")
+            return
+
+        self._language_restart_pending = True
+        messagebox.showinfo(
+            "UI language",
+            "Language saved. ESYS_OpenLauncher_Free will restart now to apply it. "
+            "Restart E-Sys as well to update the Cheat Sheets language."
+        )
+        # i18n translates widgets when they are created. Rebuilding the whole Tk
+        # window is safer than trying to mutate hundreds of existing widgets.
+        self.after(250, self.restart)
 
     def change_theme(self, _event=None):
         label = self.theme_var.get()
