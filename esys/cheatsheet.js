@@ -480,22 +480,43 @@
     search.addActionListener(function () { filterView(); });
     refresh.addActionListener(function () { if (sheetsByCafd !== null) loadSheets(); ui.reload(); });
     bGo.addActionListener(function () {
-      if (!state.sel) { status.setText("Pick an entry first."); return; }
-      var i = Math.max(0, stepTable.getSelectedRow()), item = state.steps[i], r = item && item.result;
-      if (!r || !r.hit) { status.setText("That function isn't in this CAFD version."); return; }
-      goTo(state.tree, r.hit.node);
-      status.setText(" ");
+      if (!state.selected.length) { status.setText(T("Select one or more cheat codes first.")); return; }
+      var picked = stepTable.getSelectedRow(), candidates = [];
+      if (picked >= 0) candidates.push(state.steps[picked]);
+      state.selected.forEach(function (entry) {
+        entry.results.forEach(function (r) {
+          if (picked < 0 || !candidates.length || candidates[0].result !== r)
+            candidates.push({ result: r, code: entry.code });
+        });
+      });
+      var item = null;
+      for (var i = 0; i < candidates.length; i++) {
+        if (candidates[i] && candidates[i].result && candidates[i].result.hit) { item = candidates[i]; break; }
+      }
+      if (!item) { status.setText(T("No selected function exists in this CAFD version.")); return; }
+      goTo(state.tree, item.result.hit.node);
+      status.setText(T("Moved to") + ": " + item.result.fname);
     });
     bApply.addActionListener(function () {
-      if (!state.selected.length) { status.setText("Select one or more cheat codes first."); return; }
-      var done = 0, skipped = [], errs = [], labels = [];
-      state.selected.forEach(function (entry) {
+      if (!state.selected.length) { status.setText(T("Select one or more cheat codes first.")); return; }
+      var selected = state.selected.slice(), done = 0, skipped = [], errs = [], labels = [];
+      selected.forEach(function (entry) {
         labels.push(entry.code.desc);
-        entry.results.forEach(function (r) {
+        entry.code.steps.forEach(function (step) {
+          // Re-read the current FDL value before every operation. Earlier steps in a multi-selection
+          // may have changed the editor, so cached compatibility results must never be reused.
+          var r;
+          try { r = checkStep(indexCaf(state.tree), step); }
+          catch (checkError) { errs.push(step.addr + "/" + step.start + ": " + checkError); return; }
           if (r.status === "ok" || r.status === "custom") {
-            try { if (r.status === "ok") applyStep(state.tree, r); else applyCustom(state.tree, r); done++; }
-            catch (e) { errs.push(r.fname + ": " + e); }
-          } else if (r.status !== "set") skipped.push((r.fname || r.step.addr + "/" + r.step.start) + " (" + STATUS[r.status].text + ")");
+            try {
+              if (r.status === "ok") applyStep(state.tree, r);
+              else applyCustom(state.tree, r);
+              done++;
+            } catch (e) { errs.push((r.fname || step.addr + "/" + step.start) + ": " + e); }
+          } else if (r.status !== "set") {
+            skipped.push((r.fname || step.addr + "/" + step.start) + " (" + STATUS[r.status].text + ")");
+          }
         });
       });
       log("Cheat Sheet: applied " + labels.length + " selected code(s) [" + labels.join("; ") + "]: " + done + " value(s)" +
