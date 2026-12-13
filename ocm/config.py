@@ -1,4 +1,4 @@
-"""Open CAFD Map settings: one config.json next to ESYS_OpenLauncher_Free (not committed; see config.example.json).
+"""ESYS_OpenLauncher_Free settings: one config.json next to ESYS_OpenLauncher_Free (not committed; see config.example.json).
 
 Every tool reads its paths from here, so nothing is tied to one machine's drive layout.
 """
