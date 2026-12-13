@@ -1,5 +1,5 @@
 """Regression tests for launcher update channels (ocm/updater.py): an install follows the newest release of its own
-major version, never GitHub's "latest" release, and setup always gets the exact tag to install.
+release channel, never GitHub's "latest" release, and setup always gets the exact tag to install.
 
     python -m unittest discover -s tests -v
 
@@ -22,7 +22,7 @@ def gh(*rels):
     return json.dumps([{"tag_name": t, "prerelease": p, "draft": bool(d[0]) if d else False} for t, p, *d in rels]).encode()
 
 
-BEFORE_V3 = gh(("v3.0.0-rc.6", True), ("v2.3.11", False), ("v3.0.0-rc.5", True), ("v2.3.10", False))
+BEFORE_V0 = gh(("v0.1.0-rc.2", True), ("v0.1.0-rc.1", True), ("v0.0.9", False))
 AFTER_V3 = gh(("v2.3.12", False), ("v3.0.0", False), ("v3.0.0-rc.6", True), ("v2.3.11", False),
               ("v3.0.1", False, True), ("v3.1.0-rc.1", True), ("not-a-tag", False))
 
@@ -37,34 +37,34 @@ class Channels(unittest.TestCase):
                     return U.launcher_check()
             return U.launcher_check()
 
-    def test_stable_v3_follows_v3_only(self):
-        # a newer v2 release (published after v3.0.0) and the draft v3.0.1 are ignored, so are previews
-        self.assertEqual(self.check("3.0.0", AFTER_V3), ("3.0.0", "3.0.0", False))
-        newer = gh(("v3.0.1", False), ("v2.9.9", False), ("v3.2.0-rc.1", True))
-        self.assertEqual(self.check("3.0.0", newer), ("3.0.0", "3.0.1", True))
+    def test_stable_v0_follows_v0_only(self):
+        # legacy v2 releases and draft v0 releases are ignored
+        self.assertEqual(self.check("0.1.0", AFTER_V0), ("0.1.0", "0.1.1", True))
+        newer = gh(("v0.1.2", False), ("v2.9.9", False), ("v0.2.0-rc.1", True))
+        self.assertEqual(self.check("0.1.0", newer), ("0.1.0", "0.1.2", True))
 
     def test_preview_follows_previews_and_then_stable(self):
-        self.assertEqual(self.check("3.0.0-rc.5", BEFORE_V3), ("3.0.0-rc.5", "3.0.0-rc.6", True))
-        self.assertEqual(self.check("3.0.0-rc.6", AFTER_V3), ("3.0.0-rc.6", "3.1.0-rc.1", True))
+        self.assertEqual(self.check("0.1.0-rc.1", BEFORE_V0), ("0.1.0-rc.1", "0.1.0-rc.2", True))
+        self.assertEqual(self.check("0.1.0-rc.2", AFTER_V0), ("0.1.0-rc.2", "0.2.0-rc.1", True))
         self.assertEqual(self.check("3.0.0-rc.6", gh(("v3.0.0", False), ("v3.0.0-rc.6", True))),
                          ("3.0.0-rc.6", "3.0.0", True))
 
-    def test_no_v3_release_yet_means_no_update(self):
-        self.assertEqual(self.check("3.0.0", gh(("v2.3.11", False))), ("3.0.0", "3.0.0", False))
+    def test_no_v0_release_yet_means_no_update(self):
+        self.assertEqual(self.check("0.1.0", gh(("v2.3.11", False))), ("0.1.0", "0.1.0", False))
 
-    def test_back_to_stable_is_v3_or_v2_before_v3(self):
+    def test_back_to_stable_uses_v0_stable_release(self):
         with mock.patch.object(U, "_get", return_value=BEFORE_V3):
             self.assertEqual(U.stable_target(), "2.3.11")
-        with mock.patch.object(U, "_get", return_value=AFTER_V3):
+        with mock.patch.object(U, "_get", return_value=AFTER_V0):
             self.assertEqual(U.stable_target(), "3.0.0")
 
     def test_preview_latest_and_newest(self):
-        with mock.patch.object(U, "_get", return_value=AFTER_V3):
+        with mock.patch.object(U, "_get", return_value=AFTER_V0):
             rels = U.releases()
-        self.assertNotIn(("v3.0.1", False), rels)                       # draft
+        self.assertNotIn(("v0.1.2", False), rels)                       # draft
         self.assertNotIn(("not-a-tag", False), rels)
-        self.assertEqual(U.newest(2, rels=rels), "2.3.12")
-        self.assertEqual(U.preview_latest(rels), "3.1.0-rc.1")
+        self.assertEqual(U.newest(0, rels=rels), "0.1.1")
+        self.assertEqual(U.preview_latest(rels), "0.2.0-rc.1")
 
     def test_unreadable_answer_is_an_update_error(self):
         with mock.patch.object(U, "_get", return_value=b"{}"):
@@ -73,7 +73,7 @@ class Channels(unittest.TestCase):
 
 
 class Install(unittest.TestCase):
-    def run_update(self, version, answer=AFTER_V3):
+    def run_update(self, version, answer=AFTER_V0):
         with mock.patch.object(U, "_get", side_effect=lambda url, *a, **k: SETUP if url == U.SETUP_URL else answer), \
              mock.patch.object(U, "launcher_blocker", return_value=None), \
              mock.patch.object(U.subprocess, "Popen") as popen:
@@ -81,11 +81,11 @@ class Install(unittest.TestCase):
         return popen.call_args.kwargs["env"]
 
     def test_setup_always_gets_the_exact_tag(self):
-        self.assertEqual(self.run_update("3.0.0")["OCM_SETUP_TAG"], "v3.0.0")
-        self.assertEqual(self.run_update("3.1.0-rc.1")["OCM_SETUP_TAG"], "v3.1.0-rc.1")
-        self.assertEqual(self.run_update(None)["OCM_SETUP_TAG"], "v3.0.0")   # default: newest v3, not "latest"
+        self.assertEqual(self.run_update("0.1.0")["OCM_SETUP_TAG"], "v0.1.0")
+        self.assertEqual(self.run_update("0.2.0-rc.1")["OCM_SETUP_TAG"], "v0.2.0-rc.1")
+        self.assertEqual(self.run_update(None)["OCM_SETUP_TAG"], "v0.1.1")   # default: newest v0, not "latest"
 
-    def test_no_v3_release_refuses(self):
+    def test_no_v0_release_refuses(self):
         with self.assertRaises(U.UpdateError):
             self.run_update(None, answer=gh(("v2.3.11", False)))
 
