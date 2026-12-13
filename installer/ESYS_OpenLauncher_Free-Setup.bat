@@ -197,7 +197,7 @@ if ($env:OCM_SETUP_NO_SHORTCUTS -ne '1') {
     foreach ($place in $places) {
         if (-not (Test-Path $place)) { New-Item -ItemType Directory $place -Force | Out-Null }
         $lnk = $shell.CreateShortcut((Join-Path $place 'ESYS_OpenLauncher_Free.lnk'))
-        $lnk.TargetPath = $py
+        $lnk.TargetPath = $pyw
         $lnk.Arguments = '"' + (Join-Path $dir 'launcher_start.py') + '"'
         $lnk.WorkingDirectory = $dir
         $ico = Join-Path $dir 'assets\openlauncher.ico'
@@ -210,5 +210,5 @@ if ($env:OCM_SETUP_NO_SHORTCUTS -ne '1') {
 Say "`n설치 완료: ESYS_OpenLauncher_Free $version" 'Green'
 Say "설치 위치: $dir"
 if ($env:OCM_SETUP_NO_LAUNCH -ne '1' -and ((Ask '지금 런처를 실행할까요? (y/n)' 'y') -match '^[yY]')) {
-    Start-Process $py -ArgumentList ('"' + (Join-Path $dir 'launcher_start.py') + '"') -WorkingDirectory $dir
+    Start-Process $pyw -ArgumentList ('"' + (Join-Path $dir 'launcher_start.py') + '"') -WorkingDirectory $dir
 }
