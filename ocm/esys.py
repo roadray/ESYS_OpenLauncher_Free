@@ -424,7 +424,7 @@ def launch_clean(cfg=None):
 # ESYS_OpenLauncher_Free > Settings > E-Sys UI scale: for E-Sys started by ESYS_OpenLauncher_Free only, overrides E-Sys's own UI.Scale
 # (config\Esys.properties, which isn't changed). "" = E-Sys's own setting. A fixed scale can stop the window from being
 # redrawn in the wrong places when Windows scales the display (125 %, 150 %, ...).
-UI_SCALES = [("", "E-Sys default (its own UI.Scale)"), ("1", "1 - no scaling"), ("1.25", "1.25"), ("1.5", "1.5"),
+UI_SCALES = [("", "Auto (Windows display)"), ("1", "1 - no scaling"), ("1.25", "1.25"), ("1.5", "1.5"),
              ("2", "2")]
 
 
@@ -461,15 +461,24 @@ def esys_language_value(text):
 
 
 def vm_options(cfg, spec):
-    """E-Sys's VM options (from its E-Sys.bat), with ESYS_OpenLauncher_Free's UI-scale override when one is set."""
-    opts = list(spec["vm_options"])
+    """Preserve E-Sys VM options and enable SWT's Windows HiDPI scaling.
+
+    Auto mode uses SWT's native Windows display DPI in 25% steps and follows monitor
+    changes. A manually selected scale is applied to both SWT and Java2D.
+    """
+    opts = [o for o in spec["vm_options"]
+            if not o.startswith(("-Dsun.java2d.uiScale=", "-Dswt.autoScale=",
+                                 "-Dswt.autoScale.updateOnRuntime="))]
     scale = ui_scale_value(cfg.get("esys_ui_scale"))
     if scale:
-        opts = [o for o in opts if not o.startswith("-Dsun.java2d.uiScale=")] + [f"-Dsun.java2d.uiScale={scale}"]
+        percent = int(round(float(scale) * 100))
+        opts.extend([f"-Dswt.autoScale={percent}", f"-Dsun.java2d.uiScale={scale}"])
         if "-Dsun.java2d.uiScale.enabled=true" not in opts:
             opts.append("-Dsun.java2d.uiScale.enabled=true")
+    else:
+        # SWT supports 'quarter' for native Windows DPI and runtime monitor changes.
+        opts.extend(["-Dswt.autoScale=quarter", "-Dswt.autoScale.updateOnRuntime=true"])
     return opts
-
 
 def launch_command(cfg, spec=None):
     d = check_esys(cfg)
