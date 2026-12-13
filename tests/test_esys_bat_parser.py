@@ -1,0 +1,35 @@
+"""Regression tests for parsing modern E-Sys Java launch options."""
+import os
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "ocm"))
+import esys  # noqa: E402
+
+
+class ParseModernJavaOptions(unittest.TestCase):
+    def test_keeps_java_module_options_from_esys_bat(self):
+        with tempfile.TemporaryDirectory() as folder:
+            os.makedirs(os.path.join(folder, "lib", "environment"))
+            bat = os.path.join(folder, "E-Sys.bat")
+            with open(bat, "w", encoding="latin-1") as f:
+                f.write(
+                    'javaw.exe --add-opens java.base/java.lang=ALL-UNNAMED '
+                    '--add-exports=java.base/sun.nio.ch=ALL-UNNAMED '
+                    '-Xmx4g -Dexample.flag=true -cp "lib/*" '
+                    'com.bmw.esys.gui.control.Framework\\n'
+                )
+            spec = esys.parse_bat(folder)
+            self.assertIsNotNone(spec)
+            self.assertIn("--add-opens", spec["vm_options"])
+            self.assertIn("java.base/java.lang=ALL-UNNAMED", spec["vm_options"])
+            self.assertIn("--add-exports=java.base/sun.nio.ch=ALL-UNNAMED", spec["vm_options"])
+            self.assertIn("-Xmx4g", spec["vm_options"])
+            self.assertIn("-Dexample.flag=true", spec["vm_options"])
+            self.assertEqual(spec["main"], "com.bmw.esys.gui.control.Framework")
+
+
+if __name__ == "__main__":
+    unittest.main()
