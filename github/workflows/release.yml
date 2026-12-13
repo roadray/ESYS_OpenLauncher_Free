@@ -1,4 +1,4 @@
-# Push a version tag to publish a GitHub Release with OpenCAFDMap.zip, its SHA-256 and OpenLauncher-Setup.bat.
+# Push a version tag to publish a GitHub Release with OpenCAFDMap.zip, its SHA-256 and ESYS_OpenLauncher_Free-Setup.bat.
 # The same file on every branch; the tag decides the channel (see ocm/updater.py, CONTRIBUTING.md):
 #   v0.x.y       from main        ESYS_OpenLauncher_Free v0, GitHub's "latest" release (setup installs it by default)
 #   v3.x.y-rc.N  from v3-testing  v3 preview: a pre-release, never "latest", no setup attached
@@ -30,7 +30,7 @@ jobs:
           install_notes() {
             cat <<EOF
           ## Install
-          1. Download **OpenLauncher-Setup.bat** below and double-click it.
+          1. Download **ESYS_OpenLauncher_Free-Setup.bat** below and double-click it.
              Windows may warn about a downloaded file: choose *More info* / *Run anyway* if you trust it.
           2. Pick the install folder (default: %LOCALAPPDATA%\\ESYS_OpenLauncher_Free). Setup checks for Python 3.10+
              (it can install it with winget), downloads **OpenCAFDMap.zip**, verifies its SHA-256 and
@@ -43,8 +43,8 @@ jobs:
           EOF
           }
           mkdir -p dist/setup
-          cp installer/OpenLauncher-Setup.bat dist/setup/OpenLauncher-Setup.bat
-          assets="dist/OpenCAFDMap.zip dist/OpenCAFDMap.zip.sha256 dist/setup/OpenLauncher-Setup.bat"
+          cp installer/ESYS_OpenLauncher_Free-Setup.bat dist/setup/ESYS_OpenLauncher_Free-Setup.bat
+          assets="dist/OpenCAFDMap.zip dist/OpenCAFDMap.zip.sha256 dist/setup/ESYS_OpenLauncher_Free-Setup.bat"
           case "$TAG" in
             v0.*-*)
               assets="dist/OpenCAFDMap.zip dist/OpenCAFDMap.zip.sha256"
@@ -57,7 +57,7 @@ jobs:
 
           **Go back:** **Updates > Back to stable** installs the newest stable v0 release.
 
-          **Without ESYS_OpenLauncher_Free:** download OpenLauncher-Setup.bat from the [latest release](https://github.com/$REPO/releases/latest)
+          **Without ESYS_OpenLauncher_Free:** download ESYS_OpenLauncher_Free-Setup.bat from the [latest release](https://github.com/$REPO/releases/latest)
           and run it with OCM_SETUP_TAG=$TAG, or extract OpenCAFDMap.zip and run OpenLauncher.bat.
           EOF
               ;;
@@ -69,8 +69,8 @@ jobs:
               echo "v2 pre-releases aren't a channel: tag v2.x.y" >&2; exit 1 ;;
             v2.*)
               # v2 maintenance: never "latest" (that is v3), and its setup installs and upgrades v2
-              sed -i "s/^\$Channel = ''/\$Channel = 'v2'/" dist/setup/OpenLauncher-Setup.bat
-              grep -q "^\$Channel = 'v2'" dist/setup/OpenLauncher-Setup.bat || { echo "setup not stamped for v2" >&2; exit 1; }
+              sed -i "s/^\$Channel = ''/\$Channel = 'v2'/" dist/setup/ESYS_OpenLauncher_Free-Setup.bat
+              grep -q "^\$Channel = 'v2'" dist/setup/ESYS_OpenLauncher_Free-Setup.bat || { echo "setup not stamped for v2" >&2; exit 1; }
               title="ESYS_OpenLauncher_Free $TAG (v2)"
               extra="--latest=false"
               { cat <<EOF
@@ -94,7 +94,7 @@ jobs:
 
           **Go back:** **Updates > Back to stable** installs the newest stable release.
 
-          **Without ESYS_OpenLauncher_Free:** download OpenLauncher-Setup.bat from the [latest release](https://github.com/$REPO/releases/latest)
+          **Without ESYS_OpenLauncher_Free:** download ESYS_OpenLauncher_Free-Setup.bat from the [latest release](https://github.com/$REPO/releases/latest)
           and run it with the environment variable OCM_SETUP_TAG=$TAG set, or extract OpenCAFDMap.zip and run OpenLauncher.bat.
           EOF
               ;;
