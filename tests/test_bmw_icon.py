@@ -1,4 +1,4 @@
-"""Smoke tests for the generated BMW roundel icon assets."""
+"""Smoke tests for the generated ESYS launcher icon icon assets."""
 import os
 import struct
 import sys
