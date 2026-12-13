@@ -1,18 +1,33 @@
 @echo off
-rem ESYS_OpenLauncher_Free - Windows installer / updater
-rem UTF-8 without BOM. Existing workspace and config.json are preserved.
+rem ESYS_OpenLauncher_Free - robust Windows installer / updater
+rem Extract the embedded PowerShell payload to a temporary .ps1 file.
 setlocal
 chcp 65001 >nul
 set "OCM_SETUP_SELF=%~f0"
-powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -Command "$ErrorActionPreference='Stop'; $log=Join-Path $env:TEMP 'ESYS_OpenLauncher_Free-Setup.log'; try { try { Start-Transcript -Path $log -Append | Out-Null } catch {}; $s=[IO.File]::ReadAllText($env:OCM_SETUP_SELF,[Text.Encoding]::UTF8); $marker='#'+'PS-START'; $i=$s.IndexOf($marker); if($i -lt 0){ throw 'PowerShell installer marker was not found.' }; $code=$s.Substring($i+9); & ([scriptblock]::Create($code)); try { Stop-Transcript | Out-Null } catch {} } catch { Write-Host ('[FATAL] ' + $_.Exception.Message) -ForegroundColor Red; try { Stop-Transcript | Out-Null } catch {}; Write-Host ('로그 파일: ' + $log) -ForegroundColor Yellow; exit 1 }"
+set "OCM_SETUP_PS1=%TEMP%\ESYS_OpenLauncher_Free-Setup-%RANDOM%-%RANDOM%.ps1"
+
+echo ESYS_OpenLauncher_Free 설치 프로그램을 준비하고 있습니다...
+powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -Command "$ErrorActionPreference='Stop'; try { $s=[IO.File]::ReadAllText($env:OCM_SETUP_SELF,[Text.Encoding]::UTF8); $m='#'+'PS-START'; $i=$s.IndexOf($m); if($i -lt 0){ throw 'PowerShell installer marker was not found.' }; [IO.File]::WriteAllText($env:OCM_SETUP_PS1,$s.Substring($i+9),[Text.Encoding]::UTF8) } catch { Write-Host ('[준비 오류] '+$_.Exception.Message) -ForegroundColor Red; exit 1 }"
+if errorlevel 1 goto :bootstrap_error
+
+powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File "%OCM_SETUP_PS1%"
 set "RC=%ERRORLEVEL%"
+del "%OCM_SETUP_PS1%" >nul 2>&1
 if not "%OCM_SETUP_NO_PAUSE%"=="1" (
   echo.
-  if not "%RC%"=="0" echo [오류] 설치가 실패했습니다. 위 메시지를 확인하세요.
+  if not "%RC%"=="0" echo [오류] 설치가 실패했습니다. 위 메시지와 로그를 확인하세요.
   if "%RC%"=="0" echo 설치 프로그램이 종료되었습니다.
   pause
 )
 exit /b %RC%
+
+:bootstrap_error
+if not "%OCM_SETUP_NO_PAUSE%"=="1" (
+  echo.
+  echo [오류] 설치 스크립트를 준비하지 못했습니다.
+  pause
+)
+exit /b 1
 
 #PS-START
 $ErrorActionPreference = 'Stop'
