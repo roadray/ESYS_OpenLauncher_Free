@@ -1,5 +1,23 @@
 ﻿$ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
+$SetupLog = Join-Path $env:TEMP 'ESYS_OpenLauncher_Free-Setup.log'
+$TranscriptStarted = $false
+try {
+    Start-Transcript -Path $SetupLog -Append -Force | Out-Null
+    $TranscriptStarted = $true
+} catch {
+    Write-Warning "설치 로그를 시작하지 못했습니다: $($_.Exception.Message)"
+}
+trap {
+    Write-Host ""
+    Write-Host "[설치 오류] $($_.Exception.Message)" -ForegroundColor Red
+    Write-Host "로그 파일: $SetupLog" -ForegroundColor Yellow
+    if ($TranscriptStarted) {
+        try { Stop-Transcript | Out-Null } catch { }
+        $TranscriptStarted = $false
+    }
+    break
+}
 $utf8 = New-Object System.Text.UTF8Encoding($false)
 [Console]::OutputEncoding = $utf8
 $OutputEncoding = $utf8
@@ -29,18 +47,38 @@ function Get-GitHubHeaders {
 }
 
 function Find-Python {
-    $cands = @()
-    if (Get-Command py -ErrorAction SilentlyContinue) { $cands += ,@('py', '-3') }
-    if (Get-Command python -ErrorAction SilentlyContinue) { $cands += ,@('python') }
-    foreach ($d in (Get-ChildItem "$env:LOCALAPPDATA\Programs\Python\Python3*", "$env:ProgramFiles\Python3*" -Directory -ErrorAction SilentlyContinue | Sort-Object Name -Descending)) {
-        $exe = Join-Path $d.FullName 'python.exe'
-        if (Test-Path $exe) { $cands += ,@($exe) }
+    # Keep each candidate as a single object so PowerShell does not flatten
+    # executable/argument pairs while building the candidate list.
+    $cands = New-Object System.Collections.Generic.List[object]
+    if (Get-Command py -ErrorAction SilentlyContinue) {
+        $cands.Add([pscustomobject]@{ Exe = 'py'; Args = @('-3') })
     }
-    foreach ($c in $cands) {
+    if (Get-Command python -ErrorAction SilentlyContinue) {
+        $cands.Add([pscustomobject]@{ Exe = 'python'; Args = @() })
+    }
+    $pythonDirs = @()
+    if ($env:LOCALAPPDATA) { $pythonDirs += (Join-Path $env:LOCALAPPDATA 'Programs\Python\Python3*') }
+    if ($env:ProgramFiles) { $pythonDirs += (Join-Path $env:ProgramFiles 'Python3*') }
+    foreach ($pattern in $pythonDirs) {
+        foreach ($d in (Get-ChildItem $pattern -Directory -ErrorAction SilentlyContinue | Sort-Object Name -Descending)) {
+            $exe = Join-Path $d.FullName 'python.exe'
+            if (Test-Path -LiteralPath $exe) {
+                $cands.Add([pscustomobject]@{ Exe = $exe; Args = @() })
+            }
+        }
+    }
+    foreach ($candidate in $cands) {
         try {
-            $a = @($c | Select-Object -Skip 1) + @('-c', 'import sys, tkinter; print(sys.executable); print(sys.version_info >= (3, 10))')
-            $o = & $c[0] @a 2>$null
-            if ($LASTEXITCODE -eq 0 -and $o.Count -ge 2 -and $o[1] -eq 'True') { return $o[0] }
+            $probe = 'import sys, tkinter; print(sys.executable); print("%d.%d" % sys.version_info[:2])'
+            $output = @(& $candidate.Exe @($candidate.Args) -c $probe 2>$null)
+            $exitCode = $LASTEXITCODE
+            if ($exitCode -eq 0 -and $output.Count -ge 2) {
+                $versionParts = $output[1].Trim().Split('.')
+                if ($versionParts.Count -ge 2 -and
+                    ([int]$versionParts[0] -gt 3 -or ([int]$versionParts[0] -eq 3 -and [int]$versionParts[1] -ge 10))) {
+                    return $output[0].Trim()
+                }
+            }
         } catch { }
     }
     return $null
@@ -107,6 +145,7 @@ try {
         if ($sourceCommit -notmatch '^[0-9a-fA-F]{40}$') { Fail 'GitHub 커밋 SHA 형식이 올바르지 않습니다.' }
         Say "GitHub 커밋 $($sourceCommit.Substring(0,8)) 다운로드 중..."
         Invoke-WebRequest -Uri "$ApiUrl/zipball/$sourceCommit" -Headers $GitHubHeaders -OutFile $zip -UseBasicParsing
+        if ((Get-Item -LiteralPath $zip).Length -lt 1024) { Fail 'GitHub에서 받은 소스 ZIP 파일이 너무 작습니다.' }
     } elseif ($tag) {
         if ($tag -notmatch '^v0\.\d+\.\d+(-[0-9A-Za-z]+(\.[0-9A-Za-z]+)*)?$') {
             Fail "지원하지 않는 버전 태그입니다: $tag"
@@ -119,6 +158,7 @@ try {
             Fail ("GitHub 태그에 접근할 수 없습니다. 공개 저장소 접근이 실패했습니다. 인터넷 연결 또는 GitHub API 제한 여부를 확인하세요. " + $_.Exception.Message)
         }
         Invoke-WebRequest -Uri "$ApiUrl/zipball/$tag" -Headers $GitHubHeaders -OutFile $zip -UseBasicParsing
+        if ((Get-Item -LiteralPath $zip).Length -lt 1024) { Fail 'GitHub에서 받은 소스 ZIP 파일이 너무 작습니다.' }
     } else {
         Say 'GitHub main 브랜치의 최신 소스를 확인하고 다운로드합니다.'
         try {
@@ -129,6 +169,7 @@ try {
         }
         if ($sourceCommit -notmatch '^[0-9a-fA-F]{40}$') { Fail 'GitHub 최신 커밋 정보를 확인하지 못했습니다.' }
         Invoke-WebRequest -Uri "$ApiUrl/zipball/$sourceCommit" -Headers $GitHubHeaders -OutFile $zip -UseBasicParsing
+        if ((Get-Item -LiteralPath $zip).Length -lt 1024) { Fail 'GitHub에서 받은 소스 ZIP 파일이 너무 작습니다.' }
     }
 
     $extract = Join-Path $tmp 'extract'
@@ -137,6 +178,9 @@ try {
     [System.IO.Compression.ZipFile]::ExtractToDirectory($zip, $extract)
     $entry = Get-ChildItem $extract -Filter 'openlauncher.py' -Recurse -File | Select-Object -First 1
     if (-not $entry) { Fail '다운로드한 ZIP에서 openlauncher.py를 찾지 못했습니다.' }
+    if (-not (Test-Path (Join-Path $entry.Directory.FullName 'launcher_start.py'))) {
+        Fail '다운로드한 소스에 launcher_start.py가 없습니다. GitHub 소스 패키지를 확인하세요.'
+    }
     $new = $entry.Directory.FullName
     $version = if (Test-Path (Join-Path $new 'VERSION')) { (Get-Content (Join-Path $new 'VERSION') -Raw).Trim() } else { 'v0.1.3' }
     if ($upgrade) {
@@ -180,5 +224,9 @@ if ($env:OCM_SETUP_NO_SHORTCUTS -ne '1') {
 Say "`n설치 완료: ESYS_OpenLauncher_Free $version" 'Green'
 Say "설치 위치: $dir"
 if ($env:OCM_SETUP_NO_LAUNCH -ne '1' -and ((Ask '지금 런처를 실행할까요? (y/n)' 'y') -match '^[yY]')) {
-    Start-Process $pyw -ArgumentList ('"' + (Join-Path $dir 'launcher_start.py') + '"') -WorkingDirectory $dir
+    Start-Process -FilePath $pyw -ArgumentList ('"' + (Join-Path $dir 'launcher_start.py') + '"') -WorkingDirectory $dir
+}
+if ($TranscriptStarted) {
+    Stop-Transcript | Out-Null
+    $TranscriptStarted = $false
 }
