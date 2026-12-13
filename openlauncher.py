@@ -24,7 +24,8 @@ import appicon  # noqa: E402
 import ui_theme as ui  # noqa: E402
 import i18n  # noqa: E402
 
-i18n.install()  # Korean-first UI: translate all Tk/ttk captions and status text
+i18n.set_language(config.load().get("ui_language", "ko"))
+i18n.install()  # language is selected in Settings and shared with E-Sys tools
 
 FIELDS = [  # key, label, kind, help
     ("esys_dir", "E-Sys folder", "dir", "contains E-Sys.bat, jre\\ and lib\\"),
@@ -432,6 +433,14 @@ class OpenLauncher(tk.Tk):
         theme_box.bind("<<ComboboxSelected>>", self.change_theme)
         ttk.Label(theme_row, text="Applies immediately and is saved automatically.",
                   style="CardMuted.TLabel").pack(side="left")
+        lang_row = ttk.Frame(o, style="Card.TFrame")
+        lang_row.pack(fill="x", pady=(0, 10))
+        ttk.Label(lang_row, text="UI language", style="CardBold.TLabel").pack(side="left")
+        self.ui_language_var = tk.StringVar(value=i18n.SUPPORTED_LANGUAGES.get(self.cfg.get("ui_language", "ko"), "한국어"))
+        lang_box = ttk.Combobox(lang_row, textvariable=self.ui_language_var, state="readonly",
+                                width=18, values=list(i18n.SUPPORTED_LANGUAGES.values()))
+        lang_box.pack(side="left", padx=(14, 8))
+        lang_box.bind("<<ComboboxSelected>>", self.change_ui_language)
         ttk.Label(o, text="Options", style="CardH.TLabel").pack(anchor="w", pady=(0, 8))
         self.all_versions = tk.BooleanVar(value=bool(self.cfg.get("export_all_versions")))
         ttk.Checkbutton(o, text="Export every CAFD version (bigger; otherwise the newest 3 plus the versions in your "
@@ -485,6 +494,15 @@ class OpenLauncher(tk.Tk):
                                            filetypes=[("SQLite", "*.sqlite *.db"), ("All", "*.*")])
         if p:
             self.vars[key].set(os.path.normpath(p))
+
+    def change_ui_language(self, _event=None):
+        label = self.ui_language_var.get()
+        code = next((k for k, v in i18n.SUPPORTED_LANGUAGES.items() if v == label), "ko")
+        if code == self.cfg.get("ui_language", "ko"):
+            return
+        self.cfg["ui_language"] = code
+        config.save(self.cfg)
+        messagebox.showinfo("UI language", "Language saved. Restart ESYS_OpenLauncher_Free and E-Sys to apply it everywhere.")
 
     def change_theme(self, _event=None):
         label = self.theme_var.get()
