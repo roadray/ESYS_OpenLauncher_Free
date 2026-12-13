@@ -1155,9 +1155,7 @@ class OpenLauncher(tk.Tk):
         try:
             self._esys_status.set(messages[phase % len(messages)][0])
             self._esys_console.set(messages[phase % len(messages)][1])
-            x = (phase * 17) % 190
-            self._esys_starting.update_idletasks()
-            self._esys_starting.winfo_children()[-2] if False else None
+            x = (phase * 17) % 113
             # Locate the progress canvas through the stored widget reference.
             bar = getattr(self, "_esys_progress_canvas", None)
             if bar and bar.winfo_exists():
