@@ -25,7 +25,9 @@ C = {
 
 
 def fonts(root):
-    fam = "Segoe UI" if "Segoe UI" in tkfont.families(root) else "TkDefaultFont"
+    available = set(tkfont.families(root))
+    # Prefer a native Korean font so Hangul is rendered cleanly on Windows.
+    fam = next((name for name in ("Malgun Gothic", "맑은 고딕", "Segoe UI") if name in available), "TkDefaultFont")
     mono = next((m for m in ("Cascadia Mono", "Consolas", "Courier New") if m in tkfont.families(root)), "TkFixedFont")
     return {
         "body": (fam, 10), "small": (fam, 9), "bold": (fam, 10, "bold"), "title": (fam, 18, "bold"),
