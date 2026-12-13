@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-r"""Build the FA / VO Helper's shipped tables (data\fa\) on the maintainer's machine. Users never run this: OpenLauncher
+r"""Build the FA / VO Helper's shipped tables (data\fa\) on the maintainer's machine. Users never run this: ESYS_OpenLauncher_Free
 only needs E-Sys, their psdzdata and these tables.
 
     python ocm\esys.py run esys\fa_dump.js <dumpDir>      (decrypted FA->FP code lists + KIS, from psdzdata)
