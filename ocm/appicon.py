@@ -184,8 +184,8 @@ def show_splash(root, duration=2100):
     road = canvas.create_line(70, 319, 550, 319, fill="#2b4b68", width=2)
     dashes = [canvas.create_line(i, 333, i + 42, 333, fill="#4d789b", width=3)
               for i in range(40, 620, 100)]
-    status = canvas.create_text(width // 2, 338, text="SYSTEM INITIALIZING",
-                                fill="#6f9ec5", font=("Segoe UI", 7, "bold"))
+    status = canvas.create_text(width // 2, 338, text="시스템 초기화 중",
+                                fill="#6f9ec5", font=("Malgun Gothic", 8, "bold"))
     state = {"frame": 0, "closed": False}
 
     def animate():
@@ -200,7 +200,7 @@ def show_splash(root, duration=2100):
         for i, item in enumerate(dashes):
             x1 = ((i * 100 - frame * 5) % 650) - 20
             canvas.coords(item, x1, 333, x1 + 42, 333)
-        canvas.itemconfigure(status, text=("SYSTEM INITIALIZING" if frame % 12 < 6 else "BMW DIAGNOSTICS READY"))
+        canvas.itemconfigure(status, text=("시스템 초기화 중" if frame % 12 < 6 else "BMW 진단 런처 준비 완료"))
         state["frame"] += 1
         splash.after(45, animate)
 
