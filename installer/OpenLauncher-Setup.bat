@@ -52,7 +52,7 @@ function Find-Python {
     return $null
 }
 
-Say "ESYS_OpenLauncher_Free setup - ESYS_OpenLauncher_Free" 'Cyan'
+Say "ESYS_OpenLauncher_Free Setup" 'Cyan'
 Say "Readable coding names for E-Sys, built from your own psdzdata. https://github.com/$Repo`n"
 
 # ---- install folder
