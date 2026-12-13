@@ -117,7 +117,7 @@ class OpenLauncher(tk.Tk):
         foot = ttk.Frame(side, style="Side.TFrame", padding=(18, 14))
         foot.pack(side="bottom", fill="x")
         ttk.Label(foot, text="ESYS_OpenLauncher_Free", style="SideBold.TLabel").pack(anchor="w")
-        ttk.Label(foot, text="Part of the ESYS ESYS_OpenLauncher_Free Free project", style="SideMuted.TLabel").pack(anchor="w")
+        ttk.Label(foot, text="ESYS_OpenLauncher_Free", style="SideMuted.TLabel").pack(anchor="w")
         self._side_icons = []
 
         def side_link(icon, text, url, pady):
