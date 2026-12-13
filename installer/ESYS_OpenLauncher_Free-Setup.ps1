@@ -2,11 +2,15 @@
 $ProgressPreference = 'SilentlyContinue'
 $SetupLog = Join-Path $env:TEMP 'ESYS_OpenLauncher_Free-Setup.log'
 $TranscriptStarted = $false
-try {
-    Start-Transcript -Path $SetupLog -Append -Force | Out-Null
-    $TranscriptStarted = $true
-} catch {
-    Write-Warning "설치 로그를 시작하지 못했습니다: $($_.Exception.Message)"
+# When launched by the BAT wrapper, stdout/stderr are redirected to the log
+# from the very first step. Avoid opening the same file with Start-Transcript.
+if ($env:OCM_SETUP_LOG_CAPTURE -ne '1') {
+    try {
+        Start-Transcript -Path $SetupLog -Append -Force | Out-Null
+        $TranscriptStarted = $true
+    } catch {
+        Write-Warning "설치 로그를 시작하지 못했습니다: $($_.Exception.Message)"
+    }
 }
 trap {
     Write-Host ""
