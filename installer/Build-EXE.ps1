@@ -65,6 +65,16 @@ try {
     }
     New-Item -ItemType Directory -Path $DistRoot, $WorkRoot, $SpecRoot -Force | Out-Null
 
+    # Resolve the selected Python command before any Python subprocess is started.
+    if ($Python -like 'py.exe -*') {
+        $parts = $Python.Split(' ', [StringSplitOptions]::RemoveEmptyEntries)
+        $PyExe = $parts[0]
+        $PyArgs = @($parts[1])
+    } else {
+        $PyExe = $Python
+        $PyArgs = @()
+    }
+
     # Generate the branded ESYS ICO/PNG before PyInstaller reads the icon.
     # appicon.py normally writes to workspace/branding in a Git checkout;
     # force the build assets directory so the executable icon path is stable.
@@ -81,19 +91,11 @@ print("Generated:", appicon.ICO)
 '@
     & $PyExe @PyArgs -c $IconGenerator $Root
     if ($LASTEXITCODE -ne 0) { throw 'ESYS icon generation failed.' }
-    $Icon = Join-Path $Root 'assets\\openlauncher.ico'
+    $Icon = Join-Path $Root 'assets\openlauncher.ico'
     if (-not (Test-Path -LiteralPath $Icon -PathType Leaf)) { throw "ESYS icon file was not generated: $Icon" }
     Write-Step "Using ESYS EXE icon: $Icon"
 
     Write-Step 'Checking PyInstaller...'
-    if ($Python -like 'py.exe -*') {
-        $parts = $Python.Split(' ', [StringSplitOptions]::RemoveEmptyEntries)
-        $PyExe = $parts[0]
-        $PyArgs = @($parts[1])
-    } else {
-        $PyExe = $Python
-        $PyArgs = @()
-    }
     & $PyExe @PyArgs -m pip install --upgrade 'pyinstaller>=6.10,<7'
     if ($LASTEXITCODE -ne 0) { throw 'Could not install PyInstaller. Check Python/pip compatibility and internet access.' }
     & $PyExe @PyArgs -c "import PyInstaller; print('PyInstaller', PyInstaller.__version__)"
