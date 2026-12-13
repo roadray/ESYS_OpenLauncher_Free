@@ -42,6 +42,14 @@ class Java17Gate(unittest.TestCase):
 
 
 class ESys2610Compatibility(unittest.TestCase):
+    def test_gui_class_lookup_uses_context_loader_and_nashorn_type_resolver(self):
+        root = Path(__file__).resolve().parents[1]
+        tools = (root / "esys" / "tools.js").read_text(encoding="utf-8")
+        self.assertIn("getContextClassLoader()", tools)
+        self.assertIn("Class.forName(name, true, loaders[i])", tools)
+        self.assertIn("Java.type(name).class", tools)
+        self.assertIn("MOVED[name] ? loadClass(MOVED[name])", tools)
+
     def test_gui_controller_and_fdl_controller_moved_classes_are_supported(self):
         root = Path(__file__).resolve().parents[1]
         tools = (root / "esys" / "tools.js").read_text(encoding="utf-8")
