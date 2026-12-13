@@ -9,7 +9,7 @@
   var SwingUtilities = javax.swing.SwingUtilities;
   var System = java.lang.System;
 
-  // Open CAFD Map labelling agent. Runs only inside an E-Sys started by OpenLauncher
+  // Open CAFD Map labelling agent. Runs only inside an E-Sys started by ESYS_OpenLauncher_Free
   // (esys/bootstrap.js). It renames E-Sys's in-memory CAFD / FP tree nodes ("." -> BMW / community
   // names and derived value labels) from the definition XMLs. It never changes coding data.
   if (String(System.getProperty("ocm.launcher")) !== "1") return;
@@ -976,13 +976,13 @@
     }
   }
 
-  // Launch options (OpenLauncher > Launch options): -Docm.feature.<name>=0 switches a feature off. Default: on.
+  // Launch options (ESYS_OpenLauncher_Free > Launch options): -Docm.feature.<name>=0 switches a feature off. Default: on.
   function feature(name) { return String(System.getProperty("ocm.feature." + name, "1")) !== "0"; }
   var LABELS = feature("labels");
   var off = ["labels", "tools", "backup"].filter(function (n) { return !feature(n); });
   if (off.length) log("Launch options: off for this session: " + off.join(", "));
 
-  // OpenLauncher section in E-Sys's navigation bar (esys/tools.js). Optional: any problem only disables the tools.
+  // ESYS_OpenLauncher_Free section in E-Sys's navigation bar (esys/tools.js). Optional: any problem only disables the tools.
   var tools = null;
   try {
     var toolsFile = new File(SCRIPT_FILE.getParentFile(), "tools.js");
@@ -995,7 +995,7 @@
       System.getProperties().put("ocm.toolsObj", tools);   // test hook (headless tests)
     }
   } catch (eTools) {
-    log("OpenLauncher tools not loaded: " + eTools);
+    log("ESYS_OpenLauncher_Free tools not loaded: " + eTools);
   }
 
   // FA / SVT read from the vehicle -> copy in E-Sys's data folder (esys/backup.js). Optional like the tools.
