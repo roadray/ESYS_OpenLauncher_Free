@@ -1026,6 +1026,68 @@ class OpenLauncher(tk.Tk):
             self.q.put(None)
         threading.Thread(target=work, daemon=True).start()
 
+    def _show_esys_starting(self):
+        """Show a lightweight animated E-Sys launch overlay without blocking the launcher."""
+        self._close_esys_starting()
+        win = tk.Toplevel(self)
+        self._esys_starting = win
+        win.overrideredirect(True)
+        win.transient(self)
+        win.configure(bg="#101827")
+        width, height = 430, 230
+        x = self.winfo_rootx() + max(0, (self.winfo_width() - width) // 2)
+        y = self.winfo_rooty() + max(0, (self.winfo_height() - height) // 2)
+        win.geometry(f"{width}x{height}+{x}+{y}")
+        canvas = tk.Canvas(win, width=width, height=height, bg="#101827", highlightthickness=0)
+        canvas.pack(fill="both", expand=True)
+        canvas.create_rectangle(1, 1, width-1, height-1, outline="#33445d", width=2)
+        canvas.create_oval(28, 27, 90, 89, outline="#4da3ff", width=3)
+        canvas.create_text(59, 58, text="E", fill="#ffffff", font=("Segoe UI", 29, "bold"))
+        canvas.create_text(112, 43, anchor="w", text="E-Sys", fill="#ffffff",
+                           font=("Segoe UI", 23, "bold"))
+        canvas.create_text(113, 73, anchor="w", text="Starting BMW E-Sys", fill="#9fb3cc",
+                           font=("Segoe UI", 10))
+        canvas.create_text(width//2, 127, text="E-Sys 실행 준비 중", fill="#ffffff",
+                           font=("Malgun Gothic", 14, "bold"))
+        canvas.create_text(width//2, 153, text="잠시만 기다려 주세요...", fill="#9fb3cc",
+                           font=("Malgun Gothic", 9))
+        self._esys_anim_canvas = canvas
+        self._esys_anim_phase = 0
+        self._esys_anim_dots = canvas.create_text(width//2, 190, text="● ○ ○ ○ ○",
+                                                   fill="#4da3ff", font=("Segoe UI", 13))
+        win.update_idletasks()
+        self._animate_esys_starting()
+
+    def _animate_esys_starting(self):
+        win = getattr(self, "_esys_starting", None)
+        if not win or not win.winfo_exists():
+            return
+        phase = getattr(self, "_esys_anim_phase", 0)
+        dots = ["● ○ ○ ○ ○", "○ ● ○ ○ ○", "○ ○ ● ○ ○", "○ ○ ○ ● ○", "○ ○ ○ ○ ●"]
+        try:
+            self._esys_anim_canvas.itemconfigure(self._esys_anim_dots, text=dots[phase % len(dots)])
+            self._esys_anim_phase = phase + 1
+            self._esys_anim_after = self.after(180, self._animate_esys_starting)
+        except tk.TclError:
+            pass
+
+    def _close_esys_starting(self):
+        after_id = getattr(self, "_esys_anim_after", None)
+        if after_id:
+            try:
+                self.after_cancel(after_id)
+            except tk.TclError:
+                pass
+            self._esys_anim_after = None
+        win = getattr(self, "_esys_starting", None)
+        self._esys_starting = None
+        if win:
+            try:
+                if win.winfo_exists():
+                    win.destroy()
+            except tk.TclError:
+                pass
+
     def start_esys(self):
         self.save(quiet=True)
         if esys_running() and not messagebox.askyesno(
@@ -1038,12 +1100,15 @@ class OpenLauncher(tk.Tk):
             messagebox.showerror("Start E-Sys", str(e))
             return
         cfg = dict(self.cfg)
-        if esys.option(cfg, "launch_clean"):      # troubleshooting: E-Sys.bat as is, nothing from ESYS_OpenLauncher_Free
+        self._show_esys_starting()
+        if esys.option(cfg, "launch_clean"):
             try:
                 pr = esys.launch_clean(cfg)
             except SystemExit as e:
+                self._close_esys_starting()
                 messagebox.showerror("Start E-Sys (clean boot)", str(e))
                 return
+            self._close_esys_starting()
             self.write(f"E-Sys started with a clean boot: {os.path.join(cfg['esys_dir'], 'E-Sys.bat')} as it is "
                        f"(pid {pr.pid}), without ESYS_OpenLauncher_Free's features. Turn Clean boot off in Launch options "
                        "for labels and tools.")
@@ -1053,18 +1118,17 @@ class OpenLauncher(tk.Tk):
         def work():
             try:
                 if esys.option(cfg, "launch_labels"):
-                    esys.prepare(cfg, self.q.put)       # FA->FP mapping for option-code labels (first start only)
+                    esys.prepare(cfg, self.q.put)
                 d = cfg["esys_dir"]
                 spec = esys.launch_spec(d)
                 self.q.put(f"E-Sys {esys.esys_version(d) or '(unknown version)'}, Java {esys.java_major(d) or '?'}; "
                            f"launch recipe: {spec['source']}")
                 pr = esys.launch(cfg)
+                self.q.put(lambda: self._close_esys_starting())
                 self.q.put(f"E-Sys started with ESYS_OpenLauncher_Free (pid {pr.pid}). Labels apply when you open a CAFD; "
                            f"one without a definition yet is labelled within seconds. "
                            f"Logs: {config.Paths(cfg).logs} (esys.log, agent.log)")
                 self.q.put(lambda: self.btn_esys.state(["!disabled"]))
-                # E-Sys that dies while starting: say so here, with the reason from esys.log. Exit code 0 is a
-                # normal close (the user closed E-Sys); a failed start exits non-zero (bootstrap.js uses 3).
                 for _ in range(90):
                     if pr.poll() is not None:
                         if pr.returncode == 0:
@@ -1076,8 +1140,10 @@ class OpenLauncher(tk.Tk):
                         break
                     time.sleep(1)
             except SystemExit as e:
+                self.q.put(lambda: self._close_esys_starting())
                 self.q.put(f"FAILED: {e}")
             except Exception as e:  # noqa: BLE001
+                self.q.put(lambda: self._close_esys_starting())
                 self.q.put(f"FAILED: {type(e).__name__}: {e}")
             self.q.put(lambda: self.btn_esys.state(["!disabled"]))
         threading.Thread(target=work, daemon=True).start()
