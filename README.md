@@ -125,7 +125,7 @@ New names and definition files are merged into the repo all the time; you don't 
 
 Your workspace (DB, settings, `my_names.tsv`) is never touched.
 
-**Launcher updates** are checked automatically shortly after ESYS_OpenLauncher_Free opens. A normal install follows the latest commit on GitHub's `main` branch (preview installs follow `v0-testing`), so new commits are detected even before a tagged Release is published. **Update launcher** downloads the exact commit archive and the current setup script, then updates this install folder in place. ESYS_OpenLauncher_Free closes and starts again after setup. Your `workspace\` and `config.json` are kept. Close E-Sys first. Any edits you made in `names\`, `definitions\` or `data\` are backed up to `workspace\backups\` first.
+**Launcher updates** are checked automatically shortly after ESYS_OpenLauncher_Free opens. Existing `v0.1.0` installs should run the current setup script once to install this updater; `workspace\\` and `config.json` are preserved. A normal install follows the latest commit on GitHub's `main` branch (preview installs follow `v0-testing`), so new commits are detected even before a tagged Release is published. **Update launcher** downloads the exact commit archive and the current setup script, then updates this install folder in place. ESYS_OpenLauncher_Free closes and starts again after setup. Your `workspace\` and `config.json` are kept. Close E-Sys first. Any edits you made in `names\`, `definitions\` or `data\` are backed up to `workspace\backups\` first.
 
 **Git clones** follow `origin/main` instead of releases:
 - **Update launcher** runs `git pull --ff-only`, then restarts ESYS_OpenLauncher_Free.
