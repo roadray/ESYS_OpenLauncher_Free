@@ -365,6 +365,13 @@ def install():
         return original_set(self, value)
     tk.Variable.set = translated_set
 
+    original_title = tk.Wm.title
+    def translated_title(self, string=None):
+        if isinstance(string, str):
+            string = tr(string)
+        return original_title(self, string) if string is not None else original_title(self)
+    tk.Wm.title = translated_title
+
     original_insert = tk.Text.insert
     def translated_insert(self, index, chars, *args):
         if isinstance(chars, str):
