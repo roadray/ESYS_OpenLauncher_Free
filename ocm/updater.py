@@ -12,7 +12,7 @@ How it works
     file against the manifest, backs up any of your local edits, and swaps in the three folders.
     Nothing outside names\, definitions\ and data\ is touched (code updates: download a release or
     git pull). A git clone is updated with `git pull --ff-only` instead.
-  - Your workspace (DB, my_names.tsv, settings) is never touched; afterwards OpenLauncher re-applies
+  - Your workspace (DB, my_names.tsv, settings) is never touched; afterwards ESYS_OpenLauncher_Free re-applies
     names so E-Sys picks up the new definitions.
   - Updates only ever come from UPDATE_REPO below (github.com, HTTPS); it can't be changed in settings.
 """
@@ -35,8 +35,8 @@ import config  # noqa: E402
 import defs_manifest as dm  # noqa: E402
 
 # The update source is fixed in code on purpose: it is not a setting, so nothing in config.json (or a
-# tampered settings file) can point OpenLauncher at someone else's repository. Forks change these lines.
-UPDATE_REPO = "roadray/ESYS_OpenLauncher_Free"
+# tampered settings file) can point ESYS_OpenLauncher_Free at someone else's repository. Forks change these lines.
+UPDATE_REPO = "roadray/ESYS_ESYS_OpenLauncher_Free_Free"
 UPDATE_BRANCH = "main"
 MAX_ZIP = 300 * 1024 * 1024
 UA = {"User-Agent": "OpenCAFDMap-updater"}
@@ -199,13 +199,13 @@ SETUP_URL = f"https://github.com/{UPDATE_REPO}/releases/latest/download/OpenLaun
 KEEP = ("workspace", "config.json")             # what setup keeps on an upgrade (must match OpenLauncher-Setup.bat)
 
 # Release channels, by tag (fixed in code like UPDATE_REPO):
-#   v3.x.y        OpenLauncher v3, the current version: GitHub's "latest" release, built from main
+#   v3.x.y        ESYS_OpenLauncher_Free v3, the current version: GitHub's "latest" release, built from main
 #   v3.x.y-rc.N   v3 previews: GitHub pre-releases from the v3-testing branch, followed only by preview installs
-#   v2.x.y        OpenLauncher v2 maintenance releases from the v2 branch, never "latest"
+#   v2.x.y        ESYS_OpenLauncher_Free v2 maintenance releases from the v2 branch, never "latest"
 # An install follows the newest release of its own major version (CHANNEL), never GitHub's "latest" release, so
 # v2 stays on v2 and v3 on v3. Setup is always given the exact tag to install. Names (definitions.json) come from
 # main for every version.
-CHANNEL = 3
+CHANNEL = 0
 PREVIEW_BRANCH = "v3-testing"
 LEGACY_PREVIEW_BRANCHES = ("testing",)          # the v3 preview branch's name before v3.0.0
 TAG_RE = re.compile(r"^v\d+\.\d+\.\d+(-[0-9A-Za-z]+(\.[0-9A-Za-z]+)*)?$")   # the only tags setup is given
@@ -221,7 +221,7 @@ def is_git_clone():
 
 
 def launcher_blocker(cfg=None):
-    """Why this install can't be updated from inside OpenLauncher, or None."""
+    """Why this install can't be updated from inside ESYS_OpenLauncher_Free, or None."""
     if is_git_clone():
         return None if shutil.which("git") else "this is a git clone, but git isn't on PATH"
     if launcher_installed() is None:
@@ -289,20 +289,20 @@ def launcher_check():
 def stable_target():
     """What "Back to stable" installs: the newest v3 release, or the newest v2 one while there is no v3 release."""
     rels = releases()
-    return newest(CHANNEL, False, rels) or newest(CHANNEL - 1, False, rels)
+    return newest(CHANNEL, False, rels)
 
 
 def launcher_update(cfg=None, out=print, version=None):
     """Download the newest setup script and start it for this install folder, in its own console, to install
     exactly `version` ('3.0.1', '3.1.0-rc.1'; default: the newest v3 release), which setup gets as OCM_SETUP_TAG.
     Never "whatever GitHub calls latest". The caller must exit right after: setup replaces the program files
-    (workspace\\ and config.json are kept) and then starts OpenLauncher again."""
+    (workspace\\ and config.json are kept) and then starts ESYS_OpenLauncher_Free again."""
     why = launcher_blocker(cfg)
     if why:
         raise UpdateError(why)
     version = version or launcher_latest()
     if not version:
-        raise UpdateError("there's no OpenLauncher v3 release to install yet")
+        raise UpdateError("there's no ESYS_OpenLauncher_Free v3 release to install yet")
     tag = f"v{version.lstrip('v')}"
     if not TAG_RE.match(tag):
         raise UpdateError(f"not a release tag: {tag}")
@@ -312,7 +312,7 @@ def launcher_update(cfg=None, out=print, version=None):
         raise UpdateError("the downloaded setup script doesn't look like OpenLauncher-Setup.bat; nothing was changed")
     if "OCM_SETUP_TAG" not in text:
         raise UpdateError("the current setup script can't install a chosen release; nothing was changed")
-    tmp = os.path.join(os.environ.get("TEMP") or config.ROOT, "OpenLauncher-update")
+    tmp = os.path.join(os.environ.get("TEMP") or config.ROOT, "ESYS_OpenLauncher_Free-update")
     os.makedirs(tmp, exist_ok=True)
     bat = os.path.join(tmp, "OpenLauncher-Setup.bat")
     with open(bat, "wb") as f:
@@ -322,11 +322,11 @@ def launcher_update(cfg=None, out=print, version=None):
         env.pop(k, None)
     if tag:
         env["OCM_SETUP_TAG"] = tag
-    # wait ~2 s for OpenLauncher to close, run setup; keep the window open only if it failed
+    # wait ~2 s for ESYS_OpenLauncher_Free to close, run setup; keep the window open only if it failed
     # (a string, not a list: cmd /s /c strips only the outer quotes, Python's list quoting would break it)
     cmd = f'cmd /s /c "ping -n 3 127.0.0.1 >nul & call "{bat}" || pause"'
     subprocess.Popen(cmd, env=env, cwd=tmp, creationflags=subprocess.CREATE_NEW_CONSOLE)
-    out(f"Installing OpenLauncher {tag or 'latest release'} in {config.ROOT}; it restarts when setup is done.")
+    out(f"Installing ESYS_OpenLauncher_Free {tag or 'latest release'} in {config.ROOT}; it restarts when setup is done.")
 
 
 # ------------------------------------------------------------------ git clone updates
@@ -335,7 +335,7 @@ def launcher_update(cfg=None, out=print, version=None):
 # commits): it first saves everything, uncommitted changes to a git stash, local commits to a backup branch, then
 # moves the branch to its origin. workspace\ and config.json are git-ignored, so git never touches them.
 GIT_BRANCH = "main"
-GIT_BRANCHES = (GIT_BRANCH, PREVIEW_BRANCH)     # the only branches OpenLauncher follows or switches to
+GIT_BRANCHES = (GIT_BRANCH, PREVIEW_BRANCH)     # the only branches ESYS_OpenLauncher_Free follows or switches to
 
 
 def _git(*args, check=True, timeout=120):
@@ -377,7 +377,7 @@ def git_update(force=False, out=print, target=None):
     """Update the clone to origin/<target> (default: the branch it follows; main or v3-testing to switch).
     Returns True if anything changed."""
     if target is not None and target not in GIT_BRANCHES:
-        raise UpdateError(f"OpenLauncher only follows {' or '.join(GIT_BRANCHES)}, not {target}")
+        raise UpdateError(f"ESYS_OpenLauncher_Free only follows {' or '.join(GIT_BRANCHES)}, not {target}")
     s = git_state(target=target)
     t = s["target"]
     if s["branch"] in LEGACY_PREVIEW_BRANCHES and t == PREVIEW_BRANCH:
@@ -393,8 +393,8 @@ def git_update(force=False, out=print, target=None):
         return True
     stamp = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
     if s["dirty"] or _git("status", "--porcelain"):
-        _git("stash", "push", "--include-untracked", "-m", f"OpenLauncher force update {stamp}")
-        out(f"Your uncommitted changes were saved: git stash list (\"OpenLauncher force update {stamp}\")")
+        _git("stash", "push", "--include-untracked", "-m", f"ESYS_OpenLauncher_Free force update {stamp}")
+        out(f"Your uncommitted changes were saved: git stash list (\"ESYS_OpenLauncher_Free force update {stamp}\")")
     saved = set()
     for ref, label in (("HEAD", s["branch"]), (t, t)):
         sha = _git("rev-parse", "--verify", "--quiet", ref, check=False)
