@@ -200,14 +200,14 @@ KEEP = ("workspace", "config.json")             # what setup keeps on an upgrade
 
 # Release channels, by tag (fixed in code like UPDATE_REPO):
 #   v0.x.y        ESYS_OpenLauncher_Free v0, the current version: GitHub's "latest" release, built from main
-#   v0.x.y-rc.N   v0 previews: GitHub pre-releases from the v3-testing branch, followed only by preview installs
+#   v0.x.y-rc.N   v0 previews: GitHub pre-releases from the v0-testing branch, followed only by preview installs
 #   legacy v2.x.y  ESYS_OpenLauncher_Free v2 maintenance releases from the v2 branch, never "latest"
 # An install follows the newest release of its own major version (CHANNEL), never GitHub's "latest" release, so
 # v2 stays on v2 and v3 on v3. Setup is always given the exact tag to install. Names (definitions.json) come from
 # main for every version.
 CHANNEL = 0
 PREVIEW_BRANCH = "v0-testing"
-LEGACY_PREVIEW_BRANCHES = ()          # the v3 preview branch's name before v3.0.0
+LEGACY_PREVIEW_BRANCHES = ()          # no legacy preview branch aliases
 TAG_RE = re.compile(r"^v\d+\.\d+\.\d+(-[0-9A-Za-z]+(\.[0-9A-Za-z]+)*)?$")   # the only tags setup is given
 
 
@@ -267,7 +267,7 @@ def preview_latest(rels=None):
 
 
 def is_preview():
-    """True on the v3 preview: a pre-release install (VERSION like 3.0.0-rc.6) or a clone on the v3-testing
+    """True on the v0 preview: a pre-release install (VERSION like 0.2.0-rc.1) or a clone on the v0-testing
     branch."""
     if is_git_clone():
         try:
@@ -278,8 +278,7 @@ def is_preview():
 
 
 def launcher_check():
-    """(installed version, newest version for this install, update available?). An install follows the newest v3
-    release; a preview install also the newest v3 preview. Never a v2 release, whatever GitHub calls "latest"."""
+    """(installed version, newest version for this install, update available?). An install follows the newest v0 release; a preview install also follows the newest v0 preview."""
     cur, rels = launcher_installed(), releases()
     found = [v for v in (launcher_latest(rels), preview_latest(rels) if is_preview() else None) if v]
     new = max(found, key=vtuple) if found else None
@@ -374,7 +373,7 @@ def git_state(fetch=True, target=None):
 
 
 def git_update(force=False, out=print, target=None):
-    """Update the clone to origin/<target> (default: the branch it follows; main or v3-testing to switch).
+    """Update the clone to origin/<target> (default: the branch it follows; main or v0-testing to switch).
     Returns True if anything changed."""
     if target is not None and target not in GIT_BRANCHES:
         raise UpdateError(f"ESYS_OpenLauncher_Free only follows {' or '.join(GIT_BRANCHES)}, not {target}")
