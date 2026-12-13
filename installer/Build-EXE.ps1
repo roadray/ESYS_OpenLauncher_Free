@@ -15,9 +15,25 @@ $Log = Join-Path $env:TEMP 'ESYS_OpenLauncher_Free-Build-EXE.log'
 
 function Write-Step([string]$Message) { Write-Host $Message -ForegroundColor Cyan }
 
-function ConvertTo-ProcessArgument([string]$Value) {
-    $escaped = $Value -replace '(\\*)"', '$1$1\"'
-    $escaped = $escaped -replace '(\\+)function Find-Python {
+function Invoke-PythonProcess([string[]]$Arguments, [string]$Label) {
+    $stdout = Join-Path $env:TEMP ("ESYS_OpenLauncher-" + [guid]::NewGuid().ToString('N') + ".out")
+    $stderr = Join-Path $env:TEMP ("ESYS_OpenLauncher-" + [guid]::NewGuid().ToString('N') + ".err")
+    try {
+        $quotedArgs = @($Arguments | ForEach-Object { '"' + ([string]$_).Replace('"','\"') + '"' })
+        $argumentLine = $quotedArgs -join ' '
+        Write-Step ("Running " + $Label + " with: " + $PyExe + " " + $argumentLine)
+        $process = Start-Process -FilePath $PyExe -ArgumentList $argumentLine -Wait -PassThru -NoNewWindow -RedirectStandardOutput $stdout -RedirectStandardError $stderr
+        if (Test-Path -LiteralPath $stdout) { Get-Content -LiteralPath $stdout | ForEach-Object { Write-Host $_ } }
+        if (Test-Path -LiteralPath $stderr) { Get-Content -LiteralPath $stderr | ForEach-Object { Write-Host $_ -ForegroundColor DarkYellow } }
+        return [int]$process.ExitCode
+    } catch {
+        throw ("Could not start " + $Label + ". Python executable='" + $PyExe + "'; details=" + $_.Exception.Message)
+    } finally {
+        Remove-Item -LiteralPath $stdout, $stderr -Force -ErrorAction SilentlyContinue
+    }
+}
+
+function Find-Python {
     if ($PythonPath) {
         if (-not (Test-Path -LiteralPath $PythonPath)) { throw "Python executable not found: $PythonPath" }
         $explicitPython = (Resolve-Path -LiteralPath $PythonPath).Path
