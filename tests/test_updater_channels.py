@@ -29,6 +29,7 @@ class LiveBranchUpdates(unittest.TestCase):
                 mock.patch.object(U, "is_git_clone", return_value=False),
                 mock.patch.object(U, "is_preview", return_value=preview),
                 mock.patch.object(U, "latest_branch_commit", return_value=latest),
+                mock.patch.object(U, "_get", return_value=b"v0.1.1\\n"),
             ]
             for p in patches:
                 p.start()
@@ -48,9 +49,14 @@ class LiveBranchUpdates(unittest.TestCase):
         result, _ = self.check(preview=True)
         self.assertEqual(result, ("0.1.0", "v0-testing@" + SHA_B, True))
 
-    def test_legacy_install_records_baseline_without_forcing_update(self):
-        result, saved = self.check(marker=None)
-        self.assertEqual(result, ("0.1.0", "0.1.0", False))
+    def test_older_legacy_install_is_offered_current_branch(self):
+        result, saved = self.check(marker=None, installed="0.1.0")
+        self.assertEqual(result, ("0.1.0", "main@" + SHA_B, True))
+        self.assertIsNone(saved)
+
+    def test_same_version_legacy_install_records_baseline(self):
+        result, saved = self.check(marker=None, installed="0.1.1")
+        self.assertEqual(result, ("0.1.1", "0.1.1", False))
         self.assertEqual(saved, SHA_B)
 
     def test_setup_is_invoked_with_exact_commit_and_branch(self):
