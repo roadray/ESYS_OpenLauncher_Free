@@ -1,19 +1,10 @@
 @echo off
-rem ESYS_OpenLauncher_Free setup (Open CAFD Map): installs or upgrades ESYS_OpenLauncher_Free from the latest GitHub release.
-rem Double-click it. No admin rights or git needed. Re-run it any time to upgrade (your workspace and
-rem settings are kept). The PowerShell part below the marker does the work.
-rem
-rem Unattended / offline use (optional environment variables):
-rem   OCM_SETUP_DIR=<folder>   install folder (default %LOCALAPPDATA%\ESYS_OpenLauncher_Free)
-rem   OCM_SETUP_ZIP=<file>     install from a downloaded OpenCAFDMap.zip instead of GitHub
-rem   OCM_SETUP_TAG=<tag>      install that release (e.g. v0.1.0, or a v0 preview v0.2.0-rc.1) instead of the latest
-rem An existing ESYS_OpenLauncher_Free v2 install is asked whether to upgrade to v3 or stay on v2 (updated unattended
-rem from ESYS_OpenLauncher_Free v2, it stays on v2).
-rem   OCM_SETUP_QUIET=1        no questions (Python is not installed automatically in quiet mode)
-rem   OCM_SETUP_NO_SHORTCUTS=1 / OCM_SETUP_NO_LAUNCH=1
+rem ESYS_OpenLauncher_Free v0.1.0 - Windows installer / updater
+rem UTF-8 without BOM. Existing workspace and config.json are preserved.
 setlocal
+chcp 65001 >nul
 set "OCM_SETUP_SELF=%~f0"
-powershell -NoProfile -ExecutionPolicy Bypass -Command "$s=[IO.File]::ReadAllText($env:OCM_SETUP_SELF); Invoke-Expression $s.Substring($s.IndexOf('#'+'PS-START'))"
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$s=[IO.File]::ReadAllText($env:OCM_SETUP_SELF,[Text.Encoding]::UTF8); Invoke-Expression $s.Substring($s.IndexOf('#'+'PS-START'))"
 set "RC=%ERRORLEVEL%"
 if not "%OCM_SETUP_QUIET%"=="1" pause
 exit /b %RC%
@@ -21,20 +12,22 @@ exit /b %RC%
 #PS-START
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
-$Repo = 'roadray/ESYS_OpenLauncher_Free'          # fixed on purpose: setup only installs from this repository
+[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+$Repo = 'roadray/ESYS_OpenLauncher_Free'
+$RepoUrl = 'https://github.com/roadray/ESYS_OpenLauncher_Free'
 $Quiet = $env:OCM_SETUP_QUIET -eq '1'
-$Keep = @('workspace', 'config.json')     # never touched by an upgrade
+$Keep = @('workspace', 'config.json')
 
 function Say($t, $c = 'Gray') { Write-Host $t -ForegroundColor $c }
 function Ask($q, $default) {
     if ($Quiet) { return $default }
     $a = Read-Host "$q [$default]"
-    if ([string]::IsNullOrWhiteSpace($a)) { return $default } else { return $a.Trim() }
+    if ([string]::IsNullOrWhiteSpace($a)) { return $default }
+    return $a.Trim()
 }
-function Fail($t) { Say "`n$t" 'Red'; exit 1 }
+function Fail($t) { Say "`n[오류] $t" 'Red'; exit 1 }
 
 function Find-Python {
-    # a real Python 3.10+ with tkinter (the Microsoft Store "python" stub doesn't count)
     $cands = @()
     if (Get-Command py -ErrorAction SilentlyContinue) { $cands += ,@('py', '-3') }
     if (Get-Command python -ErrorAction SilentlyContinue) { $cands += ,@('python') }
@@ -44,118 +37,72 @@ function Find-Python {
     }
     foreach ($c in $cands) {
         try {
-            $args2 = @($c | Select-Object -Skip 1) + @('-c', 'import sys, tkinter; print(sys.executable); print(sys.version_info >= (3, 10))')
-            $out = & $c[0] @args2 2>$null
-            if ($LASTEXITCODE -eq 0 -and $out.Count -ge 2 -and $out[1] -eq 'True') { return $out[0] }
+            $a = @($c | Select-Object -Skip 1) + @('-c', 'import sys, tkinter; print(sys.executable); print(sys.version_info >= (3, 10))')
+            $o = & $c[0] @a 2>$null
+            if ($LASTEXITCODE -eq 0 -and $o.Count -ge 2 -and $o[1] -eq 'True') { return $o[0] }
         } catch { }
     }
     return $null
 }
 
-Say "ESYS_OpenLauncher_Free Setup" 'Cyan'
-Say "Readable coding names for E-Sys, built from your own psdzdata. https://github.com/$Repo`n"
-
-# ---- install folder
+Say 'ESYS_OpenLauncher_Free 설치 프로그램' 'Cyan'
+Say '버전: v0.1.0'
+Say "저장소: $RepoUrl`n"
 $default = if ($env:OCM_SETUP_DIR) { $env:OCM_SETUP_DIR } else { Join-Path $env:LOCALAPPDATA 'ESYS_OpenLauncher_Free' }
-$dir = [IO.Path]::GetFullPath((Ask 'Install folder' $default))
+$dir = [IO.Path]::GetFullPath((Ask '설치 폴더' $default))
 $upgrade = Test-Path (Join-Path $dir 'openlauncher.py')
-if (Test-Path (Join-Path $dir '.git')) { Fail "$dir is a git clone - update it with 'git pull' instead." }
+if (Test-Path (Join-Path $dir '.git')) { Fail 'Git으로 복제한 폴더입니다. 해당 폴더에서는 git pull로 업데이트하세요.' }
 if ((Test-Path $dir) -and -not $upgrade -and (Get-ChildItem $dir -Force | Select-Object -First 1)) {
-    Fail "$dir exists and isn't an ESYS_OpenLauncher_Free install. Choose an empty or new folder."
+    Fail '선택한 폴더가 비어 있지 않고 기존 설치 폴더도 아닙니다. 새 폴더를 선택하세요.'
 }
 
-# ---- Python
 $py = Find-Python
 if (-not $py) {
-    Say "Python 3.10+ (with tkinter) was not found. ESYS_OpenLauncher_Free needs it." 'Yellow'
+    Say 'Python 3.10 이상 및 tkinter가 필요합니다.' 'Yellow'
     if (-not $Quiet -and (Get-Command winget -ErrorAction SilentlyContinue) -and
-        ((Ask 'Install Python 3.12 now with winget? (y/n)' 'y') -match '^[yY]')) {
+        ((Ask 'winget으로 Python 3.12를 설치할까요? (y/n)' 'y') -match '^[yY]')) {
         winget install -e --id Python.Python.3.12 --scope user
         $py = Find-Python
     }
-    if (-not $py) { Fail "Install Python from https://www.python.org/downloads/ (tick 'Add python.exe to PATH'), then run setup again." }
+    if (-not $py) { Fail "Python을 설치한 뒤 다시 실행하세요: https://www.python.org/downloads/" }
 }
 $pyw = Join-Path (Split-Path $py) 'pythonw.exe'
 if (-not (Test-Path $pyw)) { $pyw = $py }
 Say "Python: $py"
 
-# ---- which release
-# '' = GitHub's latest release (ESYS_OpenLauncher_Free v0). The copy of this script on the v2 branch (attached to v2
-# releases) says 'v2', so it installs and upgrades ESYS_OpenLauncher_Free v2.
-$Channel = ''
-function Get-NewestStable($major) {
-    [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
-    $best = $null
-    foreach ($r in (Invoke-RestMethod "https://api.github.com/repos/$Repo/releases?per_page=100" -UseBasicParsing)) {
-        if ($r.draft -or $r.prerelease -or $r.tag_name -notmatch "^v$major\.\d+\.\d+$") { continue }
-        $v = [version]$r.tag_name.Substring(1)
-        if (-not $best -or $v -gt $best) { $best = $v }
-    }
-    if ($best) { return "v$best" } else { return $null }
-}
-$tag = $env:OCM_SETUP_TAG
-if (-not $tag -and -not $env:OCM_SETUP_ZIP) {
-    $installed = if ($upgrade -and (Test-Path (Join-Path $dir 'VERSION'))) { (Get-Content (Join-Path $dir 'VERSION') -Raw).Trim().TrimStart('v') } else { '' }
-    $major = $null
-    if ($Channel -eq 'v2') {
-        $major = 2
-    } elseif ($installed -match '^2\.\d+\.\d+$') {
-        if ($Quiet -and $env:OCM_SETUP_DIR) {
-            # ESYS_OpenLauncher_Free v2.3.10 and older update themselves with the latest release's setup and no tag: keep them on v2
-            $major = 2
-        } elseif ((Ask "This folder has ESYS_OpenLauncher_Free v$installed. Upgrade to v0 (0) or keep v2 and update it (2)?" '0') -match '^\s*2') {
-            $major = 2
-        }
-    }
-    if ($major) {
-        try { $tag = Get-NewestStable $major } catch { Fail "Couldn't look up the newest ESYS_OpenLauncher_Free v$major release on GitHub ($($_.Exception.Message)). Nothing was installed." }
-        if (-not $tag) { Fail "There's no ESYS_OpenLauncher_Free v$major release on GitHub. Nothing was installed." }
-        Say "Staying on ESYS_OpenLauncher_Free v${major}: installing $tag"
-    }
-}
-
-# ---- get the release
-$tmp = Join-Path $env:TEMP ("ocm-setup-" + [guid]::NewGuid().ToString('N'))
+$tmp = Join-Path $env:TEMP ("esys-openlauncher-setup-" + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory $tmp | Out-Null
 try {
-    $zip = Join-Path $tmp 'OpenCAFDMap.zip'
+    $zip = Join-Path $tmp 'source.zip'
+    $tag = $env:OCM_SETUP_TAG
     if ($env:OCM_SETUP_ZIP) {
-        Say "Using $env:OCM_SETUP_ZIP"
+        Say '지정한 ZIP 파일을 사용합니다.'
         Copy-Item $env:OCM_SETUP_ZIP $zip
-    } else {
-        if ($tag) {
-            # a specific release of this repository only (ESYS_OpenLauncher_Free's updater always passes the exact tag)
-            if ($tag -notmatch '^v\d+\.\d+\.\d+(-[0-9A-Za-z]+(\.[0-9A-Za-z]+)*)?$') {
-                Fail "OCM_SETUP_TAG '$tag' is not a release tag. Nothing was installed."
-            }
-            $base = "https://github.com/$Repo/releases/download/$tag"
-            Say "Downloading release $tag from github.com/$Repo ..."
-        } else {
-            $base = "https://github.com/$Repo/releases/latest/download"
-            Say "Downloading the latest release from github.com/$Repo ..."
+    } elseif ($tag) {
+        if ($tag -notmatch '^v0\.\d+\.\d+(-[0-9A-Za-z]+(\.[0-9A-Za-z]+)*)?$') {
+            Fail "지원하지 않는 버전 태그입니다: $tag"
         }
+        Say "$tag 버전을 다운로드합니다."
         [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
-        Invoke-WebRequest "$base/OpenCAFDMap.zip" -OutFile $zip -UseBasicParsing
-        # saved to a file: GitHub serves it as application/octet-stream, which Windows PowerShell 5.1
-        # would otherwise hand back as raw bytes instead of text
-        Invoke-WebRequest "$base/OpenCAFDMap.zip.sha256" -OutFile "$zip.sha256" -UseBasicParsing
-        $want = ((Get-Content "$zip.sha256" -Raw).Trim() -split '\s+')[0].ToLower()
-        $got = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLower()
-        if ($want -ne $got) { Fail "Checksum mismatch - the download is damaged. Nothing was installed." }
-        Say "Checksum OK"
+        Invoke-WebRequest "$RepoUrl/archive/refs/tags/$tag.zip" -OutFile $zip -UseBasicParsing
+    } else {
+        Say 'GitHub main 브랜치의 최신 소스를 다운로드합니다.'
+        [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+        Invoke-WebRequest "$RepoUrl/archive/refs/heads/main.zip" -OutFile $zip -UseBasicParsing
     }
-    $new = Join-Path $tmp 'new'
-    Expand-Archive $zip $new
-    if (-not (Test-Path (Join-Path $new 'openlauncher.py'))) { Fail "That zip isn't an ESYS_OpenLauncher_Free release." }
-    $version = if (Test-Path (Join-Path $new 'VERSION')) { (Get-Content (Join-Path $new 'VERSION') -Raw).Trim() } else { '?' }
 
-    # ---- install / upgrade (workspace\ and config.json are kept)
-    New-Item -ItemType Directory $dir -Force | Out-Null
+    $extract = Join-Path $tmp 'extract'
+    Expand-Archive -LiteralPath $zip -DestinationPath $extract -Force
+    $entry = Get-ChildItem $extract -Filter 'openlauncher.py' -Recurse -File | Select-Object -First 1
+    if (-not $entry) { Fail '다운로드한 ZIP에서 openlauncher.py를 찾지 못했습니다.' }
+    $new = $entry.Directory.FullName
+    $version = if (Test-Path (Join-Path $new 'VERSION')) { (Get-Content (Join-Path $new 'VERSION') -Raw).Trim() } else { 'v0.1.0' }
     if ($upgrade) {
-        Say "Upgrading $dir to $version (keeping your workspace and settings)"
+        Say "$version 업데이트 중... (workspace와 config.json은 보존됩니다.)" 'Yellow'
         Get-ChildItem $dir -Force | Where-Object { $Keep -notcontains $_.Name } | Remove-Item -Recurse -Force
     } else {
-        Say "Installing ESYS_OpenLauncher_Free $version to $dir"
+        Say "$version 설치 중..." 'Yellow'
+        New-Item -ItemType Directory $dir -Force | Out-Null
     }
     Get-ChildItem $new -Force | Where-Object { $Keep -notcontains $_.Name } | Copy-Item -Destination $dir -Recurse -Force
     Get-ChildItem $dir -Recurse -File | Unblock-File -ErrorAction SilentlyContinue
@@ -163,25 +110,25 @@ try {
     Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue
 }
 
-# ---- shortcuts
 if ($env:OCM_SETUP_NO_SHORTCUTS -ne '1') {
-    $sh = New-Object -ComObject WScript.Shell
+    $shell = New-Object -ComObject WScript.Shell
     $places = @([Environment]::GetFolderPath('Desktop'), [Environment]::GetFolderPath('Programs'))
-    foreach ($p in $places) {
-        $l = $sh.CreateShortcut((Join-Path $p 'ESYS_OpenLauncher_Free.lnk'))
-        $l.TargetPath = $pyw
-        $l.Arguments = '"' + (Join-Path $dir 'openlauncher.py') + '"'
-        $l.WorkingDirectory = $dir
-        $l.IconLocation = (Join-Path $dir 'assets\openlauncher.ico')
-        $l.Description = 'ESYS_OpenLauncher_Free - Open CAFD Map'
-        $l.Save()
+    foreach ($place in $places) {
+        if (-not (Test-Path $place)) { New-Item -ItemType Directory $place -Force | Out-Null }
+        $lnk = $shell.CreateShortcut((Join-Path $place 'ESYS_OpenLauncher_Free.lnk'))
+        $lnk.TargetPath = $pyw
+        $lnk.Arguments = '"' + (Join-Path $dir 'openlauncher.py') + '"'
+        $lnk.WorkingDirectory = $dir
+        $ico = Join-Path $dir 'assets\openlauncher.ico'
+        if (Test-Path $ico) { $lnk.IconLocation = $ico }
+        $lnk.Description = 'ESYS_OpenLauncher_Free v0.1.0'
+        $lnk.Save()
     }
-    Say "Shortcuts: Desktop and Start menu (ESYS_OpenLauncher_Free)"
+    Say '바탕 화면 및 시작 메뉴 바로가기를 만들었습니다.'
 }
-
-Say "`nDone. ESYS_OpenLauncher_Free $version is installed in $dir" 'Green'
-Say "Run setup again any time to upgrade. To uninstall: delete that folder and the ESYS_OpenLauncher_Free shortcuts."
-if ($env:OCM_SETUP_NO_LAUNCH -ne '1' -and ((Ask 'Start ESYS_OpenLauncher_Free now? (y/n)' 'y') -match '^[yY]')) {
+Say "`n설치 완료: ESYS_OpenLauncher_Free $version" 'Green'
+Say "설치 위치: $dir"
+if ($env:OCM_SETUP_NO_LAUNCH -ne '1' -and ((Ask '지금 런처를 실행할까요? (y/n)' 'y') -match '^[yY]')) {
     Start-Process $pyw -ArgumentList ('"' + (Join-Path $dir 'openlauncher.py') + '"') -WorkingDirectory $dir
 }
 exit 0
