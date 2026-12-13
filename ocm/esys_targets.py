@@ -77,3 +77,22 @@ def explain(chassis):
 def target_label(target):
     alias = TARGET_ALIASES.get(target)
     return f"{target} ({alias})" if alias else target
+
+
+def target_series(target):
+    """VehicleInfo target -> the chassis/Series entries E-Sys associates with it."""
+    key = (target or "").strip().upper()
+    return TARGET_CHASSIS.get(key, [])
+
+
+def explain_istep(value):
+    """Resolve an I-step such as F001_26_03_550_V_004_000_000 to its VehicleInfo and Series list."""
+    raw = (value or "").strip().upper()
+    match = re.match(r"^([A-Z]{1,4}\\d{2,3})(?:[_-]|$)", raw)
+    if not match:
+        return "Enter an I-step, e.g. F001_26_03_550_V_004_000_000"
+    vehicle_info = match.group(1)
+    series = target_series(vehicle_info)
+    if not series:
+        return f"VehicleInfo={vehicle_info}  >  Series= not found in the installed psdzdata tables"
+    return f"VehicleInfo={vehicle_info}  >  Series= {', '.join(series)}"
