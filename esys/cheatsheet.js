@@ -380,7 +380,7 @@
     head.add(refresh, gbc(3, 2, 0));
     p.add(head, Awt.BorderLayout.NORTH);
 
-    var state = { ix: null, tree: null, codes: [], view: [], sel: null, selected: [] };
+    var state = { ix: null, tree: null, codes: [], view: [], sel: null, selected: [], detailRows: [] };
     var codeCols = ["Status", "Description", "Sheet"].map(tr);
     var codeModel = new Sw.table.AbstractTableModel({
       getRowCount: function () { return state.view.length; },
@@ -393,11 +393,11 @@
     });
     var stepCols = ["Status", "Group", "Function", "Byte / mask", "Current", "Target", "Sheet comment"].map(tr);
     var stepModel = new Sw.table.AbstractTableModel({
-      getRowCount: function () { return state.sel ? state.sel.results.length : 0; },
+      getRowCount: function () { return state.detailRows.length; },
       getColumnCount: function () { return stepCols.length; },
       getColumnName: function (c) { return stepCols[c]; },
       getValueAt: function (r, c) {
-        var x = state.sel.results[r], s = x.step;
+        var item = state.detailRows[r], x = item.result, s = x.step;
         switch (c) {
           case 0: return STATUS[x.status].text;
           case 1: return s.addr + (x.hit && x.hit.group ? "  " + x.hit.group : "");
@@ -427,10 +427,10 @@
     codeTable.getColumnModel().getColumn(1).setPreferredWidth(330);
     codeTable.getColumnModel().getColumn(2).setPreferredWidth(110);
     var stepTable = new Sw.JTable(stepModel);
-    stepTable.setDefaultRenderer(java.lang.Object.class, statusRenderer(function (r) { return state.sel.results[r].status; }));
+    stepTable.setDefaultRenderer(java.lang.Object.class, statusRenderer(function (r) { return state.detailRows[r].result.status; }));
     stepTable.setSelectionMode(Sw.ListSelectionModel.SINGLE_SELECTION);
     var detail = new Sw.JLabel(" ");
-    // Visible list of all selected cheats; selecting one changes only the detail view.
+    // Visible list of all selected cheats; the table below always aggregates every selected entry.
     var selectedModel = new Sw.DefaultListModel();
     var selectedList = new Sw.JList(selectedModel);
     selectedList.setVisibleRowCount(4);
@@ -473,9 +473,9 @@
       if (e.getValueIsAdjusting()) return;
       var index = selectedList.getSelectedIndex();
       if (index >= 0 && index < state.selected.length) {
-        state.sel = state.selected[index];
-        stepModel.fireTableDataChanged();
-        detail.setText("<html><b>" + state.sel.code.desc + "</b>  (" + state.sel.code.sheet + ", " + state.sel.code.kind + ")</html>");
+        var entry = state.selected[index];
+        detail.setText("<html><b>" + entry.code.desc + "</b>  (" + entry.code.sheet + ", " + entry.code.kind + ") — " +
+          state.detailRows.length + " FDL functions from " + state.selected.length + " selected cheats are shown below.</html>");
       }
     });
     var vsplit = new Sw.JSplitPane(Sw.JSplitPane.VERTICAL_SPLIT, new Sw.JScrollPane(codeTable), stepPanel);
@@ -492,7 +492,7 @@
         return true;
       });
       codeModel.fireTableDataChanged();
-      state.sel = null; state.selected = [];
+      state.sel = null; state.selected = []; state.detailRows = [];
       selectedModel.clear();
       stepModel.fireTableDataChanged(); detail.setText(" ");
     }
@@ -531,21 +531,29 @@
       }
       state.selected = selected;
       state.sel = selected.length ? selected[0] : null;
+      state.detailRows = [];
+      selected.forEach(function (entry) {
+        entry.results.forEach(function (result) {
+          state.detailRows.push({ entry: entry, result: result });
+        });
+      });
       updateSelectedList(selected);
       if (selected.length) selectedList.setSelectedIndex(0);
       else selectedList.clearSelection();
       stepModel.fireTableDataChanged();
-      detail.setText(selected.length > 1 ? "<html><b>" + selected.length + " cheat sheet entries selected — choose one above to inspect</b></html>" :
-        (state.sel ? "<html><b>" + state.sel.code.desc + "</b>  (" + state.sel.code.sheet + ", " + state.sel.code.kind + ")</html>" : " "));
+      detail.setText(selected.length ? "<html><b>" + selected.length + " cheat sheet entries selected — " +
+        state.detailRows.length + " FDL functions shown below</b></html>" : " ");
     });
     show.addActionListener(function () { filterView(); });
     sheetBox.addActionListener(function () { filterView(); });
     search.addActionListener(function () { filterView(); });
     refresh.addActionListener(function () { if (sheetsByCafd !== null) loadSheets(); ui.reload(); });
     bGo.addActionListener(function () {
-      if (!state.sel) { status.setText(tr("Pick an entry first.")); return; }
-      var i = Math.max(0, stepTable.getSelectedRow()), r = state.sel.results[i];
+      if (!state.selected.length) { status.setText(tr("Pick an entry first.")); return; }
+      var i = stepTable.getSelectedRow(); if (i < 0) i = 0;
+      var item = state.detailRows[i], r = item && item.result;
       if (!r || !r.hit) { status.setText(tr("That function isn't in this CAFD version.")); return; }
+      state.sel = item.entry;
       goTo(state.tree, r.hit.node);
       status.setText(" ");
     });
