@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
 r"""Run E-Sys: headless helper scripts, or E-Sys itself with Open CAFD Map's labels.
 
-    python ocm\esys.py launch          start E-Sys with Open CAFD Map (same as the OpenLauncher button)
+    python ocm\esys.py launch          start E-Sys with Open CAFD Map (same as the ESYS_OpenLauncher_Free button)
     python ocm\esys.py run <script.js> [args...]   headless Nashorn script on E-Sys's classpath
 
 How the labelling gets into E-Sys
-  Only through OpenLauncher. E-Sys is started in a NEW process with E-Sys's own JRE, classpath and
+  Only through ESYS_OpenLauncher_Free. E-Sys is started in a NEW process with E-Sys's own JRE, classpath and
   VM options (as in E-Sys.bat), but with Java's built-in JavaScript runner as the entry point:
   esys\bootstrap.js loads esys\agent.js and then calls E-Sys's normal main class.
   - nothing is written into the E-Sys folder (no patched .bat, jar, config or -javaagent hook);
   - E-Sys started any other way (E-Sys.exe, E-Sys.bat, another launcher) never sees our code;
-  - bootstrap.js and agent.js refuse to run unless OpenLauncher's -Docm.launcher flag is present.
+  - bootstrap.js and agent.js refuse to run unless ESYS_OpenLauncher_Free's -Docm.launcher flag is present.
 """
 import datetime
 import functools
@@ -45,7 +45,7 @@ def check_esys(cfg):
     missing = [p for p in need if not os.path.exists(p)]
     if not d or missing:
         raise SystemExit(f"E-Sys not found in '{d}' (missing {', '.join(missing) or 'folder'}). "
-                         "Set the E-Sys folder in OpenLauncher.")
+                         "Set the E-Sys folder in ESYS_OpenLauncher_Free.")
     return d
 
 
@@ -308,7 +308,7 @@ def prepare(cfg=None, out=print):
     return pr.returncode
 
 
-# Launch options (OpenLauncher > Launch options; config.json). All on by default; "launch_clean" starts E-Sys.bat as is.
+# Launch options (ESYS_OpenLauncher_Free > Launch options; config.json). All on by default; "launch_clean" starts E-Sys.bat as is.
 LAUNCH_OPTIONS = [  # key, label, help
     ("launch_labels", "Name Injection", "Names and value labels in the CAF / FDL trees and the vehicle profile"),
     ("launch_on_demand", "Build labels on demand", "New CAFD versions are labelled in the background"),
@@ -333,15 +333,15 @@ def options_off(cfg):
 
 
 def splash_image():
-    """OpenLauncher's animated splash (assets/openlauncher.gif); E-Sys's own splash.gif if it's missing."""
+    """ESYS_OpenLauncher_Free's animated splash (assets/openlauncher.gif); E-Sys's own splash.gif if it's missing."""
     own = os.path.join(config.ROOT, "assets", "openlauncher.gif")
     return own if os.path.exists(own) else "../splash.gif"
 
 
 def launch_clean(cfg=None):
-    """Clean boot (troubleshooting): run the E-Sys folder's own E-Sys.bat exactly as it is - none of OpenLauncher's
+    """Clean boot (troubleshooting): run the E-Sys folder's own E-Sys.bat exactly as it is - none of ESYS_OpenLauncher_Free's
     launch changes, no agent, the normal environment. Returns the process of the .bat (E-Sys.bat starts javaw itself
-    and exits), so OpenLauncher can't watch E-Sys's startup in this mode."""
+    and exits), so ESYS_OpenLauncher_Free can't watch E-Sys's startup in this mode."""
     cfg = cfg or config.load()
     d = check_esys(cfg)
     bat = os.path.join(d, "E-Sys.bat")
@@ -351,7 +351,7 @@ def launch_clean(cfg=None):
                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
-# OpenLauncher > Settings > E-Sys UI scale: for E-Sys started by OpenLauncher only, overrides E-Sys's own UI.Scale
+# ESYS_OpenLauncher_Free > Settings > E-Sys UI scale: for E-Sys started by ESYS_OpenLauncher_Free only, overrides E-Sys's own UI.Scale
 # (config\Esys.properties, which isn't changed). "" = E-Sys's own setting. A fixed scale can stop the window from being
 # redrawn in the wrong places when Windows scales the display (125 %, 150 %, ...).
 UI_SCALES = [("", "E-Sys default (its own UI.Scale)"), ("1", "1 - no scaling"), ("1.25", "1.25"), ("1.5", "1.5"),
@@ -371,7 +371,7 @@ def ui_scale_value(text):
     m = re.match(r"^\d+(\.\d+)?$", t.split(" ")[0]) if t else None
     return m.group(0) if m else ""
 
-# OpenLauncher > Settings > E-Sys language: for E-Sys started by OpenLauncher only. E-Sys picks its language once while
+# ESYS_OpenLauncher_Free > Settings > E-Sys language: for E-Sys started by ESYS_OpenLauncher_Free only. E-Sys picks its language once while
 # it starts, from language= in config\Esys.properties (which isn't changed): esys/bootstrap.js sets it in E-Sys's
 # settings in memory for that start-up. "" = E-Sys's own setting.
 ESYS_LANGUAGES = [("", "E-Sys default (its own language setting)"), ("en", "English"), ("de", "German (Deutsch)")]
@@ -391,7 +391,7 @@ def esys_language_value(text):
 
 
 def vm_options(cfg, spec):
-    """E-Sys's VM options (from its E-Sys.bat), with OpenLauncher's UI-scale override when one is set."""
+    """E-Sys's VM options (from its E-Sys.bat), with ESYS_OpenLauncher_Free's UI-scale override when one is set."""
     opts = list(spec["vm_options"])
     scale = ui_scale_value(cfg.get("esys_ui_scale"))
     if scale:
@@ -455,14 +455,14 @@ def launch(cfg=None):
             pass
     lf = open(log, "w", encoding="utf-8")
     off = options_off(cfg)
-    lf.write(f"# OpenLauncher {config.app_version() or '(source checkout)'} starting E-Sys {datetime.datetime.now():%Y-%m-%d %H:%M:%S}\n"
+    lf.write(f"# ESYS_OpenLauncher_Free {config.app_version() or '(source checkout)'} starting E-Sys {datetime.datetime.now():%Y-%m-%d %H:%M:%S}\n"
              f"# E-Sys {esys_version(d) or '?'} in {d}, Java {java_major(d) or '?'}\n"
              f"# launch recipe: {spec['source']}; main class {spec['main']}; working folder {spec['cwd']}\n"
              + (f"# options in E-Sys.bat not used: {' '.join(spec['dropped'])}\n" if spec["dropped"] else "")
              + (f"# launch options off: {', '.join(off)}\n" if off else "")
-             + (f"# UI scale set in OpenLauncher: {ui_scale_value(cfg.get('esys_ui_scale'))}\n"
+             + (f"# UI scale set in ESYS_OpenLauncher_Free: {ui_scale_value(cfg.get('esys_ui_scale'))}\n"
                 if ui_scale_value(cfg.get("esys_ui_scale")) else "")
-             + (f"# E-Sys language set in OpenLauncher: {esys_language_label(cfg.get('esys_language'))}\n"
+             + (f"# E-Sys language set in ESYS_OpenLauncher_Free: {esys_language_label(cfg.get('esys_language'))}\n"
                 if esys_language_value(cfg.get("esys_language")) else "")
              + f"# command: {subprocess.list2cmdline(cmd)}\n\n")
     lf.flush()
