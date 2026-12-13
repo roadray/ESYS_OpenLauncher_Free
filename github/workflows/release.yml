@@ -1,6 +1,6 @@
 # Push a version tag to publish a GitHub Release with OpenCAFDMap.zip, its SHA-256 and OpenLauncher-Setup.bat.
 # The same file on every branch; the tag decides the channel (see ocm/updater.py, CONTRIBUTING.md):
-#   v3.x.y       from main        ESYS_OpenLauncher_Free v3, GitHub's "latest" release (setup installs it by default)
+#   v0.x.y       from main        ESYS_OpenLauncher_Free v0, GitHub's "latest" release (setup installs it by default)
 #   v3.x.y-rc.N  from v3-testing  v3 preview: a pre-release, never "latest", no setup attached
 #   v2.x.y       from v2          ESYS_OpenLauncher_Free v2 maintenance release: never "latest"; its setup installs v2
 name: release
