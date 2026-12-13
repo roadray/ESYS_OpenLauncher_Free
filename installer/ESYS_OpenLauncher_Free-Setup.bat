@@ -6,7 +6,7 @@ chcp 65001 >nul
 set "OCM_SETUP_SELF=%~f0"
 powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -Command "$ErrorActionPreference='Stop'; try { $s=[IO.File]::ReadAllText($env:OCM_SETUP_SELF,[Text.Encoding]::UTF8); $i=$s.IndexOf('#PS-START'); if($i -lt 0){ throw 'PowerShell installer section (#PS-START) was not found.' }; $code=$s.Substring($i+9); & ([scriptblock]::Create($code)) } catch { Write-Host ('[FATAL] ' + $_.Exception.Message) -ForegroundColor Red; exit 1 }"
 set "RC=%ERRORLEVEL%"
-if not "%OCM_SETUP_QUIET%"=="1" (
+if not "%OCM_SETUP_NO_PAUSE%"=="1" (
   echo.
   if not "%RC%"=="0" echo [오류] 설치가 실패했습니다. 위 메시지를 확인하세요.
   if "%RC%"=="0" echo 설치 프로그램이 종료되었습니다.
