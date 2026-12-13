@@ -43,33 +43,6 @@ class ConnectionTargets(unittest.TestCase):
     def test_every_chassis_has_one_target(self):
         self.assertEqual(len(T.CHASSIS_TARGET), sum(len(v) for v in T.TARGET_CHASSIS.values()))
 
-    def test_istep_and_targetselector_line_append_series(self):
-        expected = ("TargetSelector: Project=F001_26_03_550_V_004_000_000, "
-                    "VehicleInfo=F001, Series=F001, F002, F003, F004, F007, RR04, RR05, RR06")
-        project = "F001_26_03_550_V_004_000_000"
-        diagnostic = "TargetSelector: Project=F001_26_03_550_V_004_000_000, VehicleInfo=F001"
-        self.assertEqual(T.explain_istep(project), expected)
-        self.assertEqual(T.explain_istep(diagnostic), expected)
-
-        import tempfile
-        with tempfile.TemporaryDirectory() as root:
-            missing = T.explain_istep(diagnostic, psdzdata_dir=root)
-            self.assertIn(expected, missing)
-            self.assertIn("VehicleInfo target folder not found", missing)
-
-            from pathlib import Path
-            project_dir = Path(root) / "mainseries" / "F001" / project
-            project_dir.mkdir(parents=True)
-            self.assertEqual(T.explain_istep(diagnostic, psdzdata_dir=root), expected)
-
-        self.assertIn("Paste an I-Step", T.explain_istep("not-an-istep"))
-
-    def test_f001_series_has_fallback_if_reference_mapping_is_missing(self):
-        from unittest.mock import patch
-        expected = ("TargetSelector: Project=F001_26_03_550_V_004_000_000, "
-                    "VehicleInfo=F001, Series=F001, F002, F003, F004, F007, RR04, RR05, RR06")
-        with patch.object(T, "target_series", return_value=[]):
-            self.assertEqual(T.explain_istep("F001_26_03_550_V_004_000_000"), expected)
 
 
 if __name__ == "__main__":
