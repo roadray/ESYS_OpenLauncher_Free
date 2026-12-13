@@ -52,7 +52,7 @@ cafd_id   address  start  end  mask       value_hex  name                       
 
 - A versioned row wins over an every-version row of the same source for the versions it covers, so `names\<ECU>.tsv` can keep the common name and `names\versioned\` holds the exceptions.
 - Versioned rows for the same function may not overlap with different names; **Check contributions** reports it, and so does the check on every pull request.
-- The folder is separate on purpose: launchers that don't know the column ignore it instead of applying a versioned name to every version. ESYS_OpenLauncher_Free v3.0.0 and v2 are among them; v3.0.1 and newer apply these files. Send them here anyway: every launcher downloads names from `main`.
+- The folder is separate on purpose: launchers that don't know the column ignore it instead of applying a versioned name to every version. older ESYS_OpenLauncher_Free v2 and v3.0.0 installs are among them; newer versions apply these files. Send them here anyway: every launcher downloads names from `main`.
 - Contributed definition XMLs take the same ranges as `versions="..."` on `<CafdDefinition>` (checked here too; applied by the same launchers).
 - Dumps that have a name for *every* function of a CAFD version (E-Sys Plus, untrimmed files) fit even better as untrimmed packages (`pack-dumps`, above): those are keyed by each group's exact layout, so they only ever apply where the layout matches.
 - A row in `names\<ECU>.tsv` (no versions) applies to every version, but it's only known to be right on the versions someone checked. So it's shown with ` (?)` ("not checked for this version"). Put the versions you checked in `names\versioned\` and it's shown without the mark there.
@@ -92,7 +92,7 @@ Bug fixes and improvements to the tools are welcome too. Keep the launcher-only 
 | Branch | What | Releases (tags) |
 |---|---|---|
 | `main` | ESYS_OpenLauncher_Free v3, and the **names for every version**: every install (v2 and v3) downloads `names\`, `definitions\`, `data\` from `main`. Name pull requests go here. | `v3.x.y`, GitHub's *latest* release |
-| `v3-testing` | the next v3 version and its tests; merge `main` into it regularly | `v3.x.y-rc.N`, pre-releases "(v3 preview)" |
+| `v0-testing` | the next v0 version and its tests; merge `main` into it regularly | `v0.x.y-rc.N`, pre-releases |
 | `v2` | ESYS_OpenLauncher_Free v2 maintenance (fixes only) | `v2.x.y`, "(v2)", never *latest* |
 
 Keep the name `main`: installed launchers fetch name updates from it by name.
@@ -100,10 +100,10 @@ Keep the name `main`: installed launchers fetch name updates from it by name.
 Tag a version on its branch and push the tag:
 
 ```
-git tag -a v3.0.1 -m "ESYS_OpenLauncher_Free v3.0.1"
+git tag -a v0.1.0 -m "ESYS_OpenLauncher_Free v0.1.0"
 git push origin v3.0.1
 ```
 
 `.github/workflows/release.yml` (the same file on every branch) checks the names and the manifest, builds `OpenCAFDMap.zip` (+ `.sha256`) with `installer/build_release.py`, and publishes the release for the tag's channel. Tag after the definitions bot's commit when names changed (`defs_manifest.py --check` must pass).
 
-**Which update an install gets** (`ocm/updater.py`): an install follows the newest release of its *own* major version, never GitHub's *latest* release, and setup is always given the exact tag. v2 stays on v2 until the user picks **Try ESYS_OpenLauncher_Free v3**; a v3 install follows v3; a v3 preview install also follows newer previews (**Try the preview** / **Back to stable**). Setup run by hand installs the latest release; on an existing v2 install it asks whether to upgrade to v3 or stay on v2, and the setup attached to v2 releases installs v2. ESYS_OpenLauncher_Free v2.3.10 and older (which take GitHub's latest release) are kept on v2 by setup itself. Name-only changes don't need a release: **Check for updates** picks them up from `main` for every version.
+**Which update an install gets** (`ocm/updater.py`): an install follows the newest release of its *own* major version, never GitHub's *latest* release, and setup is always given the exact tag. v0 installs follow the newest v0 release; a v0 preview install also follows newer previews (**Try the preview** / **Back to stable**). Legacy v2 installs remain on v2 until upgraded. Setup run by hand installs the latest release; on an existing v2 install it asks whether to upgrade to v3 or stay on v2, and the setup attached to v2 releases installs v2. ESYS_OpenLauncher_Free v2.3.10 and older (which take GitHub's latest release) are kept on v2 by setup itself. Name-only changes don't need a release: **Check for updates** picks them up from `main` for every version.
