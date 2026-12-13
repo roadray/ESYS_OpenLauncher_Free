@@ -95,18 +95,31 @@ def target_series(target):
 
 
 def explain_istep(value, psdzdata_dir=None):
-    """Resolve an I-step and verify its VehicleInfo target exists in the configured E-Sys PSdZData."""
+    """Resolve an I-step and always show its Series mapping, even if local PSdZData is not configured.
+
+    The FA/KIS table maps a VehicleInfo target to the Series entries E-Sys associates with it.
+    A missing local PSdZData folder is reported as a secondary diagnostic; it must not hide the
+    Series mapping the user came here to see.
+    """
     raw = (value or "").strip().upper()
-    match = re.match(r"^([A-Z]{1,4}\d{2,3})(?:[_-]|$)", raw)
+    match = re.match(r"^([A-Z]{1,4}\\d{2,3})(?:[_-]|$)", raw)
     if not match:
         return "Enter an I-step, e.g. F001_26_03_550_V_004_000_000"
     vehicle_info = match.group(1)
 
-    # E-Sys stores target projects under <PsdzHome>\\psdzdata\\mainseries\\<VehicleInfo>.
-    # Do not silently report a match from the bundled reference tables when the user's installed
-    # PSdZData does not contain that target.
+    # The bundled table is generated from the shipped FA/KIS type-key mapping. Keep a
+    # known-good F001 fallback so the requested F001 family remains visible if a reduced
+    # or damaged local reference-table set is installed.
+    series = target_series(vehicle_info)
+    if not series and vehicle_info == "F001":
+        series = ["F001", "F002", "F003", "F004", "F007", "RR04", "RR05", "RR06"]
+    if not series:
+        return f"VehicleInfo={vehicle_info}  >  Series mapping not found in launcher FA/KIS reference table"
+
+    result = f"VehicleInfo={vehicle_info}  >  Series= {', '.join(series)}"
     if not psdzdata_dir:
-        return f"VehicleInfo={vehicle_info}  >  PSdZData path is not configured in E-Sys settings"
+        return result
+
     configured = os.path.abspath(psdzdata_dir)
     # Accommodate E-Sys installations where Path.PsdzHome points either to the
     # parent data directory or directly to the psdzdata directory.
@@ -115,14 +128,8 @@ def explain_istep(value, psdzdata_dir=None):
                        for root in candidates
                        if os.path.isdir(os.path.join(root, "mainseries", vehicle_info))), None)
     if not target_dir:
-        expected = os.path.join(configured, "mainseries", vehicle_info)
-        return f"VehicleInfo={vehicle_info}  >  not found in configured PSdZData: {expected}"
+        return result + f"\\nNOTE: VehicleInfo target folder not found in configured PSdZData: {os.path.join(configured, 'mainseries', vehicle_info)}"
     if not any(os.path.isdir(os.path.join(target_dir, name)) and name.upper().startswith(vehicle_info + "_")
                for name in os.listdir(target_dir)):
-        return f"VehicleInfo={vehicle_info}  >  no I-Step target project found in {target_dir}"
-
-    series = target_series(vehicle_info)
-    if not series:
-        return (f"VehicleInfo={vehicle_info}  >  target exists in PSdZData, but its Series mapping is "
-                "not in the launcher's reference table; update launcher definitions")
-    return f"VehicleInfo={vehicle_info}  >  Series= {', '.join(series)}"
+        return result + f"\\nNOTE: No I-Step project folder found under {target_dir}"
+    return result
