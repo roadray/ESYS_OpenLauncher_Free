@@ -276,4 +276,4 @@ workspace\                 (created locally, git-ignored) DB, decrypted cache, d
 Code: MIT ([LICENSE](LICENSE)). Names in `names\`: CC0 ([names/LICENSE](names/LICENSE)), so anyone can reuse them. Files in `definitions\` keep the licence stated in them; otherwise CC0.
 
 
-**v0.3.9:** The E-Sys Open Connection lookup accepts either a plain I-Step/Project or the full `TargetSelector: Project=..., VehicleInfo=...` diagnostic line, then displays `Series=...` alongside those fields. This Series display is shown in the launcher Settings lookup; E-Sys's own diagnostic output remains unchanged.
+**v0.4.0:** Removed the launcher-side TargetSelector text lookup from Settings. Expanded shared UI localization support for the available interface languages.
