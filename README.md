@@ -2,7 +2,7 @@
 
 **ESYS_OpenLauncher_Free** is a free, open-source launcher for BMW E-Sys that brings readable coding names back to F- and G-chassis CAFDs, using your own psdzdata and a community-maintained list of names. **Open CAFD Map** is the name data behind it.
 
-**Downloads:** [![v0.1.0](https://img.shields.io/github/v/release/roadray/ESYS_OpenLauncher_Free?label=v0.1.0)](https://github.com/roadray/ESYS_OpenLauncher_Free/releases/latest)
+**Version:** `v0.1.0` · **Releases:** [Download the latest release](https://github.com/roadray/ESYS_OpenLauncher_Free/releases/latest)
 
 > **Documentation:** [shamair28.github.io/OpenCAFDMap-docs](https://shamair28.github.io/OpenCAFDMap-docs/)
 >
