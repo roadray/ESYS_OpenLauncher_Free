@@ -35,7 +35,11 @@ class LiveBranchUpdates(unittest.TestCase):
                 p.start()
             try:
                 result = U.launcher_check()
-                saved = open(marker_path, encoding="ascii").read().strip() if os.path.exists(marker_path) else None
+                if os.path.exists(marker_path):
+                    with open(marker_path, encoding="ascii") as marker_file:
+                        saved = marker_file.read().strip() or None
+                else:
+                    saved = None
                 return result, saved
             finally:
                 for p in reversed(patches):
