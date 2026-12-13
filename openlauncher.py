@@ -22,6 +22,9 @@ import pipeline  # noqa: E402
 import updater  # noqa: E402
 import appicon  # noqa: E402
 import ui_theme as ui  # noqa: E402
+import i18n  # noqa: E402
+
+i18n.install()  # Korean-first UI: translate all Tk/ttk captions and status text
 
 FIELDS = [  # key, label, kind, help
     ("esys_dir", "E-Sys folder", "dir", "contains E-Sys.bat, jre\\ and lib\\"),
