@@ -73,8 +73,10 @@ pythonw = esys.pythonw
 class OpenLauncher(tk.Tk):
     def __init__(self):
         super().__init__()
+        self.withdraw()
         self.title(f"ESYS_OpenLauncher_Free {VERSION} - Open CAFD Map".replace("  ", " "))
         appicon.apply(self)
+        self._startup_splash = appicon.show_splash(self)
         # 1120x780 where it fits; on a smaller screen, as big as the screen allows (the pages scroll)
         sw, sh = self.winfo_screenwidth(), self.winfo_screenheight()
         self.geometry(f"{min(1120, sw - 40)}x{min(780, sh - 90)}")
@@ -103,7 +105,7 @@ class OpenLauncher(tk.Tk):
         brand = ttk.Frame(side, style="Side.TFrame", padding=(18, 22, 18, 18))
         brand.pack(fill="x")
         try:
-            small = os.path.join(ROOT, "assets", "openlauncher-40.png")     # pre-scaled, anti-aliased
+            small = appicon.SMALL_PNG
             self._logo = tk.PhotoImage(file=small) if os.path.exists(small) else tk.PhotoImage(file=appicon.PNG).subsample(8)
             tk.Label(brand, image=self._logo, bg=C["side"], bd=0).pack(side="left", padx=(0, 10))
         except tk.TclError:
@@ -638,7 +640,7 @@ class OpenLauncher(tk.Tk):
         else:
             cur = updater.launcher_installed()
             text = (f"Installed launcher: {('v' + cur) if cur else 'source checkout'}"
-                    + (f"     Available: v{available}" if available and state == "available" else ""))
+                    + (f"     Available: {available}" if available and state == "available" else ""))
         self.launcher_label.set(text + (f"     ({why})" if why else ""))
 
     def launcher_clicked(self):
@@ -666,7 +668,7 @@ class OpenLauncher(tk.Tk):
                 cur, new, avail = updater.launcher_check()
                 self.q.put(lambda: self.set_launcher_state("available" if avail else "current", new))
                 if not silent or avail:
-                    self.q.put(f"Launcher: installed v{cur}, newest v{new}"
+                    self.q.put(f"Launcher: installed v{cur}, GitHub latest {new}"
                                + (" - update available (Updates > Update launcher)" if avail else ""))
             except (updater.UpdateError, OSError, subprocess.SubprocessError) as e:
                 self.q.put(lambda: self.set_launcher_state("check"))
@@ -728,8 +730,9 @@ class OpenLauncher(tk.Tk):
             self._git_update(force=False)
             return
         new = self.launcher_new
-        self._install_release("Update launcher", f"ESYS_OpenLauncher_Free v{new}" if new else "the latest release",
-                              "Update now?", version=new)
+        target = (f"GitHub 최신 커밋 {new.split('@', 1)[1][:8]}" if isinstance(new, str) and "@" in new
+                  else f"ESYS_OpenLauncher_Free v{new}" if new else "GitHub 최신 버전")
+        self._install_release("Update launcher", target, "Update now?", version=new)
 
     def _install_release(self, title, what, question, version=None, extra=""):
         """Confirm, back up edited shared files, then run setup for this folder (latest release, or version)."""
