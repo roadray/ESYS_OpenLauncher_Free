@@ -1,6 +1,8 @@
-$ErrorActionPreference = 'Stop'
+﻿$ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
-[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+$utf8 = New-Object System.Text.UTF8Encoding($false)
+[Console]::OutputEncoding = $utf8
+$OutputEncoding = $utf8
 $Repo = 'roadray/ESYS_OpenLauncher_Free'
 $RepoUrl = 'https://github.com/roadray/ESYS_OpenLauncher_Free'
 $ApiUrl = 'https://api.github.com/repos/roadray/ESYS_OpenLauncher_Free'
