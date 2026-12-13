@@ -378,6 +378,278 @@ _FRAGMENTS = [
     [
         "Ready",
         "준비"
+    ],
+    [
+        "Launch option:",
+        "실행 옵션:"
+    ],
+    [
+        "from the next E-Sys start",
+        "다음 E-Sys 실행부터 적용"
+    ],
+    [
+        "Clean boot: E-Sys.bat as it is",
+        "클린 실행: E-Sys.bat 원본 그대로 실행"
+    ],
+    [
+        "Off:",
+        "꺼짐:"
+    ],
+    [
+        "Settings saved to config.json",
+        "config.json에 설정을 저장했습니다"
+    ],
+    [
+        "ISTA DiagDocDb:",
+        "ISTA DiagDocDb:"
+    ],
+    [
+        "Builds use the shipped option titles instead.",
+        "내장된 옵션 설명을 사용합니다."
+    ],
+    [
+        "This file can't be used as the ISTA DiagDocDb:",
+        "이 파일은 ISTA DiagDocDb로 사용할 수 없습니다:"
+    ],
+    [
+        "It's optional:",
+        "선택 사항:"
+    ],
+    [
+        "Clear the field if you don't have a decrypted copy.",
+        "복호화된 파일이 없다면 입력란을 비워두세요."
+    ],
+    [
+        "Found",
+        "찾음"
+    ],
+    [
+        "Not found",
+        "찾을 수 없음"
+    ],
+    [
+        "Set the E-Sys folder in Settings",
+        "설정에서 E-Sys 폴더를 지정하세요"
+    ],
+    [
+        "CAFDs",
+        "CAFD 항목"
+    ],
+    [
+        "CAFD versions from your backups",
+        "백업에서 확인한 CAFD 버전"
+    ],
+    [
+        "Definitions built",
+        "정의 파일 생성 완료"
+    ],
+    [
+        "Built when you open it",
+        "열 때 생성"
+    ],
+    [
+        "E-Sys ",
+        "E-Sys "
+    ],
+    [
+        "main series",
+        "메인 시리즈"
+    ],
+    [
+        "Launch E-Sys",
+        "E-Sys 실행"
+    ],
+    [
+        "Installed launcher:",
+        "설치된 런처:"
+    ],
+    [
+        "Available:",
+        "사용 가능:"
+    ],
+    [
+        "Available",
+        "사용 가능"
+    ],
+    [
+        "Installed",
+        "설치됨"
+    ],
+    [
+        "new commit(s)",
+        "개의 새 커밋"
+    ],
+    [
+        "edited file(s)",
+        "개의 수정된 파일"
+    ],
+    [
+        "local commit(s)",
+        "개의 로컬 커밋"
+    ],
+    [
+        "update available",
+        "업데이트 가능"
+    ],
+    [
+        "Launcher: installed",
+        "런처: 설치 버전"
+    ],
+    [
+        "Launcher update check:",
+        "런처 업데이트 확인:"
+    ],
+    [
+        "Definitions: installed",
+        "정의 파일: 설치 버전"
+    ],
+    [
+        "Update check:",
+        "업데이트 확인:"
+    ],
+    [
+        "FAILED:",
+        "실패:"
+    ],
+    [
+        "UPDATE FAILED:",
+        "업데이트 실패:"
+    ],
+    [
+        "LAUNCHER UPDATE FAILED:",
+        "런처 업데이트 실패:"
+    ],
+    [
+        "E-Sys closed.",
+        "E-Sys가 종료되었습니다."
+    ],
+    [
+        "BimmerCode Backup Editor started.",
+        "BimmerCode 백업 편집기를 실행했습니다."
+    ],
+    [
+        "Shortcut created:",
+        "바로가기 생성:"
+    ],
+    [
+        "could not create the shortcut",
+        "바로가기를 만들 수 없습니다"
+    ],
+    [
+        "Select a parameter first.",
+        "먼저 매개변수를 선택하세요."
+    ],
+    [
+        "Type or paste a value into the custom value box first.",
+        "사용자 지정 값 입력란에 값을 입력하거나 붙여넣으세요."
+    ],
+    [
+        "Staged ",
+        "변경 예약: "
+    ],
+    [
+        "Nothing to write",
+        "저장할 내용이 없습니다"
+    ],
+    [
+        "Load a backup and stage at least one change.",
+        "백업을 불러온 후 하나 이상의 변경 사항을 예약하세요."
+    ],
+    [
+        "Write failed",
+        "저장 실패"
+    ],
+    [
+        "New backup written",
+        "새 백업 저장 완료"
+    ],
+    [
+        "Import new backups",
+        "새 백업 가져오기"
+    ],
+    [
+        "Discard staged changes?",
+        "예약된 변경 사항을 취소할까요?"
+    ],
+    [
+        "The definitions for your backups aren't ready yet.",
+        "백업용 정의 파일이 아직 준비되지 않았습니다."
+    ],
+    [
+        "Not in definition DB",
+        "정의 DB에 없음"
+    ],
+    [
+        "Not editable",
+        "편집할 수 없음"
+    ],
+    [
+        "SYSTEM (signature) datagroups can't be edited.",
+        "SYSTEM(서명) 데이터 그룹은 편집할 수 없습니다."
+    ],
+    [
+        "Invalid value",
+        "잘못된 값"
+    ],
+    [
+        "Nothing to stage.",
+        "예약할 변경 사항이 없습니다."
+    ],
+    [
+        "Write new backup?",
+        "새 백업을 저장할까요?"
+    ],
+    [
+        "Source:",
+        "원본:"
+    ],
+    [
+        "Continue?",
+        "계속할까요?"
+    ],
+    [
+        "Refresh",
+        "새로 고침"
+    ],
+    [
+        "Open out folder",
+        "결과 폴더 열기"
+    ],
+    [
+        "Check originals",
+        "원본 검사"
+    ],
+    [
+        "Diff",
+        "비교"
+    ],
+    [
+        "Search",
+        "검색"
+    ],
+    [
+        "Group",
+        "그룹"
+    ],
+    [
+        "Apply filter",
+        "필터 적용"
+    ],
+    [
+        "Remove",
+        "제거"
+    ],
+    [
+        "Clear all",
+        "모두 지우기"
+    ],
+    [
+        "Write new backup",
+        "새 백업 저장"
+    ],
+    [
+        "Import",
+        "가져오기"
     ]
 ]
 
