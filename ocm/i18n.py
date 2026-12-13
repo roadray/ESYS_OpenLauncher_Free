@@ -928,6 +928,24 @@ def install():
                 kw["text"] = tr(kw["text"])
             return original_heading(self, column, option, **kw)
         ttk.Treeview.heading = translated_heading
+        original_insert = ttk.Treeview.insert
+        def translated_tree_insert(self, parent, index, iid=None, **kw):
+            if isinstance(kw.get("text"), str):
+                kw["text"] = tr(kw["text"])
+            if isinstance(kw.get("values"), (tuple, list)):
+                kw["values"] = tuple(tr(v) if isinstance(v, str) else v for v in kw["values"])
+            return original_insert(self, parent, index, iid=iid, **kw)
+        ttk.Treeview.insert = translated_tree_insert
+        original_item = ttk.Treeview.item
+        def translated_tree_item(self, item, option=None, **kw):
+            if isinstance(option, dict):
+                option = _translate_option_map(option)
+            if isinstance(kw.get("text"), str):
+                kw["text"] = tr(kw["text"])
+            if isinstance(kw.get("values"), (tuple, list)):
+                kw["values"] = tuple(tr(v) if isinstance(v, str) else v for v in kw["values"])
+            return original_item(self, item, option, **kw)
+        ttk.Treeview.item = translated_tree_item
         original_column = ttk.Treeview.column
         def translated_column(self, column, option=None, **kw):
             if isinstance(option, dict):
@@ -977,6 +995,11 @@ def install():
             string = tr(string)
         return original_title(self, string) if string is not None else original_title(self)
     tk.Wm.title = translated_title
+
+    original_listbox_insert = tk.Listbox.insert
+    def translated_listbox_insert(self, index, *elements):
+        return original_listbox_insert(self, index, *[tr(v) if isinstance(v, str) else v for v in elements])
+    tk.Listbox.insert = translated_listbox_insert
 
     original_insert = tk.Text.insert
     def translated_insert(self, index, chars, *args):
