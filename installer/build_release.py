@@ -20,7 +20,7 @@ SKIP = (".github/", "installer/", ".gitattributes", ".gitignore")  # not needed 
 def main():
     version = (sys.argv[1] if len(sys.argv) > 1 else "dev").lstrip("v")
     files = subprocess.run(["git", "-C", ROOT, "ls-files", "-z"], capture_output=True, check=True).stdout
-    files = [f for f in files.decode("utf-8").split("\0") if f and not f.startswith(SKIP)]
+    files = [f for f in files.decode("utf-8").split("\0") if f and f != "VERSION" and not f.startswith(SKIP)]
     os.makedirs(DIST, exist_ok=True)
     out = os.path.join(DIST, "OpenCAFDMap.zip")
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
@@ -30,7 +30,7 @@ def main():
     digest = hashlib.sha256(open(out, "rb").read()).hexdigest()
     with open(out + ".sha256", "w", newline="\n") as f:
         f.write(f"{digest}  OpenCAFDMap.zip\n")
-    print(f"OpenCAFDMap {version}: {len(files)} files -> {out} ({os.path.getsize(out) // 1024} KB) sha256 {digest}")
+    print(f"ESYS_OpenLauncher_Free {version}: {len(files)} files -> {out} ({os.path.getsize(out) // 1024} KB) sha256 {digest}")
 
 
 if __name__ == "__main__":
