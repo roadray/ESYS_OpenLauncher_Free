@@ -1,7 +1,7 @@
 """ESYS application icon and animated startup splash.
 
 The ESYS mark is drawn locally with the Python standard library; no network request,
-third-party image package, or external BMW artwork is required.
+third-party image package or external artwork is required.
 """
 import math
 import os
