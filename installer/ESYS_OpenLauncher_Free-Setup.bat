@@ -25,15 +25,27 @@ if errorlevel 1 (
   goto :FAILED
 )
 
+where curl.exe >nul 2>&1
+if errorlevel 1 (
+  set "RC=1"
+  >>"%LOG%" echo [ERROR] curl.exe를 찾을 수 없습니다. Windows 업데이트 또는 네트워크 환경을 확인하세요.
+  goto :FAILED
+)
+
 del "%SCRIPT%" >nul 2>&1
 echo [1/2] GitHub에서 최신 설치 스크립트 다운로드 중...
 >>"%LOG%" echo [1/2] Downloading installer script...
-powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -Command "$ErrorActionPreference='Stop'; [Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12; try { Invoke-WebRequest -UseBasicParsing -Uri '%SCRIPT_URL%' -OutFile '%SCRIPT%'; if (!(Test-Path -LiteralPath '%SCRIPT%') -or (Get-Item -LiteralPath '%SCRIPT%').Length -lt 1000) { throw '다운로드된 설치 스크립트가 없거나 파일 크기가 비정상입니다.' }; Write-Output '[OK] 다운로드 완료'; exit 0 } catch { Write-Output ('[다운로드 오류] ' + $_.Exception.Message); exit 1 }" >>"%LOG%" 2>&1
+curl.exe --fail --location --silent --show-error --retry 2 --connect-timeout 20 "%SCRIPT_URL%" --output "%SCRIPT%" >>"%LOG%" 2>&1
 set "RC=%ERRORLEVEL%"
 if not "%RC%"=="0" goto :FAILED
 if not exist "%SCRIPT%" (
   set "RC=1"
   >>"%LOG%" echo [ERROR] Downloaded PS1 file is missing.
+  goto :FAILED
+)
+for %%F in ("%SCRIPT%") do if %%~zF LSS 1000 (
+  set "RC=1"
+  >>"%LOG%" echo [ERROR] Downloaded PS1 file is too small.
   goto :FAILED
 )
 
