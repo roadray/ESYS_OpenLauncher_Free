@@ -65,6 +65,9 @@ class CheatSheetLocalization(unittest.TestCase):
         self.assertIn("selectedModel.addElement(entry.code.desc", cheat)
         self.assertIn("selectedList.getSelectedIndex()", cheat)
         self.assertIn('tr("Selected cheats")', cheat)
+        self.assertIn("selectedPanel.setPreferredSize(new Awt.Dimension(300, 126))", cheat)
+        self.assertIn("function updateSelectedList(entries)", cheat)
+        self.assertIn("selectedPanel.setBorder(Sw.BorderFactory.createTitledBorder(tr(\"Selected cheats\") + \" (\" + entries.length + \")\"))", cheat)
 
     def test_cheat_sheet_has_translation_pack_for_every_launcher_language(self):
         root = Path(__file__).resolve().parents[1]
