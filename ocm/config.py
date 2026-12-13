@@ -21,7 +21,7 @@ DEFAULTS = {
     "context": "G20_LCI_US_330ixDrive_89FF.xml",  # data\contexts\ reference vehicle for shorter labels; "none"
     "try_untested_esys": False,    # True: Cheat Sheet Apply also on untested E-Sys versions
     "experimental_java17": True,   # Java 17 / E-Sys 26.x compatibility (standalone Nashorn)
-    "esys_ui_scale": "",           # "" = E-Sys's own UI.Scale; "1", "1.25", ...: passed as -Dsun.java2d.uiScale
+    "esys_ui_scale": "",           # "" = automatic Windows SWT display scaling; "1", "1.25", ...: fixed override
     "esys_language": "",           # "" = E-Sys's own language=; "en" / "de": E-Sys's language for that start
     # Launch options (ESYS_OpenLauncher_Free > Launch options): what E-Sys gets when started by ESYS_OpenLauncher_Free
     "launch_labels": True, "launch_on_demand": True, "launch_tools": True, "launch_backup": True,
