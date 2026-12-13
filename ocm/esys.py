@@ -384,6 +384,10 @@ def esys_language_label(value):
 def esys_language_value(text):
     """Settings text (or a stored value) -> value for config.json: '', 'en' or 'de'."""
     t = (text or "").strip()
+    korean_labels = {"영어": "en", "독일어 (Deutsch)": "de",
+                     "E-Sys 기본값 (자체 언어 설정)": ""}
+    if t in korean_labels:
+        return korean_labels[t]
     for v, label in ESYS_LANGUAGES:
         if t in (v, label) and t:
             return v
