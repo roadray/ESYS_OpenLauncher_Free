@@ -53,6 +53,15 @@ class CheatSheetLocalization(unittest.TestCase):
         # Translation packs are initialized before tr()/KEYS; they must not call tr() during construction.
         self.assertNotIn('tr("Save and code in E-Sys as usual.")', cheat)
 
+    def test_cheat_sheet_supports_multi_entry_selection_and_apply(self):
+        root = Path(__file__).resolve().parents[1]
+        cheat = (root / "esys" / "cheatsheet.js").read_text(encoding="utf-8")
+        self.assertIn("Sw.ListSelectionModel.MULTIPLE_INTERVAL_SELECTION", cheat)
+        self.assertIn("codeTable.getSelectedRows()", cheat)
+        self.assertIn("state.selected = selected", cheat)
+        self.assertIn("entries.forEach(function (entry)", cheat)
+        self.assertIn("entry.results.forEach(function (r)", cheat)
+
     def test_cheat_sheet_has_translation_pack_for_every_launcher_language(self):
         root = Path(__file__).resolve().parents[1]
         i18n = (root / "ocm" / "i18n.py").read_text(encoding="utf-8")
