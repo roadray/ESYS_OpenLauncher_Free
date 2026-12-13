@@ -834,7 +834,20 @@ _FRAGMENTS = [
     [
         "Import new backups from source folder",
         "원본 폴더에서 새 백업 가져오기"
-    ]
+    ],
+    ["GitHub latest", "GitHub 최신 커밋"],
+    ["Launcher: installed", "런처 설치 버전:"],
+    ["Installed launcher:", "설치된 런처:"],
+    ["Available:", "최신 버전:"],
+    ["update available (Updates > Update launcher)", "업데이트 가능 (업데이트 > 런처 업데이트)"],
+    ["new commit(s)", "개의 새 커밋"],
+    ["Launcher (git clone):", "런처 (Git 복제본):"],
+    ["origin/", "원격 저장소/"],
+    ["Update launcher", "런처 업데이트"],
+    ["Check for launcher update", "런처 업데이트 확인"],
+    ["Launcher up to date", "런처가 최신 상태입니다"],
+    ["GitHub 최신 커밋", "GitHub 최신 커밋"],
+    ["BMW 진단 · 코딩 런처", "BMW 진단 · 코딩 런처"]
 ]
 
 def tr(value):
