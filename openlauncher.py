@@ -521,6 +521,7 @@ class OpenLauncher(tk.Tk):
         self._ui_language_selection_changed = (
             self._selected_ui_language_code() != self.cfg.get("ui_language", "ko")
         )
+
     def change_theme(self, _event=None):
         label = self.theme_var.get()
         selected = next((key for key, name in ui.THEME_NAMES.items() if i18n.tr(name) == label), "dark")
@@ -548,7 +549,7 @@ class OpenLauncher(tk.Tk):
         try:
             config.save(self.cfg)
         except (OSError, TypeError, ValueError) as exc:
-            messagebox.showerror("Settings", "Could not save settings to config.json:\\n" + str(exc))
+            messagebox.showerror("Settings", "Could not save settings to config.json:\n" + str(exc))
             return
         self.cfg = config.load()
         self.vars["workspace"].set(self.cfg["workspace"])
