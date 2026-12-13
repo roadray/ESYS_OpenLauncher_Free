@@ -257,12 +257,12 @@ def newest(major, prerelease=False, rels=None):
 
 
 def launcher_latest(rels=None):
-    """Newest v3 release (this install's channel), or None before the first one."""
+    """Newest v0 release (this install's channel), or None before the first one."""
     return newest(CHANNEL, False, rels)
 
 
 def preview_latest(rels=None):
-    """Newest v3 preview (GitHub pre-release, tag v3.*-*) as '3.0.0-rc.6', or None if there is none."""
+    """Newest v0 preview (GitHub pre-release, tag v0.*-*), or None if there is none."""
     return newest(CHANNEL, True, rels)
 
 
@@ -287,14 +287,14 @@ def launcher_check():
 
 
 def stable_target():
-    """What "Back to stable" installs: the newest v0 release, or the newest v2 one while there is no v3 release."""
+    """What "Back to stable" installs: the newest v0 release, or """
     rels = releases()
     return newest(CHANNEL, False, rels)
 
 
 def launcher_update(cfg=None, out=print, version=None):
     """Download the newest setup script and start it for this install folder, in its own console, to install
-    exactly `version` ('3.0.1', '3.1.0-rc.1'; default: the newest v3 release), which setup gets as OCM_SETUP_TAG.
+    exactly `version` ('0.1.1', '0.2.0-rc.1'; default: the newest v0 release), which setup gets as OCM_SETUP_TAG.
     Never "whatever GitHub calls latest". The caller must exit right after: setup replaces the program files
     (workspace\\ and config.json are kept) and then starts ESYS_OpenLauncher_Free again."""
     why = launcher_blocker(cfg)
@@ -330,7 +330,7 @@ def launcher_update(cfg=None, out=print, version=None):
 
 
 # ------------------------------------------------------------------ git clone updates
-# A clone follows its origin's main branch, or the v3-testing branch while it runs the v3 preview. "Update" is a
+# A clone follows its origin's main branch, or the v0-testing branch while it runs the v0 preview. "Update" is a
 # fast-forward pull (never loses anything). "Force update" also works when that's impossible (local edits or
 # commits): it first saves everything, uncommitted changes to a git stash, local commits to a backup branch, then
 # moves the branch to its origin. workspace\ and config.json are git-ignored, so git never touches them.
@@ -347,7 +347,7 @@ def _git(*args, check=True, timeout=120):
 
 
 def git_target():
-    """The branch this clone follows: the one it's on if that's main or v3-testing (also for a clone still on the
+    """The branch this clone follows: the one it's on if that's main or v0-testing (also for a clone still on the
     old testing branch), otherwise main."""
     b = _git("rev-parse", "--abbrev-ref", "HEAD", check=False)
     if b in LEGACY_PREVIEW_BRANCHES:
@@ -412,7 +412,7 @@ def git_update(force=False, out=print, target=None):
 
 
 def git_switch(target, out=print):
-    """Switch the clone to main or v3-testing (v3 preview) the safe way: Force update's path, so uncommitted changes
+    """Switch the clone to main or v0-testing (v0 preview) the safe way: Force update's path, so uncommitted changes
     go to a git stash and local commits to a backup branch first."""
     return git_update(force=True, out=out, target=target)
 
