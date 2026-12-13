@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""OpenLauncher (Open CAFD Map): set your paths, build the definitions, start E-Sys with labels, or open
+"""ESYS_OpenLauncher_Free (Open CAFD Map): set your paths, build the definitions, start E-Sys with labels, or open
 the BimmerCode Backup Editor. Start it with OpenLauncher.bat (or: pythonw openlauncher.py)."""
 import glob
 import os
@@ -31,7 +31,7 @@ FIELDS = [  # key, label, kind, help
      "don't depend on it. Not the E-Sys target: see the lookup below"),
     ("context", "Reference vehicle", "context", "shortens value labels to what matters for this vehicle class"),
     ("esys_ui_scale", "E-Sys UI scale", "uiscale", "try 1 if E-Sys's window gets drawn over itself on a scaled display"),
-    ("esys_language", "E-Sys language", "esyslang", "E-Sys's menus and messages, for E-Sys started by OpenLauncher"),
+    ("esys_language", "E-Sys language", "esyslang", "E-Sys's menus and messages, for E-Sys started by ESYS_OpenLauncher_Free"),
     ("workspace", "Workspace", "dir", "DB, decrypted cache, definitions, logs (never committed)"),
     ("bimmercode_backups_dir", "BimmerCode backups", "dir", "optional: folder with your .cod (iOS) or .dat (Android) backups"),
     ("cheat_sheets_dir", "Cheat sheets", "dir", "optional: FDL cheat-sheet XMLs (imported locally only)"),
@@ -61,7 +61,7 @@ def series_code(text):
 PAGES = {  # key: (nav button, title, subtitle)
     "home": ("⌂   Home", "Home", "Start E-Sys, build definitions, stay up to date"),
     "settings": ("⚙   Settings", "Settings", "Paths and options, saved to config.json"),
-    "activity": ("≡   Activity", "Activity", "Everything OpenLauncher did this session"),
+    "activity": ("≡   Activity", "Activity", "Everything ESYS_OpenLauncher_Free did this session"),
 }
 VERSION = "v" + config.app_version() if config.app_version() else ""   # '' for a source checkout
 pythonw = esys.pythonw
@@ -70,7 +70,7 @@ pythonw = esys.pythonw
 class OpenLauncher(tk.Tk):
     def __init__(self):
         super().__init__()
-        self.title(f"OpenLauncher {VERSION} - Open CAFD Map".replace("  ", " "))
+        self.title(f"ESYS_OpenLauncher_Free {VERSION} - Open CAFD Map".replace("  ", " "))
         appicon.apply(self)
         # 1120x780 where it fits; on a smaller screen, as big as the screen allows (the pages scroll)
         sw, sh = self.winfo_screenwidth(), self.winfo_screenheight()
@@ -107,7 +107,7 @@ class OpenLauncher(tk.Tk):
             pass
         bt = ttk.Frame(brand, style="Side.TFrame")
         bt.pack(side="left")
-        ttk.Label(bt, text="OpenLauncher", style="Side.TLabel").pack(anchor="w")
+        ttk.Label(bt, text="ESYS_OpenLauncher_Free", style="Side.TLabel").pack(anchor="w")
         ttk.Label(bt, text=(VERSION or "source checkout"), style="SideMuted.TLabel").pack(anchor="w")
         self.nav = {}
         for key, (text, _, _) in PAGES.items():
@@ -116,8 +116,8 @@ class OpenLauncher(tk.Tk):
             self.nav[key] = b
         foot = ttk.Frame(side, style="Side.TFrame", padding=(18, 14))
         foot.pack(side="bottom", fill="x")
-        ttk.Label(foot, text="OpenLauncher", style="SideBold.TLabel").pack(anchor="w")
-        ttk.Label(foot, text="Part of the ESYS OpenLauncher Free project", style="SideMuted.TLabel").pack(anchor="w")
+        ttk.Label(foot, text="ESYS_OpenLauncher_Free", style="SideBold.TLabel").pack(anchor="w")
+        ttk.Label(foot, text="Part of the ESYS ESYS_OpenLauncher_Free Free project", style="SideMuted.TLabel").pack(anchor="w")
         self._side_icons = []
 
         def side_link(icon, text, url, pady):
@@ -139,7 +139,7 @@ class OpenLauncher(tk.Tk):
                 w.bind("<Leave>", lambda e: lt.configure(style="SideLink.TLabel"))
 
         side_link("github-16.png", updater.UPDATE_REPO, f"https://github.com/{updater.UPDATE_REPO}", (6, 4))
-        ttk.Label(foot, text="OpenLauncher is free. If you paid for it, ask for a refund and download the verified "
+        ttk.Label(foot, text="ESYS_OpenLauncher_Free is free. If you paid for it, ask for a refund and download the verified "
                              "release from GitHub.", style="SideNote.TLabel", wraplength=196,
                   justify="left").pack(anchor="w")
         tk.Frame(self, bg=C["border"], width=1).pack(side="left", fill="y")
@@ -292,7 +292,7 @@ class OpenLauncher(tk.Tk):
         self._last_box.bind("<Configure>", lambda e: self._fit_last())
 
     def _build_launch_options(self, parent):
-        """"Launch options" under Start E-Sys: a dropdown menu of the OpenLauncher features E-Sys gets (or a clean
+        """"Launch options" under Start E-Sys: a dropdown menu of the ESYS_OpenLauncher_Free features E-Sys gets (or a clean
         boot), and a one-line summary of what's on."""
         C = ui.C
         self.opt_vars = {k: tk.BooleanVar(value=esys.option(self.cfg, k)) for k in esys.OPTION_LABELS}
@@ -311,7 +311,7 @@ class OpenLauncher(tk.Tk):
                               command=lambda k=key: self._set_option(k))
         m.add_separator()
         m.add_checkbutton(label="Clean boot (troubleshooting)    –  start your E-Sys.bat as it is, "
-                                "no OpenLauncher features", variable=self.opt_vars["launch_clean"],
+                                "no ESYS_OpenLauncher_Free features", variable=self.opt_vars["launch_clean"],
                           command=lambda: self._set_option("launch_clean"))
         m.add_separator()
         m.add_command(label="Turn all features on", command=self._all_options_on)
@@ -345,7 +345,7 @@ class OpenLauncher(tk.Tk):
             self.opt_menu.entryconfigure(i, state="disabled" if dis else "normal")
         off = esys.options_off(state)
         if clean:
-            self.opt_summary.configure(text="Clean boot: E-Sys.bat as it is, no OpenLauncher features",
+            self.opt_summary.configure(text="Clean boot: E-Sys.bat as it is, no ESYS_OpenLauncher_Free features",
                                        style="StatWarn.TLabel")
         elif off:
             self.opt_summary.configure(text="Off: " + ", ".join(off), style="StatWarn.TLabel")
@@ -395,7 +395,7 @@ class OpenLauncher(tk.Tk):
         ttk.Label(target, text="Chassis lookup: main series and E-Sys connection target", style="CardH.TLabel"
                   ).pack(anchor="w", pady=(0, 4))
         ttk.Label(target, text="BMW gives every chassis two codes that often look alike. The main series (setting "
-                               "above) is what OpenLauncher works out value labels for. The E-Sys connection target is "
+                               "above) is what ESYS_OpenLauncher_Free works out value labels for. The E-Sys connection target is "
                                "what you select when connecting in E-Sys, the start of the car's I-step.",
                   style="CardMuted.TLabel", wraplength=760, justify="left").pack(anchor="w", pady=(0, 8))
         row = ttk.Frame(target, style="Card.TFrame")
@@ -417,7 +417,7 @@ class OpenLauncher(tk.Tk):
                                 "BimmerCode backups)", variable=self.all_versions,
                         style="Card.TCheckbutton").pack(anchor="w", pady=2)
         self.try_untested = tk.BooleanVar(value=bool(self.cfg.get("try_untested_esys")))
-        ttk.Checkbutton(o, text="Try anyway: allow Cheat Sheet Apply on E-Sys versions OpenLauncher wasn't tested "
+        ttk.Checkbutton(o, text="Try anyway: allow Cheat Sheet Apply on E-Sys versions ESYS_OpenLauncher_Free wasn't tested "
                                 "with (tested: 25.x)", variable=self.try_untested,
                         style="Card.TCheckbutton").pack(anchor="w", pady=2)
         # under the options, not beside them: on a narrow window it would cut their text off
@@ -569,7 +569,7 @@ class OpenLauncher(tk.Tk):
         if self.busy or not pipeline.needs_refresh():
             return
         self._lock(True)
-        self.write("Your definitions were made by another OpenLauncher or definitions version: applying the "
+        self.write("Your definitions were made by another ESYS_OpenLauncher_Free or definitions version: applying the "
                    "installed names to them (Start E-Sys is available again when this is done)")
 
         def work():
@@ -682,7 +682,7 @@ class OpenLauncher(tk.Tk):
         return True
 
     def _git_update(self, force, target=None):
-        """Pull (or force-move, or switch to target) the clone in the background, then restart OpenLauncher on the
+        """Pull (or force-move, or switch to target) the clone in the background, then restart ESYS_OpenLauncher_Free on the
         new code."""
         self.busy = True
         self.set_launcher_state("busy")
@@ -690,7 +690,7 @@ class OpenLauncher(tk.Tk):
         def work():
             try:
                 if updater.git_update(force, self.q.put, target=target):
-                    self.q.put("Restarting OpenLauncher on the updated code...")
+                    self.q.put("Restarting ESYS_OpenLauncher_Free on the updated code...")
                     self.q.put(self.restart)
                     return
                 self.q.put(lambda: self.set_launcher_state("current"))
@@ -725,7 +725,7 @@ class OpenLauncher(tk.Tk):
             self._git_update(force=False)
             return
         new = self.launcher_new
-        self._install_release("Update launcher", f"OpenLauncher v{new}" if new else "the latest release",
+        self._install_release("Update launcher", f"ESYS_OpenLauncher_Free v{new}" if new else "the latest release",
                               "Update now?", version=new)
 
     def _install_release(self, title, what, question, version=None, extra=""):
@@ -734,8 +734,8 @@ class OpenLauncher(tk.Tk):
         note = (f"\n\nYou changed or added {len(changed)} file(s) in names/definitions/data (e.g. {changed[0]}); "
                 "setup replaces those folders, so they are backed up to workspace\\backups first." if changed else "")
         if not messagebox.askyesno(
-                title, f"OpenLauncher closes and {what} is installed into\n{ROOT}\n"
-                       "Your workspace and settings are kept. OpenLauncher starts again when it's done."
+                title, f"ESYS_OpenLauncher_Free closes and {what} is installed into\n{ROOT}\n"
+                       "Your workspace and settings are kept. ESYS_OpenLauncher_Free starts again when it's done."
                        + extra + note + "\n\n" + question):
             return
         try:
@@ -758,7 +758,7 @@ class OpenLauncher(tk.Tk):
         if updater.is_git_clone():
             if messagebox.askyesno(
                     title, f"This switches the git clone in\n{ROOT}\nto the {updater.PREVIEW_BRANCH} branch (v3 "
-                           "preview) and restarts OpenLauncher. Uncommitted changes are saved to a git stash and local "
+                           "preview) and restarts ESYS_OpenLauncher_Free. Uncommitted changes are saved to a git stash and local "
                            "commits to a backup branch first. Your workspace and config.json are not touched."
                            + back + "\n\nSwitch now?"):
                 self._git_update(force=True, target=updater.PREVIEW_BRANCH)
@@ -778,7 +778,7 @@ class OpenLauncher(tk.Tk):
                 self.q.put(lambda: messagebox.showinfo(title, "There's no preview newer than this version right now. "
                                                               "Check again later."))
                 return
-            self.q.put(lambda: self._install_release(title, f"the OpenLauncher v{ver} preview",
+            self.q.put(lambda: self._install_release(title, f"the ESYS_OpenLauncher_Free v{ver} preview",
                                                      "Install the preview now?", version=ver, extra=back))
         threading.Thread(target=work, daemon=True).start()
 
@@ -791,7 +791,7 @@ class OpenLauncher(tk.Tk):
         if updater.is_git_clone():
             if messagebox.askyesno(
                     title, f"This switches the git clone in\n{ROOT}\nback to the {updater.GIT_BRANCH} branch (stable "
-                           "launcher) and restarts OpenLauncher. Uncommitted changes are saved to a git stash and local "
+                           "launcher) and restarts ESYS_OpenLauncher_Free. Uncommitted changes are saved to a git stash and local "
                            "commits to a backup branch first. Your workspace and config.json are not touched."
                            "\n\nSwitch now?"):
                 self._git_update(force=True, target=updater.GIT_BRANCH)
@@ -809,7 +809,7 @@ class OpenLauncher(tk.Tk):
             if not ver:
                 self.q.put(lambda: messagebox.showinfo(title, "No stable release was found. Check again later."))
                 return
-            self.q.put(lambda: self._install_release(title, f"OpenLauncher v{ver}", "Go back to stable now?",
+            self.q.put(lambda: self._install_release(title, f"ESYS_OpenLauncher_Free v{ver}", "Go back to stable now?",
                                                      version=ver))
         threading.Thread(target=work, daemon=True).start()
 
@@ -874,7 +874,7 @@ class OpenLauncher(tk.Tk):
         _, titles = config.ista_db_status(self.cfg.get("ista_db"))
         on_demand = esys.option(self.cfg, "launch_labels") and esys.option(self.cfg, "launch_on_demand")
         head, esys_line = (("You don't need a full build anymore.",
-                            "\u2022 E-Sys: OpenLauncher names each CAFD the first time you open it.")
+                            "\u2022 E-Sys: ESYS_OpenLauncher_Free names each CAFD the first time you open it.")
                            if on_demand else
                            ("The Backup Editor doesn't need a full build anymore.",
                             "\u2022 E-Sys: Build labels on demand is off in Launch options, so E-Sys only shows names "
@@ -922,14 +922,14 @@ class OpenLauncher(tk.Tk):
             messagebox.showerror("Start E-Sys", str(e))
             return
         cfg = dict(self.cfg)
-        if esys.option(cfg, "launch_clean"):      # troubleshooting: E-Sys.bat as is, nothing from OpenLauncher
+        if esys.option(cfg, "launch_clean"):      # troubleshooting: E-Sys.bat as is, nothing from ESYS_OpenLauncher_Free
             try:
                 pr = esys.launch_clean(cfg)
             except SystemExit as e:
                 messagebox.showerror("Start E-Sys (clean boot)", str(e))
                 return
             self.write(f"E-Sys started with a clean boot: {os.path.join(cfg['esys_dir'], 'E-Sys.bat')} as it is "
-                       f"(pid {pr.pid}), without OpenLauncher's features. Turn Clean boot off in Launch options "
+                       f"(pid {pr.pid}), without ESYS_OpenLauncher_Free's features. Turn Clean boot off in Launch options "
                        "for labels and tools.")
             return
         self.btn_esys.state(["disabled"])
@@ -972,11 +972,11 @@ class OpenLauncher(tk.Tk):
         self.write("BimmerCode Backup Editor started.")
 
     def make_shortcut(self):
-        """OpenLauncher.lnk on the desktop, with the OpenLauncher icon (a .bat can't have one)."""
+        """ESYS_OpenLauncher_Free.lnk on the desktop, with the ESYS_OpenLauncher_Free icon (a .bat can't have one)."""
         ps = ("$d=[Environment]::GetFolderPath('Desktop'); $s=(New-Object -ComObject WScript.Shell)"
-              ".CreateShortcut((Join-Path $d 'OpenLauncher.lnk')); $s.TargetPath=$env:OCM_T; "
+              ".CreateShortcut((Join-Path $d 'ESYS_OpenLauncher_Free.lnk')); $s.TargetPath=$env:OCM_T; "
               "$s.Arguments='\"'+$env:OCM_A+'\"'; $s.WorkingDirectory=$env:OCM_W; $s.IconLocation=$env:OCM_I; "
-              "$s.Description='OpenLauncher - Open CAFD Map'; $s.Save(); Write-Output (Join-Path $d 'OpenLauncher.lnk')")
+              "$s.Description='ESYS_OpenLauncher_Free - Open CAFD Map'; $s.Save(); Write-Output (Join-Path $d 'ESYS_OpenLauncher_Free.lnk')")
         env = dict(os.environ, OCM_T=pythonw(), OCM_A=os.path.join(ROOT, "openlauncher.py"), OCM_W=ROOT,
                    OCM_I=appicon.ICO)
         r = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", ps], env=env,
