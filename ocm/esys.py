@@ -14,6 +14,7 @@ How the labelling gets into E-Sys
 """
 import datetime
 import functools
+import json
 import os
 import re
 import shlex
@@ -24,6 +25,7 @@ import zipfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import config  # noqa: E402
+from esys_targets import SERIES_CHASSIS  # noqa: E402
 
 # Built-in launch recipe = E-Sys 25.10's E-Sys.bat. Only used when the user's own E-Sys.bat can't be read.
 MAIN_CLASS = "com.bmw.esys.gui.control.Framework"
@@ -402,8 +404,12 @@ def options_off(cfg):
             if not option(cfg, k) or (k == "launch_on_demand" and not labels)]
 
 
-def splash_image():
-    """ESYS_OpenLauncher_Free's animated splash (assets/openlauncher.gif); E-Sys's own splash.gif if it's missing."""
+def splash_image(cfg=None):
+    """Prefer the E-Sys installation's original animated splash; use the launcher animation as fallback."""
+    cfg = cfg or config.load()
+    esys_splash = os.path.join(cfg.get("esys_dir") or "", "splash.gif")
+    if os.path.isfile(esys_splash):
+        return esys_splash
     own = os.path.join(config.ROOT, "assets", "openlauncher.gif")
     return own if os.path.exists(own) else "../splash.gif"
 
@@ -497,6 +503,8 @@ def launch_command(cfg, spec=None):
         f"-Docm.agent={os.path.join(config.ESYS_SCRIPTS, 'agent.js')}",
         f"-Docm.log={os.path.join(p.logs, 'agent.log')}",
         f"-Docm.series={cfg['series']}",
+        # Main-series -> chassis list from installed psdzdata tables; no hard-coded vehicle-family guesses.
+        f"-Docm.targetSeries={json.dumps(SERIES_CHASSIS, separators=(',', ':'))}",
         f"-Docm.python={pythonw()}",
     ] + [f"-Docm.feature.{name}={int(option(cfg, key))}" for name, key in FEATURES] + [  # the agent skips what is off
         f"-Docm.tools={HERE}",
@@ -516,7 +524,7 @@ def launch_command(cfg, spec=None):
         props.append(f"-Docm.runtime={os.path.join(p.workspace, 'runtime_cafd', cfg['series'])}")
     shell, extra_cp = script_runner(d, cfg)
     return [javaw] + vm_options(cfg, spec) + props + [
-        "-cp", ";".join(extra_cp + spec["classpath"]), f"-splash:{splash_image()}",
+        "-cp", ";".join(extra_cp + spec["classpath"]), f"-splash:{splash_image(cfg)}",
         shell, os.path.join(config.ESYS_SCRIPTS, "bootstrap.js")]
 
 
