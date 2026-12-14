@@ -949,6 +949,83 @@
     } catch (eChildren) {}
   }
 
+  // E-Sys Open Connection is an SWT dialog. Walk SWT shells on the SWT UI thread
+  // and append the chassis belonging to each TargetSelector VehicleInfo.
+  // Mapping is supplied by Python from psdzdata's SERIES_CHASSIS table.
+  var targetSeries = {};
+  var SWTDisplay = null, SWTComposite = null, SWTList = null, SWTTable = null;
+  try {
+    targetSeries = JSON.parse(String(System.getProperty("ocm.targetSeries") || "{}"));
+    SWTDisplay = Java.type("org.eclipse.swt.widgets.Display");
+    SWTComposite = Java.type("org.eclipse.swt.widgets.Composite");
+    SWTList = Java.type("org.eclipse.swt.widgets.List");
+    SWTTable = Java.type("org.eclipse.swt.widgets.Table");
+  } catch (eSwtTypes) {
+    log("TargetSelector SWT support unavailable: " + eSwtTypes);
+  }
+  var swtQueued = false;
+  function seriesForTargetRow(text) {
+    var m = /(?:^|[, ]+)VehicleInfo=([^, ]+)/.exec(String(text || ""));
+    if (!m) return null;
+    var key = m[1].replace(/_DIRECT$/i, "");
+    var values = targetSeries[key];
+    if (!values || !values.length) return null;
+    return values;
+  }
+  function annotateSwtControl(control) {
+    try {
+      if (SWTList && control instanceof SWTList) {
+        var n = control.getItemCount();
+        for (var i = 0; i < n; i++) {
+          var oldText = String(control.getItem(i));
+          if (oldText.indexOf("TargetSelector:") !== 0 || oldText.indexOf(", Series=") >= 0) continue;
+          var values = seriesForTargetRow(oldText);
+          if (values) control.setItem(i, oldText + ", Series=" + values.join(", "));
+        }
+      } else if (SWTTable && control instanceof SWTTable) {
+        var items = control.getItems();
+        for (var j = 0; j < items.length; j++) {
+          var itemText = String(items[j].getText(0));
+          if (itemText.indexOf("TargetSelector:") !== 0 || itemText.indexOf(", Series=") >= 0) continue;
+          var tableValues = seriesForTargetRow(itemText);
+          if (tableValues) items[j].setText(0, itemText + ", Series=" + tableValues.join(", "));
+        }
+      }
+      if (SWTComposite && control instanceof SWTComposite) {
+        var kids = control.getChildren();
+        for (var k = 0; k < kids.length; k++) annotateSwtControl(kids[k]);
+      }
+    } catch (eControl) {
+      // A control can be disposed while the dialog is closing; retry on the next tick.
+    }
+  }
+  function scanTargetSelector() {
+    if (!SWTDisplay || swtQueued) return;
+    try {
+      var display = SWTDisplay.getDefault();
+      if (!display || display.isDisposed()) return;
+      swtQueued = true;
+      display.asyncExec(new java.lang.Runnable({
+        run: function() {
+          try {
+            if (display.isDisposed()) return;
+            var shells = display.getShells();
+            for (var i = 0; i < shells.length; i++) {
+              if (!shells[i].isDisposed() && shells[i].isVisible()) annotateSwtControl(shells[i]);
+            }
+          } catch (eScanSwt) {
+            log("TargetSelector SWT scan error: " + eScanSwt);
+          } finally {
+            swtQueued = false;
+          }
+        }
+      }));
+    } catch (eDisplay) {
+      swtQueued = false;
+      log("TargetSelector display lookup failed: " + eDisplay);
+    }
+  }
+
   function scanContainer(comp) {
     if (!comp) return;
     if (comp instanceof JTree) {
@@ -1043,6 +1120,11 @@
       } catch (eB) {
         log("FA/SVT backup error: " + eB);
         backup = null;
+      }
+      try {
+        scanTargetSelector();  // independent of CAFD label injection; TargetSelector is SWT
+      } catch (eTarget) {
+        log("TargetSelector scan error: " + eTarget);
       }
       try {
         var wins = LABELS ? Window.getWindows() : [];   // labels off (Launch options): leave E-Sys's trees as they are
