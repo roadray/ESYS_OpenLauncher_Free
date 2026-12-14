@@ -496,6 +496,10 @@ def launch_command(cfg, spec=None):
     os.makedirs(p.logs, exist_ok=True)
     javaw = os.path.join(d, "jre", "bin", "javaw.exe")
     home = config.esys_properties(cfg).get("Path.Home", "")
+    # VehicleInfo is an E-Sys target (KIS group), not a main-series key.
+    # Derive target -> main-series names through the shared chassis mapping.
+    target_series = {target: sorted({CHASSIS_SERIES[ch] for ch in chassis if ch in CHASSIS_SERIES})
+                     for target, chassis in TARGET_CHASSIS.items()}
     props = [
         "-Docm.launcher=1",                                   # the only switch that enables our code
         f"-Docm.defs={p.generated}",
@@ -503,10 +507,6 @@ def launch_command(cfg, spec=None):
         f"-Docm.agent={os.path.join(config.ESYS_SCRIPTS, 'agent.js')}",
         f"-Docm.log={os.path.join(p.logs, 'agent.log')}",
         f"-Docm.series={cfg['series']}",
-        # VehicleInfo is an E-Sys target (KIS group), not a main-series key.
-        # Derive target -> main-series names through the shared chassis mapping.
-        target_series = {target: sorted({CHASSIS_SERIES[ch] for ch in chassis if ch in CHASSIS_SERIES})
-                         for target, chassis in TARGET_CHASSIS.items()}
         f"-Docm.targetSeries={json.dumps(target_series, separators=(',', ':'))}",
         f"-Docm.python={pythonw()}",
     ] + [f"-Docm.feature.{name}={int(option(cfg, key))}" for name, key in FEATURES] + [  # the agent skips what is off
