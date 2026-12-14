@@ -343,7 +343,8 @@ def builtin_spec(esys_dir):
             f"-DmaxHttpThroughput={props.get('HttpUpdate.MaxHttpThroughput', '10000000')}",
             "-Dsun.java2d.uiScale.enabled=true", f"-Dsun.java2d.uiScale={props.get('UI.Scale', 'auto')}"]
     return {"source": "built-in (E-Sys 25.10 layout)", "classpath": builtin_classpath(esys_dir),
-            "cwd": os.path.join(esys_dir, "lib", "environment"), "vm_options": opts, "main": MAIN_CLASS, "dropped": []}
+            "cwd": os.path.join(esys_dir, "lib", "environment"), "vm_options": opts, "main": MAIN_CLASS,
+            "splash": None, "dropped": []}
 
 
 def launch_spec(esys_dir):
