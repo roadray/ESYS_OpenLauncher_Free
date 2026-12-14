@@ -172,5 +172,25 @@ class ESysStartupSplash(unittest.TestCase):
                 self.assertIsNone(esys.splash_image({"esys_dir": root}))
 
 
+class ESysSwtRuntime(unittest.TestCase):
+    def test_discovers_swt_jars_under_eclipse_plugin_and_lib_folders(self):
+        with tempfile.TemporaryDirectory() as root:
+            plugin = Path(root) / "plugins" / "org.eclipse.swt.win32.win32.x86_64"
+            lib = Path(root) / "lib"
+            plugin.mkdir(parents=True)
+            lib.mkdir()
+            expected_plugin = plugin / "org.eclipse.swt.win32.win32.x86_64_3.1.jar"
+            expected_lib = lib / "swt.jar"
+            expected_plugin.write_bytes(b"jar")
+            expected_lib.write_bytes(b"jar")
+            (plugin / "unrelated.jar").write_bytes(b"jar")
+            found = esys.swt_classpath(root)
+            self.assertEqual(set(found), {str(expected_plugin), str(expected_lib)})
+
+    def test_missing_swt_runtime_returns_empty_list(self):
+        with tempfile.TemporaryDirectory() as root:
+            self.assertEqual(esys.swt_classpath(root), [])
+
+
 if __name__ == "__main__":
     unittest.main()
