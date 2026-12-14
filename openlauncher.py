@@ -198,8 +198,8 @@ class OpenLauncher(tk.Tk):
     def _discover_esys_installs(self):
         """Find installed E-Sys copies for the version-card launcher."""
         candidates = [self.cfg.get("esys_dir") or ""]
-        for pattern in (r"C:\\EC-Apps\\E-Sys*", r"C:\\EC-Apps\\ESG\\E-Sys",
-                        r"C:\\ESG\\E-Sys*", r"C:\\Program Files*\\E-Sys*"):
+        for pattern in (r"C:\EC-Apps\E-Sys*", r"C:\EC-Apps\ESG\E-Sys",
+                        r"C:\ESG\E-Sys*", r"C:\Program Files*\E-Sys*"):
             candidates.extend(glob.glob(pattern))
         found, seen = [], set()
         for folder in candidates:
@@ -213,7 +213,7 @@ class OpenLauncher(tk.Tk):
                 version = esys.esys_version(folder) or os.path.basename(folder)
                 found.append((version, folder))
         def version_key(item):
-            nums = re.findall(r"\\d+", item[0])
+            nums = re.findall(r"\d+", item[0])
             return tuple(int(n) for n in nums) if nums else (0,)
         return sorted(found, key=version_key, reverse=True)[:4]
 
