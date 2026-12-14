@@ -153,23 +153,28 @@ class ESys2610Compatibility(unittest.TestCase):
         self.assertIn("state.detailRows[i]", cheat)
 
 class ESysStartupSplash(unittest.TestCase):
-    def test_bundled_launcher_animation_replaces_vendor_splash(self):
-        with tempfile.TemporaryDirectory() as root:
-            assets = Path(root) / "assets"
-            esys_dir = Path(root) / "E-Sys"
-            assets.mkdir()
-            esys_dir.mkdir()
-            bundled = assets / "openlauncher.gif"
-            vendor = esys_dir / "splash.gif"
-            bundled.write_bytes(b"GIF89a-bundled")
-            vendor.write_bytes(b"GIF89a-vendor")
-            with patch.object(esys.config, "ROOT", root):
-                self.assertEqual(esys.splash_image({"esys_dir": str(esys_dir)}), str(bundled))
+    def test_parse_bat_preserves_e_sys_native_splash_argument(self):
+        with tempfile.TemporaryDirectory() as folder:
+            os.makedirs(os.path.join(folder, "lib", "environment"))
+            splash = os.path.join(folder, "resources", "splash.gif")
+            os.makedirs(os.path.dirname(splash))
+            Path(splash).write_bytes(b"GIF89a")
+            bat = os.path.join(folder, "E-Sys.bat")
+            with open(bat, "w", encoding="latin-1") as f:
+                f.write('javaw.exe -splash:"%~dp0resources\\splash.gif" -Xmx4g -cp "lib/*" com.bmw.esys.gui.control.Framework\\n')
+            spec = esys.parse_bat(folder)
+            self.assertEqual(spec["splash"], os.path.normpath(splash))
+            self.assertEqual(esys.splash_image(spec, folder), os.path.normpath(splash))
 
-    def test_no_vendor_splash_is_used_when_bundled_animation_is_missing(self):
-        with tempfile.TemporaryDirectory() as root:
-            with patch.object(esys.config, "ROOT", root):
-                self.assertIsNone(esys.splash_image({"esys_dir": root}))
+    def test_launcher_animation_is_not_used_as_e_sys_splash(self):
+        with tempfile.TemporaryDirectory() as folder:
+            Path(folder, "splash.gif").write_bytes(b"GIF89a")
+            self.assertEqual(esys.splash_image({"splash": None}, folder), os.path.join(folder, "splash.gif"))
+
+    def test_missing_e_sys_splash_returns_none(self):
+        with tempfile.TemporaryDirectory() as folder:
+            self.assertIsNone(esys.splash_image({"splash": None}, folder))
+
 
 
 class ESysSwtRuntime(unittest.TestCase):
