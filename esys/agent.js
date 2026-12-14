@@ -961,7 +961,8 @@
     SWTList = Java.type("org.eclipse.swt.widgets.List");
     SWTTable = Java.type("org.eclipse.swt.widgets.Table");
   } catch (eSwtTypes) {
-    log("TargetSelector SWT support unavailable: " + eSwtTypes);
+    var swtCount = String(System.getProperty("ocm.swtClasspathCount") || "0");
+    log("TargetSelector SWT support unavailable: " + eSwtTypes + " (SWT JARs added to classpath=" + swtCount + ")");
   }
   var swtQueued = false;
   function seriesForTargetRow(text) {
