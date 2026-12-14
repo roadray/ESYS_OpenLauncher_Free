@@ -25,7 +25,7 @@ import zipfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import config  # noqa: E402
-from esys_targets import SERIES_CHASSIS  # noqa: E402
+from esys_targets import CHASSIS_SERIES, TARGET_CHASSIS  # noqa: E402
 
 # Built-in launch recipe = E-Sys 25.10's E-Sys.bat. Only used when the user's own E-Sys.bat can't be read.
 MAIN_CLASS = "com.bmw.esys.gui.control.Framework"
@@ -503,8 +503,11 @@ def launch_command(cfg, spec=None):
         f"-Docm.agent={os.path.join(config.ESYS_SCRIPTS, 'agent.js')}",
         f"-Docm.log={os.path.join(p.logs, 'agent.log')}",
         f"-Docm.series={cfg['series']}",
-        # Main-series -> chassis list from installed psdzdata tables; no hard-coded vehicle-family guesses.
-        f"-Docm.targetSeries={json.dumps(SERIES_CHASSIS, separators=(',', ':'))}",
+        # VehicleInfo is an E-Sys target (KIS group), not a main-series key.
+        # Derive target -> main-series names through the shared chassis mapping.
+        target_series = {target: sorted({CHASSIS_SERIES[ch] for ch in chassis if ch in CHASSIS_SERIES})
+                         for target, chassis in TARGET_CHASSIS.items()}
+        f"-Docm.targetSeries={json.dumps(target_series, separators=(',', ':'))}",
         f"-Docm.python={pythonw()}",
     ] + [f"-Docm.feature.{name}={int(option(cfg, key))}" for name, key in FEATURES] + [  # the agent skips what is off
         f"-Docm.tools={HERE}",
