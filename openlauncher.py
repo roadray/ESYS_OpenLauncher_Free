@@ -5,6 +5,7 @@ import datetime
 import glob
 import os
 import queue
+import re
 import subprocess
 import sys
 import threading
@@ -194,8 +195,86 @@ class OpenLauncher(tk.Tk):
         self.page_title.set(title)
         self.page_sub.set(sub)
 
+    def _discover_esys_installs(self):
+        """Find installed E-Sys copies for the version-card launcher."""
+        candidates = [self.cfg.get("esys_dir") or ""]
+        for pattern in (r"C:\\EC-Apps\\E-Sys*", r"C:\\EC-Apps\\ESG\\E-Sys",
+                        r"C:\\ESG\\E-Sys*", r"C:\\Program Files*\\E-Sys*"):
+            candidates.extend(glob.glob(pattern))
+        found, seen = [], set()
+        for folder in candidates:
+            folder = os.path.normpath(folder) if folder else ""
+            key = os.path.normcase(folder)
+            if not folder or key in seen:
+                continue
+            seen.add(key)
+            if (os.path.isfile(os.path.join(folder, "E-Sys.bat")) and
+                    os.path.isfile(os.path.join(folder, "lib", "esysGui.jar"))):
+                version = esys.esys_version(folder) or os.path.basename(folder)
+                found.append((version, folder))
+        def version_key(item):
+            nums = re.findall(r"\\d+", item[0])
+            return tuple(int(n) for n in nums) if nums else (0,)
+        return sorted(found, key=version_key, reverse=True)[:4]
+
+    def _version_card(self, parent, version, folder, column):
+        """UltraAdmin-inspired dark graphite E-Sys tile with an orange line-art car."""
+        bg, edge, orange = "#202124", "#45484d", "#e98b22"
+        card = tk.Canvas(parent, width=164, height=224, bg=bg, highlightthickness=1,
+                         highlightbackground=edge, cursor="hand2", bd=0)
+        card.grid(row=0, column=column, sticky="nsew", padx=5, pady=4)
+        card.create_text(82, 22, text=version, fill="#f1f3f4", font=("Segoe UI", 13, "bold"))
+        for dx in (0, 12, 24):
+            card.create_oval(128+dx, 13, 135+dx, 20, fill=orange, outline=orange)
+        # Minimal orange BMW-inspired front-quarter line art (original vector drawing).
+        lines = [
+            (8,70,32,61,49,65,67,78,78,101,80,157),
+            (8,70,16,112,18,151,8,174),
+            (18,151,40,139,66,138,80,157),
+            (16,112,38,103,58,105,78,118),
+            (28,84,44,90,61,88,73,99),
+            (20,118,38,113,58,116,73,126),
+            (22,126,38,123,56,126,72,135),
+            (20,151,36,160,57,160,78,157),
+            (32,61,52,51,69,52,82,62),
+            (82,62,91,78,94,101,91,128),
+            (94,101,115,108,133,122,148,144),
+            (91,128,116,137,136,154,151,178),
+            (80,157,104,171,127,181,151,178),
+            (8,174,39,190,84,194,151,178),
+        ]
+        for coords in lines:
+            card.create_line(*coords, fill=orange, width=2, smooth=True)
+        # headlamp and grille details
+        card.create_line(22,116,48,109,68,114,75,124, fill=orange, width=3)
+        card.create_line(30,131,56,129,70,135, fill=orange, width=2)
+        card.create_line(90,145,105,151, fill=orange, width=2)
+        card.create_text(104, 204, text="↗", fill=orange, font=("Segoe UI", 22, "bold"))
+        card.create_polygon(137,190,137,218,158,204, outline=orange, fill=bg, width=2)
+        card.create_text(70, 211, text="LAUNCH", fill="#c6c8cc", font=("Segoe UI", 8, "bold"))
+        card.bind("<Button-1>", lambda _e, p=folder: self.start_esys(p))
+        return card
+
     def _build_home(self, page):
-        # hero: start E-Sys -------------------------------------------------------
+        # Version selector tiles: one tile per detected E-Sys installation.
+        versions = self._discover_esys_installs()
+        wall = tk.Frame(page, bg="#17191c", highlightthickness=1, highlightbackground="#35383d")
+        wall.pack(fill="x", pady=(0, 14))
+        tk.Label(wall, text="E-SYS INSTALLATIONS", bg="#17191c", fg="#d6d8dc",
+                 font=("Segoe UI", 10, "bold")).pack(anchor="w", padx=12, pady=(10, 2))
+        tiles = tk.Frame(wall, bg="#17191c")
+        tiles.pack(fill="x", padx=4, pady=(2, 10))
+        for col in range(4):
+            tiles.columnconfigure(col, weight=1, uniform="esys-version")
+        self.version_cards = []
+        if versions:
+            for col, (version, folder) in enumerate(versions):
+                self.version_cards.append(self._version_card(tiles, version, folder, col))
+        else:
+            tk.Label(tiles, text="E-Sys installation not found. Set the E-Sys folder in Settings.",
+                     bg="#17191c", fg="#aeb3ba", font=("Segoe UI", 10)).grid(row=0, column=0, columnspan=4,
+                                                                               sticky="w", padx=12, pady=24)
+        # The existing launch controls and management panels remain available below.
         hero = ui.card(page, padding=(22, 18))
         hero.outer.pack(fill="x")
         left = ttk.Frame(hero, style="Card.TFrame")
@@ -1209,7 +1288,10 @@ class OpenLauncher(tk.Tk):
             except tk.TclError:
                 pass
 
-    def start_esys(self):
+    def start_esys(self, esys_dir=None):
+        # A version tile selects that installation and keeps the choice in Settings.
+        if esys_dir:
+            self.vars["esys_dir"].set(esys_dir)
         self.save(quiet=True)
         if esys_running() and not messagebox.askyesno(
                 "E-Sys is already running", "An E-Sys window is already open. Two E-Sys instances can conflict "
