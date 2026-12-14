@@ -1,6 +1,6 @@
 ﻿$ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
-# Installer script revision: v0.4.1
+# Installer script revision: v0.4.2
 $SetupLog = Join-Path $env:TEMP 'ESYS_OpenLauncher_Free-Setup.log'
 $TranscriptStarted = $false
 # When launched by the BAT wrapper, stdout/stderr are redirected to the log
