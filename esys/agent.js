@@ -969,8 +969,15 @@
     if (!m) return null;
     var key = m[1].replace(/_DIRECT$/i, "");
     var values = targetSeries[key];
-    if (!values || !values.length) return null;
+    if (!values || !values.length) {
+      log("TargetSelector: no Series mapping for VehicleInfo=" + key);
+      return null;
+    }
     return values;
+  }
+  function keyForLog(text) {
+    var m = /(?:^|[, ]+)VehicleInfo=([^, ]+)/.exec(String(text || ""));
+    return m ? m[1] : "unknown";
   }
   function annotateSwtControl(control) {
     try {
@@ -980,7 +987,10 @@
           var oldText = String(control.getItem(i));
           if (oldText.indexOf("TargetSelector:") !== 0 || oldText.indexOf(", Series=") >= 0) continue;
           var values = seriesForTargetRow(oldText);
-          if (values) control.setItem(i, oldText + ", Series=" + values.join(", "));
+          if (values) {
+            control.setItem(i, oldText + ", Series=" + values.join(", "));
+            log("TargetSelector Series appended: " + keyForLog(oldText));
+          }
         }
       } else if (SWTTable && control instanceof SWTTable) {
         var items = control.getItems();
