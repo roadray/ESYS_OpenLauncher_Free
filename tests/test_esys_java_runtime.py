@@ -152,6 +152,25 @@ class ESys2610Compatibility(unittest.TestCase):
         self.assertIn("state.detailRows[r].result", cheat)
         self.assertIn("state.detailRows[i]", cheat)
 
+class ESysStartupSplash(unittest.TestCase):
+    def test_bundled_launcher_animation_replaces_vendor_splash(self):
+        with tempfile.TemporaryDirectory() as root:
+            assets = Path(root) / "assets"
+            esys_dir = Path(root) / "E-Sys"
+            assets.mkdir()
+            esys_dir.mkdir()
+            bundled = assets / "openlauncher.gif"
+            vendor = esys_dir / "splash.gif"
+            bundled.write_bytes(b"GIF89a-bundled")
+            vendor.write_bytes(b"GIF89a-vendor")
+            with patch.object(esys.config, "ROOT", root):
+                self.assertEqual(esys.splash_image({"esys_dir": str(esys_dir)}), str(bundled))
+
+    def test_no_vendor_splash_is_used_when_bundled_animation_is_missing(self):
+        with tempfile.TemporaryDirectory() as root:
+            with patch.object(esys.config, "ROOT", root):
+                self.assertIsNone(esys.splash_image({"esys_dir": root}))
+
 
 if __name__ == "__main__":
     unittest.main()
