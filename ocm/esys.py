@@ -51,6 +51,22 @@ def builtin_classpath(esys_dir):
     return [os.path.join(lib, d, "*") if d else os.path.join(lib, "*") for d in CP_DIRS]
 
 
+def swt_classpath(esys_dir):
+    """Find SWT runtime JARs shipped alongside E-Sys and add them to the launcher classpath."""
+    roots = [os.path.join(esys_dir, name) for name in ("lib", "plugins", "dropins")]
+    found = set()
+    for root in roots:
+        if not os.path.isdir(root):
+            continue
+        for current, dirs, files in os.walk(root):
+            dirs[:] = [name for name in dirs if name.lower() not in ("jre", "data", "workspace", "logs")]
+            for name in files:
+                low = name.lower()
+                if low.endswith(".jar") and (low.startswith("org.eclipse.swt") or low in ("swt.jar", "org.eclipse.swt.jar")):
+                    found.add(os.path.join(current, name))
+    return sorted(found, key=str.lower)
+
+
 def classpath(esys_dir):
     return ";".join(launch_spec(esys_dir)["classpath"])
 
@@ -521,10 +537,12 @@ def launch_command(cfg, spec=None):
     if option(cfg, "launch_labels") and option(cfg, "launch_on_demand"):   # CAFDs without a definition get one on demand
         props.append(f"-Docm.runtime={os.path.join(p.workspace, 'runtime_cafd', cfg['series'])}")
     shell, extra_cp = script_runner(d, cfg)
+    swt_cp = swt_classpath(d)
+    props.append(f"-Docm.swtClasspathCount={len(swt_cp)}")
     splash = splash_image(cfg)
     splash_args = [f"-splash:{splash}"] if splash else []
     return [javaw] + vm_options(cfg, spec) + props + [
-        "-cp", ";".join(extra_cp + spec["classpath"])] + splash_args + [
+        "-cp", ";".join(extra_cp + swt_cp + spec["classpath"])] + splash_args + [
         shell, os.path.join(config.ESYS_SCRIPTS, "bootstrap.js")]
 
 
