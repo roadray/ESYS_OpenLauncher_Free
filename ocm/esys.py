@@ -405,14 +405,9 @@ def options_off(cfg):
 
 
 def splash_image(cfg=None):
-    """Prefer the E-Sys installation's original animated splash; use the launcher animation as fallback."""
-    cfg = cfg or config.load()
-    esys_splash = os.path.join(cfg.get("esys_dir") or "", "splash.gif")
-    if os.path.isfile(esys_splash):
-        return esys_splash
+    """Use the bundled ESYS_OpenLauncher_Free animation for E-Sys startup."""
     own = os.path.join(config.ROOT, "assets", "openlauncher.gif")
-    return own if os.path.exists(own) else "../splash.gif"
-
+    return own if os.path.isfile(own) else None
 
 def launch_clean(cfg=None):
     """Clean boot (troubleshooting): run the E-Sys folder's own E-Sys.bat exactly as it is - none of ESYS_OpenLauncher_Free's
@@ -526,8 +521,10 @@ def launch_command(cfg, spec=None):
     if option(cfg, "launch_labels") and option(cfg, "launch_on_demand"):   # CAFDs without a definition get one on demand
         props.append(f"-Docm.runtime={os.path.join(p.workspace, 'runtime_cafd', cfg['series'])}")
     shell, extra_cp = script_runner(d, cfg)
+    splash = splash_image(cfg)
+    splash_args = [f"-splash:{splash}"] if splash else []
     return [javaw] + vm_options(cfg, spec) + props + [
-        "-cp", ";".join(extra_cp + spec["classpath"]), f"-splash:{splash_image(cfg)}",
+        "-cp", ";".join(extra_cp + spec["classpath"])] + splash_args + [
         shell, os.path.join(config.ESYS_SCRIPTS, "bootstrap.js")]
 
 
