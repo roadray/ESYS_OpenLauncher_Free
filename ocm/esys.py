@@ -298,7 +298,7 @@ def parse_bat(esys_dir):
         if re.search(r'(^|\s|")javaw?(\.exe)?"?(\s|$)', low):
             toks = shlex.split(_expand(line, env, esys_dir).replace("\\", "/"), posix=True)
             i = next(n for n, t in enumerate(toks) if re.search(r"javaw?(\.exe)?$", t, re.I))
-            opts, cp, main, rest = [], None, None, toks[i + 1:]
+            opts, cp, main, splash, rest = [], None, None, None, toks[i + 1:]
             k = 0
             while k < len(rest):
                 t = rest[k]
@@ -313,7 +313,7 @@ def parse_bat(esys_dir):
                 if t.split("=", 1)[0] in KEEP_WITH_VALUE:
                     opts.append(t)
                 elif t.startswith("-splash:"):
-                    pass                            # we show our own splash
+                    splash = t[len("-splash:"):]
                 elif t.startswith(KEEP_PREFIXES):
                     opts.append(t.replace("/", "\\"))
                 elif t.startswith("-"):
@@ -327,8 +327,10 @@ def parse_bat(esys_dir):
             cp = [os.path.normpath(c) for c in cp if c.strip()]
             if not main or not cp:
                 return None
+            if splash:
+                splash = os.path.normpath(splash)
             return {"source": "E-Sys.bat", "classpath": cp, "cwd": cwd, "vm_options": opts, "main": main,
-                    "dropped": dropped}
+                    "splash": splash, "dropped": dropped}
     return None
 
 
@@ -420,10 +422,24 @@ def options_off(cfg):
             if not option(cfg, k) or (k == "launch_on_demand" and not labels)]
 
 
-def splash_image(cfg=None):
-    """Use the bundled ESYS_OpenLauncher_Free animation for E-Sys startup."""
-    own = os.path.join(config.ROOT, "assets", "openlauncher.gif")
-    return own if os.path.isfile(own) else None
+def splash_image(spec=None, esys_dir=None):
+    """Return E-Sys's own splash image from its launch recipe; never substitute launcher artwork."""
+    candidate = (spec or {}).get("splash")
+    if candidate:
+        if not os.path.isabs(candidate) and esys_dir:
+            candidate = os.path.join(esys_dir, candidate)
+        candidate = os.path.normpath(candidate)
+        if os.path.isfile(candidate):
+            return candidate
+    if esys_dir:
+        # Fallback for E-Sys builds whose batch file does not declare -splash.
+        for name in ("splash.gif", "splash.png", "splash.jpg", "splash.jpeg"):
+            for folder in (esys_dir, os.path.join(esys_dir, "lib"), os.path.join(esys_dir, "resources")):
+                path = os.path.join(folder, name)
+                if os.path.isfile(path):
+                    return path
+    return None
+
 
 def launch_clean(cfg=None):
     """Clean boot (troubleshooting): run the E-Sys folder's own E-Sys.bat exactly as it is - none of ESYS_OpenLauncher_Free's
@@ -539,7 +555,7 @@ def launch_command(cfg, spec=None):
     shell, extra_cp = script_runner(d, cfg)
     swt_cp = swt_classpath(d)
     props.append(f"-Docm.swtClasspathCount={len(swt_cp)}")
-    splash = splash_image(cfg)
+    splash = splash_image(spec, d)
     splash_args = [f"-splash:{splash}"] if splash else []
     return [javaw] + vm_options(cfg, spec) + props + [
         "-cp", ";".join(extra_cp + swt_cp + spec["classpath"])] + splash_args + [
