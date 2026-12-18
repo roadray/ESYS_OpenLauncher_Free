@@ -652,18 +652,29 @@
   // ------------------------------------------------------------------ window = FDL Editor + pane
   var split = null, lastCaf = null;
 
-  // E-Sys's FDL Editor module view (null when it was never opened), the frame's "currentView" field and its value
-  function fdlState() {
+  function open() {
     var ctlClass = h.cls("com.bmw.esys.gui.control.EsysController");     // EsysGUIController on E-Sys 26.04
+    var ctl = Java.type(ctlClass.getName());                             // static openModule(...) below
     var inst = h.field(null, ctlClass, "instance").get(null);
     var frame = h.esysFrame();
     var curField = h.field(null, h.cls("com.bmw.esys.gui.control.EsysFrame"), "currentView");
+    // Is E-Sys's FDL editor view (or our split around it) what's on screen? E-Sys's "current module" isn't enough: one
+    // of our tool views (FA Helper, DTC, ...) can be showing while E-Sys still has FDLEditor as its module.
     var fdl = null;
     try { var mc = inst.getCachedModules().get("FDLEditor"); fdl = mc ? mc.getView() : null; } catch (eM) {}
-    return { ctlClass: ctlClass, inst: inst, frame: frame, curField: curField, fdl: fdl, shown: curField.get(frame) };
-  }
-  // Put the cheat code pane next to the FDL Editor view that is on screen (view): E-Sys's view moves into our split.
-  function dock(st, view) {
+    var shown = curField.get(frame);
+    if (shown !== split && (!fdl || shown !== fdl)) {
+      if (fdl && String(inst.getCurrentModule()) === "FDLEditor") {
+        // E-Sys is still in its FDL Editor, only covered by one of our views: put its view back as it is (re-opening
+        // the module would exit it first and could drop the NCD that's open in it)
+        Java.type("com.bmw.esys.gui.AbstractView").replace(shown, fdl);
+        curField.set(frame, fdl);
+        fdl.setVisible(true);
+      } else {
+        ctl.openModule("FDLEditor", "module.section.editors", new java.util.HashMap());   // E-Sys's own FDL Editor module
+      }
+    }
+    var view = curField.get(frame);
     if (!ui) {
       var pane = buildPane();
       ui = { pane: pane, reload: function (force) { lastCaf = null; if (force) forceLoad = true; } };
@@ -680,51 +691,14 @@
       Java.type("com.bmw.esys.gui.AbstractView").replace(view, split);
       split.setLeftComponent(inner);
       inner.setVisible(true);
-      st.curField.set(st.frame, split);
+      curField.set(frame, split);
       split.setDividerLocation(0.6);
     }
     split.setVisible(true);   // E-Sys hides the view it switches away from (EsysFrame.setCurrentViewVisible)
+    h.selectOurBar();
     lastCaf = null;
     var w = Sw.SwingUtilities.getWindowAncestor(split);
     if (w) { w.validate(); w.repaint(); }
-  }
-
-  function open() {
-    var st = fdlState();
-    var ctl = Java.type(st.ctlClass.getName());                          // static openModule(...) below
-    // Is E-Sys's FDL editor view (or our split around it) what's on screen? E-Sys's "current module" isn't enough: one
-    // of our tool views (FA Helper, DTC, ...) can be showing while E-Sys still has FDLEditor as its module.
-    if (st.shown !== split && (!st.fdl || st.shown !== st.fdl)) {
-      if (st.fdl && String(st.inst.getCurrentModule()) === "FDLEditor") {
-        // E-Sys is still in its FDL Editor, only covered by one of our views: put its view back as it is (re-opening
-        // the module would exit it first and could drop the NCD that's open in it)
-        Java.type("com.bmw.esys.gui.AbstractView").replace(st.shown, st.fdl);
-        st.curField.set(st.frame, st.fdl);
-        st.fdl.setVisible(true);
-      } else {
-        ctl.openModule("FDLEditor", "module.section.editors", new java.util.HashMap());   // E-Sys's own FDL Editor module
-      }
-    }
-    st = fdlState();
-    dock(st, st.shown);
-    h.selectOurBar();
-  }
-
-  // Editors & Viewers > FDL-Editor (E-Sys's own button): the cheat code pane docks next to it there as well, so it is
-  // always beside the FDL editor in an E-Sys started by ESYS_OpenLauncher_Free (-Docm.cheatAutoDock=0 turns this off).
-  var AUTO_DOCK = String(System.getProperty("ocm.cheatAutoDock", "1")) !== "0";
-  var dockFailed = false;
-  function autoDock() {
-    if (!AUTO_DOCK || dockFailed) return;
-    try {
-      var st = fdlState();
-      if (!st.fdl || st.shown !== st.fdl || String(st.inst.getCurrentModule()) !== "FDLEditor") return;
-      dock(st, st.shown);
-      log("Cheat Sheet: docked next to E-Sys's FDL-Editor");
-    } catch (e) {
-      dockFailed = true;
-      log("Cheat Sheet: could not dock next to the FDL-Editor: " + e);
-    }
   }
 
   // While the window is showing: follow what the FDL editor has open. A newly opened CAFD is checked one tick later (after
@@ -733,7 +707,6 @@
   var pending = null, recheckAt = 0, ticks = 0, forceLoad = false, noticed = null;
   function tick() {
     ticks++;
-    autoDock();
     if (!split || !split.isShowing() || !ui) return;
     var tree = findTree(split.getLeftComponent());
     var caf = tree ? uoOf(tree.getModel().getRoot()) : null;
