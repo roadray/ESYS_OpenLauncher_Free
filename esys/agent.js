@@ -1241,14 +1241,39 @@
     return MODULE_TITLES;
   }
   var SVT_ECU_UO = /^com\.bmw\.esys\.domain\.(svt\.cmp\.EcuIdentifierCompare|jaxb\.svt\.TStandardSVT\$Ecu)$/;
-  function svtModuleText(text, value) {
-    var m = /^(\S+) \[0x([0-9a-fA-F]{1,2})\]/.exec(text);   // "AAG [0x71]...": E-Sys's ECU label
-    if (!m || / - /.test(text)) return null;
+  var SVT_PART_UO = /^com\.bmw\.esys\.domain\.(svt\.cmp\.TPartIdentCompare|jaxb\.svt\.TSVK\$PartIdentification)$/;
+  // What a part of an ECU's SVK is, by its process class (the SGBM id's first part, E-Sys's TProcessClass).
+  // Only the classes whose meaning is clear; others (HWFR, SWFF, SWFK, SWFS, ONPS, TLRT, TPRG) stay as they are.
+  var PROCESS_CLASSES = {
+    HWEL: "Hardware (electronics)|Hardware (Elektronik)", HWAP: "Hardware (add-on part)|Hardware (Anbauteil)",
+    BTLD: "Bootloader|Bootloader", BLUP: "Bootloader update|Bootloader-Update",
+    FLSL: "Flash loader|Flashloader", FLUP: "Flash loader update|Flashloader-Update",
+    SWFL: "Software|Software", SWUP: "Software update package|Software-Update-Paket",
+    SWIP: "Software installation package|Software-Installationspaket",
+    CAFD: "Coding data|Codierdaten", GWTB: "Gateway table|Gateway-Tabelle",
+    NAVD: "Navigation data|Navigationsdaten", ENTD: "Entertainment data|Entertainment-Daten",
+    IBAD: "Integrated owner's manual|Integrierte Betriebsanleitung",
+    FAFP: "Vehicle order / vehicle profile|Fahrzeugauftrag / Fahrzeugprofil",
+    FCFA: "Enabling code (vehicle order)|Freischaltcode (Fahrzeugauftrag)",
+    FCFN: "Enabling code (function)|Freischaltcode (Funktion)"
+  };
+  function svtUserObject(value) {
     var uo = uoOf(value);
     if (!uo) try { uo = value.getUserObject(); } catch (eU) {}
-    if (!uo || !SVT_ECU_UO.test(String(uo.getClass().getName()))) return null;
-    var title = moduleTitles()[parseInt(m[2], 16)];
-    return title ? m[0] + " - " + title + text.substring(m[0].length) : null;
+    return uo ? String(uo.getClass().getName()) : "";
+  }
+  function svtModuleText(text, value) {
+    if (/ - /.test(text)) return null;
+    var m = /^(\S+) \[0x([0-9a-fA-F]{1,2})\]/.exec(text);   // "AAG [0x71]...": E-Sys's ECU label
+    if (m) {
+      if (!SVT_ECU_UO.test(svtUserObject(value))) return null;
+      var title = moduleTitles()[parseInt(m[2], 16)];
+      return title ? m[0] + " - " + title + text.substring(m[0].length) : null;
+    }
+    var p = /^([A-Z]{4})_[0-9A-Fa-f]{8}_\d{3}_\d{3}_\d{3}/.exec(text);   // "CAFD_00001B29_006_006_065": a part
+    if (!p || !PROCESS_CLASSES[p[1]] || !SVT_PART_UO.test(svtUserObject(value))) return null;
+    var t = PROCESS_CLASSES[p[1]].split("|");
+    return p[0] + " - " + (String(java.util.Locale.getDefault().getLanguage()) === "de" ? t[1] : t[0]) + text.substring(p[0].length);
   }
   function installSvtTitleRenderer(tree) {
     var base = tree.getCellRenderer();

@@ -236,7 +236,12 @@ class SvtModuleTitles(unittest.TestCase):
         # only E-Sys's ECU label "AAG [0x71]" of an ECU node (compare tree or SVT editor), never twice
         self.assertIn('var m = /^(\\S+) \\[0x([0-9a-fA-F]{1,2})\\]/.exec(text);', agent)
         self.assertIn("svt\\.cmp\\.EcuIdentifierCompare|jaxb\\.svt\\.TStandardSVT\\$Ecu", agent)
-        self.assertIn('if (!m || / - /.test(text)) return null;', agent)
+        self.assertIn('if (/ - /.test(text)) return null;', agent)
+        # parts of an ECU ("CAFD_00001B29_006_006_065") get what their process class is
+        self.assertIn('var p = /^([A-Z]{4})_[0-9A-Fa-f]{8}_\\d{3}_\\d{3}_\\d{3}/.exec(text);', agent)
+        for pc in ('BTLD: "Bootloader|Bootloader"', 'CAFD: "Coding data|Codierdaten"', 'SWFL: "Software|Software"',
+                   'HWEL: "Hardware (electronics)|Hardware (Elektronik)"', 'FLSL: "Flash loader|Flashloader"'):
+            self.assertIn(pc, agent)
         # the titles ship with the launcher: address (hex) -> "English|German"
         import gzip
         with gzip.open(os.path.join(root, "data", "dtc", "modules.tsv.gz"), "rt", encoding="utf-8") as f:
