@@ -1155,6 +1155,64 @@
     log("Storage info shown in FDL tree (renderer " + base.getClass().getName() + ")");
   }
 
+  // Option titles in E-Sys's vehicle order (FA) trees: Coding > Vehicle Order and the FA editor show an option of the
+  // SALAPA list as "1CB - CO2 content" instead of the bare code. Display only: the FA is not touched. Titles come from
+  // data\fa\codes.tsv.gz (ISTA / KIS, the FA Helper's table), else data\sa_titles.tsv.
+  var SA_TITLES = null;
+  function saTitles() {
+    if (SA_TITLES) return SA_TITLES;
+    SA_TITLES = {};
+    var data = TOOLS ? new File(new File(TOOLS).getParentFile(), "data") : null;
+    if (!data) return SA_TITLES;
+    function read(file, gz, col) {
+      if (!file.isFile()) return 0;
+      var n = 0, r = null;
+      try {
+        var ins = new java.io.FileInputStream(file);
+        r = new java.io.BufferedReader(new java.io.InputStreamReader(gz ? new java.util.zip.GZIPInputStream(ins, 65536) : ins, "UTF-8"), 65536);
+        var line;
+        while ((line = r.readLine()) !== null) {
+          var f = String(line).split("\t");
+          if (f.length <= col || !f[col] || f[0].charAt(0) === "#" || f[0] === "code" || SA_TITLES[f[0]]) continue;
+          SA_TITLES[f[0]] = f[col]; n++;
+        }
+      } catch (eR) { log("Option titles: " + file.getName() + ": " + eR); }
+      finally { try { if (r) r.close(); } catch (eC) {} }
+      return n;
+    }
+    var n = read(new File(new File(data, "fa"), "codes.tsv.gz"), true, 2) + read(new File(data, "sa_titles.tsv"), false, 1);
+    log("Option titles for the vehicle order: " + n + " codes");
+    return SA_TITLES;
+  }
+  function isSaCodeNode(node) {
+    try {
+      var par = node.getParent(), puo = par ? uoOf(par) : null;
+      if (puo) return /\$SaCodes$/.test(String(puo.getClass().getName()));
+      return par ? /SALAPA/i.test(String(par)) : false;
+    } catch (e) { return false; }
+  }
+  function installFaTitleRenderer(tree) {
+    var base = tree.getCellRenderer();
+    if (!base || base === tree.getClientProperty("ocm.faTitleRenderer")) return;
+    var wrapper = new javax.swing.tree.TreeCellRenderer({
+      getTreeCellRendererComponent: function (t, value, sel, exp, leaf, row, focus) {
+        var c = base.getTreeCellRendererComponent(t, value, sel, exp, leaf, row, focus);
+        try {
+          var lbl = leaf ? firstLabel(c) : null;
+          var code = lbl ? String(lbl.getText() || "").trim() : "";
+          if (/^[0-9A-Z]{3,4}$/.test(code) && isSaCodeNode(value)) {
+            var title = saTitles()[code];
+            if (title) lbl.setText(code + " - " + title);
+          }
+        } catch (eT) {}
+        return c;
+      }
+    });
+    tree.putClientProperty("ocm.faTitleRenderer", wrapper);
+    tree.setCellRenderer(wrapper);   // also makes the tree re-measure its rows for the longer text
+    log("Option titles shown in the vehicle order tree (renderer " + base.getClass().getName() + ")");
+  }
+
   // SpeicherInfo in E-Sys's FDL tree. E-Sys 26.x no longer adds the "SpeicherInfo" branch under a function (older
   // versions did with psdz-wizard.jar), although its labels (SpeicherInfo / Start / Ende / Groesse / Maske) are still
   // there. We add that branch ourselves, built from E-Sys's own tree nodes, so it looks exactly like E-Sys 3.x:
@@ -1358,6 +1416,9 @@
           var uo = root.getUserObjectNoWrapper();
           if (uo) {
             var clsName = uo.getClass().getName();
+            if (/^com\.bmw\.esys\.domain\.jaxb\.fal\./.test(clsName)) {
+              try { installFaTitleRenderer(comp); } catch (eFa) { log("Option titles: " + eFa); }
+            }
             if (/^com\.bmw\.esys\.domain\.jaxb\.caf[123]\.Caf[123]$/.test(clsName)) {
               if (!installStorageInfoNodes(comp, root)) installStorageInfoRenderer(comp);
             } else if (isLegacyCaf(uo)) installStorageInfoRenderer(comp);

@@ -215,9 +215,17 @@ class ESys2610Compatibility(unittest.TestCase):
     def test_cheat_sheet_details_aggregate_all_multi_selected_entries(self):
         root = Path(__file__).resolve().parents[1]
         cheat = (root / "esys" / "cheatsheet.js").read_text(encoding="utf-8")
-        # Review lists every function of every selected entry in the message area
+        # Review lists every function of every selected entry in a "Cheat Sheet Review" window
         self.assertIn("state.selected.forEach(function (x) {", cheat)
-        self.assertIn("x.results.forEach(function (r) { lines.push(stepLine(r)); });", cheat)
+        self.assertIn("reviewRows.push([fdlGroup(r) + \" -> \" + fdlName(r),", cheat)
+        self.assertIn('new Sw.JDialog(owner, "Cheat Sheet Review", false)', cheat)
+        self.assertIn('var reviewCols = ["FDL", "Current Value", "New Value", "Comment"];', cheat)
+
+    def test_cheat_sheet_apply_lists_each_function_then_done(self):
+        root = Path(__file__).resolve().parents[1]
+        cheat = (root / "esys" / "cheatsheet.js").read_text(encoding="utf-8")
+        self.assertIn('var line = fdlGroup(r) + " > " + fdlName(r) + " |> " + r.step.value;', cheat)
+        self.assertIn('shown.push({ text: "Done.", bold: true });', cheat)
 
 class ESysStartupSplash(unittest.TestCase):
     def test_parse_bat_preserves_e_sys_native_splash_argument(self):

@@ -239,6 +239,10 @@
         var dgn = data.getChildAt(d), dg = uoOf(dgn);
         if (!dg || !dg.getAddress) continue;
         var addr = String(dg.getAddress()).toUpperCase();
+        // the group as E-Sys's FDL editor shows it ("3221 PfFesMaster, 24"), for Review and Apply messages
+        var gLabel = "";
+        try { gLabel = String(tree.convertValueToText(dgn, false, false, false, 0, false) || "").trim(); } catch (eL) {}
+        if (gLabel.toUpperCase().indexOf(addr) !== 0) gLabel = addr + " " + String(dg.getName() || "");
         for (var c = 0; c < dgn.getChildCount(); c++) {
           var list = dgn.getChildAt(c);
           for (var f = 0; f < list.getChildCount(); f++) {
@@ -248,7 +252,7 @@
             var st = si && si.getStart() ? si.getStart().intValue() : 0;
             var en = si && si.getEnd() ? si.getEnd().intValue() : st;
             var mk = si && si.getMask() && si.getMask().getValue() ? normMask(si.getMask().getValue()) : "11111111b";
-            res.fns[addr + "|" + st + "|" + en + "|" + mk] = { node: fnode, fn: fn, addr: addr, group: String(dg.getName() || "") };
+            res.fns[addr + "|" + st + "|" + en + "|" + mk] = { node: fnode, fn: fn, addr: addr, group: String(dg.getName() || ""), groupLabel: gLabel };
           }
         }
       }
@@ -281,6 +285,8 @@
     var interp = hit.fn.getInterpretation();
     var curHex = interp ? tvalueHex(interp.getValues()) : "";
     r.current = showHex(curHex) + (interp && interp.getParamName() ? "  " + interp.getParamName() : "");
+    // as the Review window shows it: "SportExpert ( 02 )"
+    r.currentShown = interp && interp.getParamName() ? String(interp.getParamName()) + " ( " + showHex(curHex) + " )" : showHex(curHex);
     var cps = hit.fn.getCondParam(), hexv = sheetHex(s.value), want = normName(s.value);
     for (var i = 0; cps && i < cps.size(); i++) {
       var cp = cps.get(i), hx = tvalueHex(cp.getValues()), pn = String(cp.getParamName() || "");
@@ -554,14 +560,25 @@
     filters.add(new Sw.JLabel(""), gbc(4, 1, 1));
 
     // ---- messages (review, apply results, hints)
-    var msg = new Sw.JTextArea(5, 30);
+    // a text pane, so Apply can colour its lines: the functions set in blue bold, then "Done." in bold
+    var msg = new Sw.JTextPane();
     msg.setEditable(false);
-    msg.setLineWrap(true);
-    msg.setWrapStyleWord(true);
-    msg.setFont(new Awt.Font(Awt.Font.MONOSPACED, Awt.Font.PLAIN, 12));
+    msg.setFont(new Awt.Font(Awt.Font.DIALOG, Awt.Font.PLAIN, 12));
     var HINT = tr("Select codes and press Apply or Review button...");
     msg.setText(HINT);
     function say(text) { msg.setText(String(text)); msg.setCaretPosition(0); }
+    // lines: [{text, color, bold}]
+    function sayStyled(lines) {
+      msg.setText("");
+      var doc = msg.getStyledDocument(), SC = Sw.text.StyleConstants;
+      lines.forEach(function (l, i) {
+        var a = new Sw.text.SimpleAttributeSet();
+        SC.setBold(a, !!l.bold);
+        if (l.color) SC.setForeground(a, l.color);
+        doc.insertString(doc.getLength(), (i ? "\n" : "") + l.text, a);
+      });
+      msg.setCaretPosition(0);
+    }
     var msgScroll = new Sw.JScrollPane(msg);
     msgScroll.setPreferredSize(new Awt.Dimension(300, 92));
 
@@ -702,20 +719,50 @@
       state.selected = selected;
       state.sel = selected.length ? selected[0] : null;
     }
-    function stepLine(r) {
-      var s = r.step;
-      return "  " + s.addr + (r.hit && r.hit.group ? " " + r.hit.group : "") + "  " + (r.fname || "-") +
-             "  [" + s.start + (s.end > s.start ? "-" + s.end : "") + " " + s.mask + "]  " +
-             tr("Current") + ": " + r.current + "  ->  " + tr("Target") + ": " + r.target + "   " + STATUS[r.status].text;
-    }
+    // "3221 PfFesMaster, 24" + "FesSportWorldMode1": the function's group as the FDL editor shows it, and its name
+    function fdlGroup(r) { return r.hit ? r.hit.groupLabel || r.step.addr : r.step.addr; }
+    function fdlName(r) { return r.fname || r.step.comment || ("[" + r.step.start + (r.step.end > r.step.start ? "-" + r.step.end : "") + " " + r.step.mask + "]"); }
+
+    // Review: a "Cheat Sheet Review" window lists what the ticked codes would change (FDL / Current Value / New Value /
+    // Comment), one row per function; nothing is changed. The same window is reused and brought to the front.
+    var reviewWin = null, reviewModel = null, reviewRows = [];
+    var reviewCols = ["FDL", "Current Value", "New Value", "Comment"];
     function review() {
       if (!state.selected.length) { say(tr("Pick an entry first.")); return; }
-      var lines = [];
+      reviewRows = [];
       state.selected.forEach(function (x) {
-        lines.push(STATUS[x.status].text + "  " + x.code.desc + "  (" + x.code.sheet + ")");
-        x.results.forEach(function (r) { lines.push(stepLine(r)); });
+        x.results.forEach(function (r) {
+          reviewRows.push([fdlGroup(r) + " -> " + fdlName(r),
+                           r.hit ? (r.currentShown || "") : STATUS[r.status].text,
+                           String(r.step.value),
+                           r.step.comment || r.fname || x.code.desc]);
+        });
       });
-      say(lines.join("\n"));
+      if (!reviewWin) {
+        reviewModel = new Sw.table.AbstractTableModel({
+          getRowCount: function () { return reviewRows.length; },
+          getColumnCount: function () { return reviewCols.length; },
+          getColumnName: function (c) { return reviewCols[c]; },
+          isCellEditable: function () { return false; },
+          getValueAt: function (r, c) { return reviewRows[r][c]; }
+        });
+        var t = new Sw.JTable(reviewModel);
+        t.setShowGrid(true);
+        t.setGridColor(new Awt.Color(0xE0, 0xE0, 0xE0));
+        t.setFillsViewportHeight(true);
+        var cm = t.getColumnModel();
+        [420, 190, 190, 420].forEach(function (w, i) { cm.getColumn(i).setPreferredWidth(w); });
+        var owner = null;
+        try { owner = h.esysFrame(); } catch (eO) {}
+        reviewWin = new Sw.JDialog(owner, "Cheat Sheet Review", false);
+        reviewWin.setDefaultCloseOperation(Sw.WindowConstants.HIDE_ON_CLOSE);
+        reviewWin.getContentPane().add(new Sw.JScrollPane(t));
+        reviewWin.setSize(1230, 460);
+        reviewWin.setLocationRelativeTo(owner);
+      }
+      reviewModel.fireTableDataChanged();
+      reviewWin.setVisible(true);
+      reviewWin.toFront();
     }
     codeTable.getSelectionModel().addListSelectionListener(function (e) {
       if (e.getValueIsAdjusting()) return;
@@ -745,25 +792,34 @@
     bApply.addActionListener(function () {
       var entries = state.selected && state.selected.length ? state.selected.slice(0) : (state.sel ? [state.sel] : []);
       if (!entries.length) { say(tr("Pick an entry first.")); return; }
-      var done = 0, skipped = [], errs = [], applied = [];
+      var done = 0, skipped = [], errs = [], applied = [], shown = [];
       entries.forEach(function (entry) {
         entry.results.forEach(function (r) {
+          // "3221 PfFesMaster, 24 > FesSportWorldMode1 |> 02"
+          var line = fdlGroup(r) + " > " + fdlName(r) + " |> " + r.step.value;
           if (r.status === "ok" || r.status === "custom") {
-            try { if (r.status === "ok") applyStep(state.tree, r); else applyCustom(state.tree, r); done++; }
-            catch (e) { errs.push((r.fname || r.step.addr + "/" + r.step.start) + ": " + e); }
-          } else if (r.status !== "set") skipped.push((r.fname || r.step.addr + "/" + r.step.start) + " (" + STATUS[r.status].text + ")");
+            try {
+              if (r.status === "ok") applyStep(state.tree, r); else applyCustom(state.tree, r);
+              done++;
+              shown.push({ text: line, color: BLUE, bold: true });
+            } catch (e) {
+              errs.push((r.fname || r.step.addr + "/" + r.step.start) + ": " + e);
+              shown.push({ text: line + "  ✗ " + e, color: RED, bold: true });
+            }
+          } else if (r.status === "set") {
+            shown.push({ text: line + "  (" + STATUS.set.text + ")", color: BLUE, bold: true });
+          } else {
+            skipped.push((r.fname || r.step.addr + "/" + r.step.start) + " (" + STATUS[r.status].text + ")");
+            shown.push({ text: line + "  (" + STATUS[r.status].text + ")", color: RED, bold: true });
+          }
         });
         applied.push(entry.code.desc);
       });
       log("Cheat Sheet: applied " + entries.length + " selected entr(y/ies) [" + applied.join(", ") + "]: " + done + " value(s)" +
           (skipped.length ? ", skipped " + skipped.join(", ") : "") + (errs.length ? ", errors " + errs.join("; ") : ""));
       recheck(true);
-      var lines = [done + " " + tr("value(s) set in the FDL editor") + (skipped.length ? ", " + skipped.length + " " + tr("skipped") : "") +
-                   (done ? ". Save and code in E-Sys as usual." : "")];
-      applied.forEach(function (d) { lines.push("  ✓ " + d); });
-      skipped.forEach(function (s) { lines.push("  - " + s); });
-      errs.forEach(function (s) { lines.push("  ✗ " + s); });
-      say(lines.join("\n"));
+      shown.push({ text: "Done.", bold: true });
+      sayStyled(shown);
     });
     return { panel: p, load: load, recheck: recheck, state: state, filterView: filterView, review: review, message: msg,
              search: search, seriesBox: seriesBox, authorBox: authorBox, autoFetch: autoFetch, table: codeTable,
