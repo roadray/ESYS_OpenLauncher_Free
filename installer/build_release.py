@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Build the release assets: dist/OpenCAFDMap.zip (every tracked file + VERSION) and its SHA-256.
+"""Build the release assets: dist/ESYS_OpenLauncher_Free.zip (every tracked file + VERSION) and its SHA-256.
 
     python installer/build_release.py v1.0.0
 
 Run by .github/workflows/release.yml when a v* tag is pushed; the release then carries
-OpenCAFDMap.zip, OpenCAFDMap.zip.sha256 and installer/ESYS_OpenLauncher_Free-Setup.bat.
+ESYS_OpenLauncher_Free.zip, ESYS_OpenLauncher_Free.zip.sha256 and installer/ESYS_OpenLauncher_Free-Setup.bat.
 """
 import hashlib
 import os
@@ -22,14 +22,14 @@ def main():
     files = subprocess.run(["git", "-C", ROOT, "ls-files", "-z"], capture_output=True, check=True).stdout
     files = [f for f in files.decode("utf-8").split("\0") if f and f != "VERSION" and not f.startswith(SKIP)]
     os.makedirs(DIST, exist_ok=True)
-    out = os.path.join(DIST, "OpenCAFDMap.zip")
+    out = os.path.join(DIST, "ESYS_OpenLauncher_Free.zip")
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
         for f in sorted(files):
             z.write(os.path.join(ROOT, f), f)   # bytes as checked out (definitions stay byte-exact)
         z.writestr("VERSION", "v" + version + "\n")
     digest = hashlib.sha256(open(out, "rb").read()).hexdigest()
     with open(out + ".sha256", "w", newline="\n") as f:
-        f.write(f"{digest}  OpenCAFDMap.zip\n")
+        f.write(f"{digest}  ESYS_OpenLauncher_Free.zip\n")
     print(f"ESYS_OpenLauncher_Free {version}: {len(files)} files -> {out} ({os.path.getsize(out) // 1024} KB) sha256 {digest}")
 
 

@@ -1,4 +1,4 @@
-# Open CAFD Map community names. Tab separated, UTF-8. One row = one name, version independent.
+# ESYS_OpenLauncher_Free community names. Tab separated, UTF-8. One row = one name, version independent.
 # cafd_id  address  start  end  mask  value_hex  name  comment
 #  - group name:    start/end/mask/value_hex empty
 #  - function name: value_hex empty      - value name: all columns

@@ -2,7 +2,7 @@
 
 Contributed definition XMLs. Put them in a sub-folder per ECU or per contributor, e.g. `definitions/FLM2/CAFD_000043AF_016_020_000.xml`. Two formats are accepted, recognised by their root element.
 
-## 1. `<CafdDefinition>`: Open CAFD Map's definition format
+## 1. `<CafdDefinition>`: ESYS_OpenLauncher_Free's definition format
 The format the agent reads, used by `export_defs.py` and older hand-made definition files:
 
 ```xml

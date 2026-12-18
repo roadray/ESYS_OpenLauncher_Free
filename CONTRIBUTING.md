@@ -104,6 +104,6 @@ git tag -a v0.1.0 -m "ESYS_OpenLauncher_Free v0.1.0"
 git push origin v3.0.1
 ```
 
-`.github/workflows/release.yml` (the same file on every branch) checks the names and the manifest, builds `OpenCAFDMap.zip` (+ `.sha256`) with `installer/build_release.py`, and publishes the release for the tag's channel. Tag after the definitions bot's commit when names changed (`defs_manifest.py --check` must pass).
+`.github/workflows/release.yml` (the same file on every branch) checks the names and the manifest, builds `ESYS_OpenLauncher_Free.zip` (+ `.sha256`) with `installer/build_release.py`, and publishes the release for the tag's channel. Tag after the definitions bot's commit when names changed (`defs_manifest.py --check` must pass).
 
 **Which update an install gets** (`ocm/updater.py`): an install follows the newest release of its *own* major version, never GitHub's *latest* release, and setup is always given the exact tag. v0 installs follow the newest v0 release; a v0 preview install also follows newer previews (**Try the preview** / **Back to stable**). Legacy v2 installs remain on v2 until upgraded. Setup run by hand installs the latest release; on an existing v2 install it asks whether to upgrade to v3 or stay on v2, and the setup attached to v2 releases installs v2. ESYS_OpenLauncher_Free v2.3.10 and older (which take GitHub's latest release) are kept on v2 by setup itself. Name-only changes don't need a release: **Check for updates** picks them up from `main` for every version.

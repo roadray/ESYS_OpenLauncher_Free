@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 r"""Edit BimmerCode backups (iOS .cod, Android .dat) parameter-by-parameter and repackage them as NEW backups.
 
-Workspace: <Open CAFD Map workspace>/bimmercode (set paths in ESYS_OpenLauncher_Free)
+Workspace: <ESYS_OpenLauncher_Free workspace>/bimmercode (set paths in ESYS_OpenLauncher_Free)
   originals\   copies of your BimmerCode backups. Never modified; `init` copies, `check` verifies.
   decoded\     readable dump per backup (.txt) + raw blocks (.json)
   edits\       edit files for `apply` (see edits\EXAMPLE.tsv)

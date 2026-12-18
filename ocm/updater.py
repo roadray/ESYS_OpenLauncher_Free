@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 r"""Definitions updater: get the latest shared definitions (names\, definitions\, data\) from the
-Open CAFD Map GitHub repository without reinstalling.
+ESYS_OpenLauncher_Free GitHub repository without reinstalling.
 
     python ocm\updater.py            check: installed vs available version
     python ocm\updater.py --update   download, verify and install, then re-apply names

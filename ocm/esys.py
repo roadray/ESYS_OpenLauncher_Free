@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-r"""Run E-Sys: headless helper scripts, or E-Sys itself with Open CAFD Map's labels.
+r"""Run E-Sys: headless helper scripts, or E-Sys itself with ESYS_OpenLauncher_Free's labels.
 
-    python ocm\esys.py launch          start E-Sys with Open CAFD Map (same as the ESYS_OpenLauncher_Free button)
+    python ocm\esys.py launch          start E-Sys with ESYS_OpenLauncher_Free (same as the ESYS_OpenLauncher_Free button)
     python ocm\esys.py run <script.js> [args...]   headless Nashorn script on E-Sys's classpath
 
 How the labelling gets into E-Sys
@@ -182,7 +182,7 @@ def ensure_nashorn(cfg=None, out=print):
     os.makedirs(tmp)
     total = sum(size for size, _h in NASHORN_FILES.values())
     out(f"This E-Sys runs on Java 15 or newer: downloading the standalone Nashorn ({total // 1024} KB) from the "
-        "Open CAFD Map repository (once)")
+        "upstream repository (once)")
     try:
         for name, (size, sha) in NASHORN_FILES.items():
             data = updater._get(NASHORN_URL.format(name), size)
@@ -705,7 +705,7 @@ def main():
     if sys.argv[1] == "launch":
         prepare()
         pr = launch()
-        print(f"E-Sys started with Open CAFD Map (pid {pr.pid})")
+        print(f"E-Sys started with ESYS_OpenLauncher_Free (pid {pr.pid})")
     else:
         sys.exit(run_script(os.path.abspath(sys.argv[2]), sys.argv[3:], on_line=print))
 

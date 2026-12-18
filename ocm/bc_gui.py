@@ -66,7 +66,7 @@ def run_captured(fn, *args):
 class App(tk.Tk):
     def __init__(self):
         super().__init__()
-        self.title("BimmerCode Backup Editor - Open CAFD Map")
+        self.title("BimmerCode Backup Editor - ESYS_OpenLauncher_Free")
         appicon.apply(self)
         self.geometry("1500x850")
         bt.ensure_workspace()
@@ -489,5 +489,5 @@ class App(tk.Tk):
 
 
 if __name__ == "__main__":
-    appicon.set_app_id("OpenCAFDMap.BackupEditor")
+    appicon.set_app_id("ESYS_OpenLauncher_Free.BackupEditor")
     App().mainloop()

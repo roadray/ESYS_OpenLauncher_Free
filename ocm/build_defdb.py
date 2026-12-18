@@ -205,7 +205,7 @@ def load_crits(a):
                 by[int(cv)].append((fe.group(1), fe.group(2), int(cat)))
         sa_titles = {}
         # The ISTA DiagDocDb is optional: when it can't be used (most often ISTA's own, encrypted file), say so and
-        # take the option titles that ship with Open CAFD Map instead of failing the build.
+        # take the option titles that ship with ESYS_OpenLauncher_Free instead of failing the build.
         bad = config.ista_db_problem(a.ista) if a.ista else ""
         if bad:
             print(f"WARNING: ISTA DiagDocDb {a.ista}: {bad}. Using the shipped option titles "

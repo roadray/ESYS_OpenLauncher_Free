@@ -4,7 +4,7 @@
 //   - read:    19 02 0C (report DTCs by status mask: pending + confirmed) per module;
 //   - clear:   one functional 14 FF FF FF (clear all) to 0xDF, as BimmerCode sends after coding; a module that doesn't
 //              answer that gets it directly. Optional: BMW's info memory (31 01 0F 06) per module.
-// Fault texts come from Open CAFD Map's shipped table (data\dtc\, built from ISTA by ocm\dtc_tables.py), by
+// Fault texts come from ESYS_OpenLauncher_Free's shipped table (data\dtc\, built from ISTA by ocm\dtc_tables.py), by
 // diagnostic address + fault code. Loaded by tools.js. Nothing here touches coding data, the FA or the SVT.
 (function (h) {
   var System = java.lang.System, File = java.io.File, Sw = javax.swing, Awt = java.awt;

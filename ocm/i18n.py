@@ -731,8 +731,8 @@ _FRAGMENTS = [
         "먼저 E-Sys를 종료하세요:"
     ],
     [
-        "it runs Open CAFD Map's files from this install, and the update replaces them.",
-        "E-Sys가 현재 설치 폴더의 Open CAFD Map 파일을 사용 중이며 업데이트 시 해당 파일이 교체됩니다."
+        "it runs ESYS_OpenLauncher_Free's files from this install, and the update replaces them.",
+        "E-Sys가 현재 설치 폴더의 ESYS_OpenLauncher_Free 파일을 사용 중이며 업데이트 시 해당 파일이 교체됩니다."
     ],
     [
         "Restarting ESYS_OpenLauncher_Free on the updated code...",

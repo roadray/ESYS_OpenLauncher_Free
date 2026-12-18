@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-r"""Open CAFD Map build steps (ESYS_OpenLauncher_Free's buttons, also usable from a terminal).
+r"""ESYS_OpenLauncher_Free build steps (ESYS_OpenLauncher_Free's buttons, also usable from a terminal).
 
     python ocm\pipeline.py build      decrypt your psdzdata, build the DB, apply names, export definitions
     python ocm\pipeline.py names      re-apply names (after editing names\*.tsv or my_names.tsv) + export

@@ -1,4 +1,4 @@
-// Open CAFD Map tools inside E-Sys: an "ESYS_OpenLauncher_Free" section in E-Sys's left navigation bar with our utilities.
+// ESYS_OpenLauncher_Free tools inside E-Sys: an "ESYS_OpenLauncher_Free" section in E-Sys's left navigation bar with our utilities.
 // Loaded by agent.js (only in an E-Sys started by ESYS_OpenLauncher_Free). Nothing here writes coding data or NCDs; the only
 // request that changes the car is DTC's "Clear all faults", after the user confirms it.
 //
@@ -283,7 +283,7 @@
 
     // --- top: file pickers + buttons (E-Sys Plus style)
     var top = new Sw.JPanel(new Awt.GridBagLayout());
-    top.setBorder(Sw.BorderFactory.createTitledBorder("Compare Net Coding Data (Open CAFD Map)"));
+    top.setBorder(Sw.BorderFactory.createTitledBorder("Compare Net Coding Data (ESYS_OpenLauncher_Free)"));
     var f1 = new Sw.JTextField(), f2 = new Sw.JTextField();
     var GBC = Awt.GridBagConstraints;
     function gbc(x, y, wx, fill) {
@@ -449,7 +449,7 @@
   function writeDiff(res, out) {
     function clean(s) { return s === null || s === undefined ? "" : String(s).replace(/[\t\r\n]+/g, " "); }
     var ts = new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm").format(new java.util.Date());
-    var L = ["# Open CAFD Map NCD diff (" + ts + ")",
+    var L = ["# ESYS_OpenLauncher_Free NCD diff (" + ts + ")",
              "# ncd1\t" + res.f1.getPath() + "\tCAFD_" + res.n1.cid + "_" + res.n1.ver + "\t" + clean(res.d1 ? res.d1.ecu : ""),
              "# ncd2\t" + res.f2.getPath() + "\tCAFD_" + res.n2.cid + "_" + res.n2.ver + "\t" + clean(res.d2 ? res.d2.ecu : ""),
              "# status: changed = both have the function, values differ; only1 / only2 = the function exists in one CAFD version only",
@@ -645,7 +645,7 @@
     p.setBackground(bg);
     p.setOpaque(true);
     p.add(Sw.Box.createVerticalStrut(6));
-    p.add(toolButton("compare", "Compare NCD", compareIcon(32), "Compare two NCD files side by side (Open CAFD Map)",
+    p.add(toolButton("compare", "Compare NCD", compareIcon(32), "Compare two NCD files side by side (ESYS_OpenLauncher_Free)",
                      function () { openTool("compare", buildCompareView); }));
     if (cheat) {   // E-Sys's FDL Editor wrapped with the cheat sheet pane: marked while that view is shown
       p.add(Sw.Box.createVerticalStrut(10));

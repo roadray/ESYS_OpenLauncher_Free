@@ -6,7 +6,7 @@ ESYS_OpenLauncher_Free only needs E-Sys and these tables.
     python ocm\dtc_tables.py --ista <DiagDocDb.sqlite as ISTA ships it> --key <key>   (needs: pip install apsw-sqlite3mc)
 
 The key can also come from the environment variable OCM_ISTA_KEY (keeps it out of the shell history). It isn't
-shipped. The ISTA database stays optional for Open CAFD Map: only this maintainer script reads it.
+shipped. The ISTA database stays optional for ESYS_OpenLauncher_Free: only this maintainer script reads it.
 
 Writes (deterministic gzip, so an unchanged rebuild gives identical files):
   data\dtc\faults.tsv.gz   diagnostic address (hex), fault code (hex, as the ECU reports it), then up to 3 texts

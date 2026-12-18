@@ -1,4 +1,4 @@
-# Open CAFD Map community names — HU_NBT_EVO (NBT EVO head unit, CAFD 00001EF6).
+# ESYS_OpenLauncher_Free community names — HU_NBT_EVO (NBT EVO head unit, CAFD 00001EF6).
 # Decoded from the NBT EVO firmware on-device syset descriptor table (sysetshellevo, extracted from
 # PSdZData SWFL 0000271A, sw 007.093.002, CAFD version 006.064.002): each coordinate token and each
 # value numeric code are read directly from the firmware and verified against the CAFD definition DB.

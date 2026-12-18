@@ -106,7 +106,7 @@ The interface follows the current ESYS_OpenLauncher_Free documentation layout: a
    - creates **ESYS_OpenLauncher_Free** shortcuts on your Desktop and in the Start menu
 
 **Upgrading:** run setup again. Your `workspace\` and settings are kept. If the GitHub repository is private, sign in first with `gh auth login` (GitHub CLI) or Windows Git Credential Manager; the installer uses that existing login and does not save your token.
-**Manual install:** extract `OpenCAFDMap.zip` from the release (or clone the repo) anywhere and double-click `OpenLauncher.bat`. ESYS_OpenLauncher_Free's **Desktop shortcut** button adds the icon shortcut.
+**Manual install:** extract `ESYS_OpenLauncher_Free.zip` from the release (or clone the repo) anywhere and double-click `OpenLauncher.bat`. ESYS_OpenLauncher_Free's **Desktop shortcut** button adds the icon shortcut.
 **Uninstall:** delete the install folder and the ESYS_OpenLauncher_Free shortcuts.
 
 ## Quick start
@@ -153,7 +153,7 @@ Your workspace (DB, settings, `my_names.tsv`) is never touched.
 The definitions version (`definitions.json`, e.g. `2026.11.09.1`) is bumped automatically on GitHub after every merged contribution.
 
 ## How the labels get into E-Sys (and why it can't conflict with other launchers)
-ESYS_OpenLauncher_Free **only runs inside an E-Sys it starts itself**: ESYS_OpenLauncher_Free's **Start E-Sys** button, or `Start-ESys-OpenCAFDMap.bat`.
+ESYS_OpenLauncher_Free **only runs inside an E-Sys it starts itself**: ESYS_OpenLauncher_Free's **Start E-Sys** button, or `Start-ESys-ESYS_OpenLauncher_Free.bat`.
 
 - It starts a **new** E-Sys process from E-Sys's own JRE, classpath and VM options, read from your E-Sys version's own `E-Sys.bat` (only the classpath, working folder, `-X`/`-D` options and main class are taken; other additions such as `-javaagent` are left out). Java's JavaScript runner is the entry point: built-in Nashorn on Java 8–14, or standalone Nashorn on Java 15+ (downloaded from Maven Central into the launcher's `runtime\\nashorn` cache on first use). [`esys/bootstrap.js`](esys/bootstrap.js) loads [`esys/agent.js`](esys/agent.js), then calls E-Sys's normal main class.
 - **Nothing is installed into E-Sys**: no edited `.bat`, jar, config file, `-javaagent` hook or environment variable. The E-Sys folder is only read. E-Sys started any other way (`E-Sys.exe`, `E-Sys.bat`, another launcher) never sees our code.
@@ -257,7 +257,7 @@ python ocm\check_names.py --db                    which names match your DB
 ## Layout
 ```
 OpenLauncher.bat           ESYS_OpenLauncher_Free (openlauncher.py)
-Start-ESys-OpenCAFDMap.bat E-Sys with labels, using the saved settings
+Start-ESys-ESYS_OpenLauncher_Free.bat E-Sys with labels, using the saved settings
 names\                     community names (CC0)          <- contributions go here
   cheatsheet\              BMW names from a cheat sheet that can't be shipped
 definitions\               contributed definition XMLs and cheat sheets   <- and here
@@ -303,3 +303,5 @@ Code: MIT ([LICENSE](LICENSE)). Names in `names\`: CC0 ([names/LICENSE](names/LI
 **v0.5.8:** Open Connection: the `VehicleInfo=..._DIRECT` rows no longer get the "// Series ..." text; only the normal target rows do.
 
 **v0.5.9:** Home fits on one screen without its scrollbar: tighter spacing, the launch-option summary beside its toggle, the install date only once (in Updates), the preview button beside the launcher button (its note is a tooltip), and the window opens as tall as Home needs where the screen allows.
+
+**v0.6.0:** Renamed everywhere to ESYS_OpenLauncher_Free: the release asset is now `ESYS_OpenLauncher_Free.zip` (+ `.sha256`), `Start-ESys-OpenCAFDMap.bat` is `Start-ESys-ESYS_OpenLauncher_Free.bat`, and window titles, E-Sys panels, logs and file headers say ESYS_OpenLauncher_Free. Links to the upstream project's repository and documentation and the original copyright notice are unchanged.

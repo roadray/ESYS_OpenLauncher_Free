@@ -9,7 +9,7 @@
   var SwingUtilities = javax.swing.SwingUtilities;
   var System = java.lang.System;
 
-  // Open CAFD Map labelling agent. Runs only inside an E-Sys started by ESYS_OpenLauncher_Free
+  // ESYS_OpenLauncher_Free labelling agent. Runs only inside an E-Sys started by ESYS_OpenLauncher_Free
   // (esys/bootstrap.js). It renames E-Sys's in-memory CAFD / FP tree nodes ("." -> BMW / community
   // names and derived value labels) from the definition XMLs. It never changes coding data.
   if (String(System.getProperty("ocm.launcher")) !== "1") return;
@@ -108,7 +108,7 @@
   var runtimeExec = System.getProperties().get("ocm.runtimeExec");
   if (!runtimeExec && RUNTIME_DIR && PYTHON && TOOLS) {
     runtimeExec = java.util.concurrent.Executors.newSingleThreadExecutor(new java.util.concurrent.ThreadFactory({
-      newThread: function (r) { var t = new java.lang.Thread(r, "OpenCAFDMap-Definitions"); t.setDaemon(true); return t; }
+      newThread: function (r) { var t = new java.lang.Thread(r, "ESYS_OpenLauncher_Free-Definitions"); t.setDaemon(true); return t; }
     }));
     System.getProperties().put("ocm.runtimeExec", runtimeExec);
   }
@@ -1437,13 +1437,13 @@
   System.getProperties().put("ocm.storageInfoFilter", function (panel) { installStorageInfoFilter(panel); });
   System.getProperties().put("ocm.scan", function (comp) { scanContainer(comp); });
   System.getProperties().put("ocm.lastModified", java.lang.Long.valueOf(SCRIPT_FILE.lastModified()));
-  log("OpenCAFDMap script loaded (timestamp=" + SCRIPT_FILE.lastModified() + ")");
+  log("ESYS_OpenLauncher_Free script loaded (timestamp=" + SCRIPT_FILE.lastModified() + ")");
 
   if (!System.getProperties().get("ocm.daemonStarted")) {
     System.getProperties().put("ocm.daemonStarted", "true");
     var daemon = new java.lang.Thread(new java.lang.Runnable({
       run: function() {
-        log("OpenCAFDMap background daemon started");
+        log("ESYS_OpenLauncher_Free background daemon started");
         while (true) {
           try {
             java.lang.Thread.sleep(900);
@@ -1469,7 +1469,7 @@
           }
         }
       }
-    }), "OpenCAFDMap-Daemon");
+    }), "ESYS_OpenLauncher_Free-Daemon");
     daemon.setDaemon(true);
     daemon.start();
   }

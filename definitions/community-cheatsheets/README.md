@@ -11,5 +11,5 @@ become function and value names).
   - [siegester03/bmw-f](https://github.com/siegester03/bmw-f) (`SergeAA.xml`)
 - **Licence:** GNU General Public License v3.0, as declared by those projects ([LICENSE](LICENSE)). This
   folder stays GPL-3.0. The rest of the repo's names (`names\`) are CC0 and don't include these sheets.
-- **Not tested by Open CAFD Map.** Check every change before you code a car.
+- **Not tested by ESYS_OpenLauncher_Free.** Check every change before you code a car.
 - **Corrections:** put a fixed name in `names\<ECU>.tsv`. Names files always win over cheat sheets.
