@@ -6,7 +6,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
-# Builder script revision: v0.8.9
+# Builder script revision: v0.9.0
 $Root = Split-Path -Parent $PSScriptRoot
 $DistRoot = Join-Path $Root 'dist\exe'
 $WorkRoot = Join-Path $Root 'build\pyinstaller'

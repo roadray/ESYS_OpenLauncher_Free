@@ -2,7 +2,7 @@
 
 **ESYS_OpenLauncher_Free** is a free, open-source launcher for BMW E-Sys. It restores readable coding names in F- and G-chassis CAFDs using your own psdzdata and community-maintained definitions, and adds a set of useful tools directly inside E-Sys.
 
-**Version:** `v0.8.9` · **Source / latest updates:** [GitHub main branch](https://github.com/roadray/ESYS_OpenLauncher_Free/tree/main) · **Releases:** [GitHub Releases](https://github.com/roadray/ESYS_OpenLauncher_Free/releases)
+**Version:** `v0.9.0` · **Source / latest updates:** [GitHub main branch](https://github.com/roadray/ESYS_OpenLauncher_Free/tree/main) · **Releases:** [GitHub Releases](https://github.com/roadray/ESYS_OpenLauncher_Free/releases)
 
 **v0.1.4 maintenance update:** preserves Java 9+ module-access options from the installed `E-Sys.bat` when launching newer E-Sys / Java runtimes. The setup PowerShell script is saved with a UTF-8 BOM for Windows PowerShell 5.1 Korean text, and setup errors now return a non-zero exit code.
 
@@ -356,5 +356,7 @@ Code: MIT ([LICENSE](LICENSE)). Names in `names\`: CC0 ([names/LICENSE](names/LI
 **v0.8.8:** Launcher updates no longer depend on GitHub's API limit (60 anonymous requests an hour per internet address, shared by an office network): when the API refuses, the update check reads the latest commit and release tags from the repository's git refs, setup downloads the installer from the main commit's raw file and the source zip from codeload.
 
 **v0.8.9:** Coding's SVT Actual / Target "Load" opens an SVT file without a vehicle connected (E-Sys's own load, minus the vehicle update; with a vehicle E-Sys loads as before). E-Sys's SVT trees show what each line is: an ECU as "AAG [0x71] - Trailer module" (title by diagnostic address, German or English by the launcher's language) and each part as "BTLD_00001FFD_007_039_008 > Bootloader NBTEVO (scharfsign.)", the description KIS keeps for that SGBM version, read only from the psdzdata's kiswb in the background and cached in the workspace; without one, what its process class is, in the launcher's language. Display only: the SVT is not changed.
+
+**v0.9.0:** An E-Sys started by ESYS_OpenLauncher_Free shows it in its window title: "ESYS_OpenLauncher_Free E-Sys 26.10.01 (64bit)" (put back whenever E-Sys sets its own title again), so it is told apart from an E-Sys started by E-Sys.bat.
 
 **v0.8.7:** Cheat Sheet **Review** opens a "Cheat Sheet Review" window listing every function of the ticked codes (FDL group and function / Current Value / New Value / Comment); **Apply** writes one blue line per function ("3221 PfFesMaster, 24 > FesSportWorldMode1 |> 02") and then "Done.". The vehicle order trees (Coding > Vehicle Order, VCM > Vehicle Order (File), the FA editor) show each SALAPA option with its title ("1CB - CO2 content"), from `data\fa\codes.tsv.gz` or `data\sa_titles.tsv`; display only, the FA is unchanged.
