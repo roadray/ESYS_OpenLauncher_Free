@@ -508,11 +508,20 @@ def ui_scale_label(value):
     return dict(UI_SCALES).get((value or "").strip(), (value or "").strip())
 
 
+def _shown(label):
+    """A list label as Settings may show it: as written, or translated to the UI language."""
+    try:
+        from i18n import tr
+        return {label, tr(label)}
+    except Exception:  # noqa: BLE001 - headless use without Tk
+        return {label}
+
+
 def ui_scale_value(text):
     """Settings text -> value for config.json ('' = E-Sys default): a listed label, or a number typed in."""
     t = (text or "").strip()
     for v, label in UI_SCALES:
-        if t == label:
+        if t in _shown(label):
             return v
     m = re.match(r"^\d+(\.\d+)?$", t.split(" ")[0]) if t else None
     return m.group(0) if m else ""
@@ -531,7 +540,7 @@ def esys_language_value(text):
     """Settings text (or a stored value) -> value for config.json: '', 'en' or 'de'."""
     t = (text or "").strip()
     for v, label in ESYS_LANGUAGES:
-        if t in (v, label) and t:
+        if t and (t == v or t in _shown(label)):
             return v
     return ""
 

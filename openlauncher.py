@@ -24,6 +24,7 @@ import updater  # noqa: E402
 import appicon  # noqa: E402
 import ui_theme as ui  # noqa: E402
 import i18n  # noqa: E402
+import uninstall  # noqa: E402
 
 i18n.set_language(config.load().get("ui_language", "ko"))
 i18n.install()  # language is selected in Settings and shared with E-Sys tools
@@ -62,6 +63,8 @@ def series_code(text):
     """'F030   F30 F31 ...' -> 'F030' (or whatever code was typed)."""
     return (text or "").strip().split(" ")[0].upper()
 
+
+DOCS_URL = "https://shamair28.github.io/OpenCAFDMap-docs/"
 
 PAGES = {  # key: (nav button, title, subtitle)
     "home": ("⌂   Home", "Home", "Start E-Sys, build definitions, stay up to date"),
@@ -112,6 +115,7 @@ class OpenLauncher(tk.Tk):
     # ---------------------------------------------------------------- layout
     def _build(self):
         C = ui.C
+        self._build_menu()
         # sidebar ---------------------------------------------------------------
         side = ttk.Frame(self, style="Side.TFrame", width=236)
         side.pack(side="left", fill="y")
@@ -194,6 +198,94 @@ class OpenLauncher(tk.Tk):
         self._build_settings(body["settings"])
         self._build_home(body["home"])
 
+    def _build_menu(self):
+        """Menu bar: the launcher's actions in one place, plus About and Uninstall."""
+        bar = tk.Menu(self)
+        m = tk.Menu(bar, tearoff=False)
+        m.add_command(label="Start E-Sys", command=self.start_esys)
+        m.add_command(label="BimmerCode Backup Editor", command=self.start_bc)
+        m.add_separator()
+        m.add_command(label="Open workspace folder", command=lambda: self.open_dir(config.paths().workspace))
+        m.add_command(label="Open names folder", command=lambda: self.open_dir(config.NAMES))
+        m.add_command(label="Open logs folder", command=lambda: self.open_dir(config.paths().logs))
+        m.add_command(label="Open install folder", command=lambda: self.open_dir(ROOT))
+        m.add_separator()
+        m.add_command(label="Create desktop shortcut", command=self.make_shortcut)
+        m.add_separator()
+        m.add_command(label="Exit", command=self.destroy)
+        bar.add_cascade(label="File", menu=m)
+        m = tk.Menu(bar, tearoff=False)
+        m.add_command(label="Build definitions", command=lambda: self.run_step("build"))
+        m.add_command(label="Apply names", command=lambda: self.run_step("names"))
+        m.add_command(label="Check contributions", command=lambda: self.run_step("check"))
+        bar.add_cascade(label="Tools", menu=m)
+        m = tk.Menu(bar, tearoff=False)
+        m.add_command(label="Check for updates", command=self.check_updates)
+        m.add_command(label="Check for launcher update", command=self.check_launcher)
+        bar.add_cascade(label="Updates", menu=m)
+        m = tk.Menu(bar, tearoff=False)
+        for key in PAGES:
+            m.add_command(label=PAGES[key][1], command=lambda k=key: self.show_page(k))
+        bar.add_cascade(label="View", menu=m)
+        m = tk.Menu(bar, tearoff=False)
+        m.add_command(label="Documentation", command=lambda: webbrowser.open(DOCS_URL))
+        m.add_command(label="GitHub repository", command=lambda: webbrowser.open(f"https://github.com/{updater.UPDATE_REPO}"))
+        m.add_command(label="Release notes",
+                      command=lambda: webbrowser.open(f"https://github.com/{updater.UPDATE_REPO}/releases"))
+        m.add_separator()
+        m.add_command(label="Uninstall ESYS_OpenLauncher_Free...", command=self.uninstall_clicked)
+        m.add_separator()
+        m.add_command(label="About ESYS_OpenLauncher_Free", command=self.show_about)
+        bar.add_cascade(label="Help", menu=m)
+        self.configure(menu=bar)
+        self.menubar = bar
+
+    def show_about(self):
+        t = i18n.tr
+        messagebox.showinfo(t("About ESYS_OpenLauncher_Free"),
+                            f"ESYS_OpenLauncher_Free\n{t('Free, open-source launcher for BMW E-Sys.')}\n\n"
+                            f"{t('Version')}: {VERSION or t('source checkout')}\n{t('Install folder')}: {ROOT}\n\n"
+                            f"https://github.com/{updater.UPDATE_REPO}")
+
+    def uninstall_clicked(self):
+        """Help > Uninstall: after the user confirms, ESYS_OpenLauncher_Free closes and a helper deletes the install
+        folder (settings, names, definitions, logs, workspace) and its Desktop / Start menu shortcuts."""
+        t, title = i18n.tr, i18n.tr("Uninstall")
+        why = uninstall.check(ROOT)
+        if why == "git":
+            messagebox.showinfo(title, t("This is a git clone (a source checkout), not an installed copy: delete the "
+                                         "folder yourself if you don't need it.") + f"\n\n{ROOT}")
+            return
+        if why:
+            messagebox.showerror(title, t("This folder doesn't look like an ESYS_OpenLauncher_Free install, so nothing "
+                                          "was deleted:") + f"\n\n{ROOT}")
+            return
+        if self.busy or esys_running():
+            messagebox.showwarning(title, t("Close E-Sys first: it is using files in the install folder."))
+            return
+        lnks = uninstall.shortcuts(ROOT)
+        lines = [t("Uninstall ESYS_OpenLauncher_Free and delete everything it installed?"), "",
+                 t("This deletes:"), f"  • {t('the install folder, with your settings, names (my_names.tsv), definitions, logs and workspace')}",
+                 f"     {ROOT}"]
+        if lnks:
+            lines.append(f"  • {t('the Desktop and Start menu shortcuts')}")
+        ws = config.paths().workspace
+        if ws and not uninstall.inside(ws, ROOT):
+            lines += ["", t("Your workspace is outside the install folder and is kept:"), f"     {ws}"]
+        lines += ["", t("Kept: E-Sys, psdzdata, Python, E-Sys's FA / SVT backups and your BimmerCode backups."), "",
+                  t("This can't be undone. ESYS_OpenLauncher_Free closes and the files are deleted.")]
+        if not messagebox.askokcancel(title, "\n".join(lines), icon="warning", default="cancel"):
+            return
+        try:
+            uninstall.start(ROOT, lnks, os.getpid(), "ESYS_OpenLauncher_Free",
+                            t("ESYS_OpenLauncher_Free has been uninstalled."),
+                            t("Some files couldn't be deleted (in use?). Delete this folder yourself:"))
+        except OSError as e:
+            messagebox.showerror(title, t("Uninstall couldn't start:") + f"\n{e}")
+            return
+        self.write("Uninstalling: ESYS_OpenLauncher_Free closes now.")
+        self.destroy()
+
     def show_page(self, key):
         for k, p in self.pages.items():
             p.pack_forget()
@@ -232,7 +324,9 @@ class OpenLauncher(tk.Tk):
             c = ui.card(stats, padding=(16, 12))
             c.outer.grid(row=0, column=i, sticky="nsew", padx=(0 if i == 0 else 7, 0 if i == 3 else 7))
             stats.columnconfigure(i, weight=1, uniform="stat")
-            ttk.Label(c, text=title, style="CardMuted.TLabel").pack(anchor="w")
+            tl = ttk.Label(c, text=title, style="CardMuted.TLabel", justify="left")
+            tl.pack(anchor="w")
+            ui.autowrap(tl, c, reserve=lambda: 34)
             v, d = tk.StringVar(), tk.StringVar()
             vl = ttk.Label(c, textvariable=v, style="Stat.TLabel", justify="left")
             vl.pack(anchor="w", pady=(2, 0))
@@ -305,9 +399,10 @@ class OpenLauncher(tk.Tk):
             self.btn_stable = ttk.Button(sr, text="Try the preview", style="Ghost.TButton", command=self.try_preview)
             note = "Test the next v0 version early; Back to stable returns any time"
         self.btn_stable.pack(side="left")
-        nl = ttk.Label(sr, text=note, style="CardMuted.TLabel", justify="left")
-        nl.pack(side="left", padx=10)
-        ui.autowrap(nl, sr, reserve=lambda: self.btn_stable.winfo_width() + 22)
+        # under the button, not beside it: with a longer translation of the button there was no room left
+        nl = ttk.Label(u, text=note, style="CardMuted.TLabel", justify="left")
+        nl.pack(anchor="w", after=sr, pady=(4, 0))
+        ui.autowrap(nl, u, reserve=lambda: 34)
         self.set_launcher_state("check")
 
         # folders + latest activity -----------------------------------------------
@@ -442,7 +537,7 @@ class OpenLauncher(tk.Tk):
             hl = ttk.Label(s, text=hlp[:1].upper() + hlp[1:], style="CardMuted.TLabel")
             hl.grid(row=r + 1, column=1, sticky="w", pady=(1, 8))
             hl.configure(justify="left")
-            ui.autowrap(hl, s, reserve=lambda row=r: s.winfo_width() - s.grid_bbox(1, row)[2])   # column 1's width
+            ui.autowrap(hl, w, reserve=lambda: 8)   # as wide as the field above it (column 1), which follows the window
             if key == "ista_db":              # live: decrypted (usable) or encrypted / not a DiagDocDb
                 self.ista_status = hl
                 v.trace_add("write", lambda *_: self._ista_status())
@@ -483,8 +578,10 @@ class OpenLauncher(tk.Tk):
                                  values=list(ui.THEME_NAMES.values()))
         theme_box.pack(side="left", padx=(14, 8))
         theme_box.bind("<<ComboboxSelected>>", self.change_theme)
-        ttk.Label(theme_row, text="Applies immediately and is saved automatically.",
-                  style="CardMuted.TLabel").pack(side="left")
+        applies = ttk.Label(theme_row, text="Applies immediately and is saved automatically.",
+                            style="CardMuted.TLabel", justify="left")
+        applies.pack(side="left")
+        ui.autowrap(applies, theme_row, reserve=lambda: theme_box.winfo_x() + theme_box.winfo_width() + 12)
         lang_row = ttk.Frame(o, style="Card.TFrame")
         lang_row.pack(fill="x", pady=(0, 10))
         ttk.Label(lang_row, text="UI language", style="CardBold.TLabel").pack(side="left")

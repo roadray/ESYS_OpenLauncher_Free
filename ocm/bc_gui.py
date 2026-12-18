@@ -21,7 +21,12 @@ import appicon  # noqa: E402
 import bc_tool as bt  # noqa: E402
 import i18n  # noqa: E402
 
-i18n.install()  # Korean-first UI for the backup editor
+try:  # the same UI language as the launcher (Settings > UI language)
+    import config  # noqa: E402
+    i18n.set_language(config.load().get("ui_language", "ko"))
+except Exception:  # noqa: BLE001 - no config yet: Korean, as before
+    pass
+i18n.install()
 
 
 def scrolled(parent, widget_factory):

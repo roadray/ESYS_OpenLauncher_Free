@@ -877,15 +877,53 @@ _FRAGMENTS = [
     ["BMW 진단 · 코딩 런처", "BMW 진단 · 코딩 런처"]
 ]
 
+# A symbol in front of a caption ("▶  Start E-Sys", "⌂   Home", "▾  Launch options") is kept; the rest is translated.
+_PREFIX = re.compile(r"^([▶▸▾⌂⚙≡✓✗•]\s*)(\S.*)$", re.S)
+
+
+def _table():
+    return _TRANSLATIONS if LANGUAGE == "ko" else _LOCALE_TRANSLATIONS.get(LANGUAGE, {})
+
+
+def _lookup(value, table):
+    """Whole-text lookup; the settings page shows some help texts with their first letter capitalised."""
+    if value in table:
+        return table[value]
+    first = value[:1]
+    if first.isupper() and first.lower() + value[1:] in table:
+        hit = table[first.lower() + value[1:]]
+        return hit[:1].upper() + hit[1:]
+    if first.islower() and first.upper() + value[1:] in table:
+        return table[first.upper() + value[1:]]
+    return None
+
+
 def tr(value):
-    if not isinstance(value, str):
+    if not isinstance(value, str) or not value.strip() or LANGUAGE == "en":
         return value
-    if LANGUAGE != "ko":
-        return _LOCALE_TRANSLATIONS.get(LANGUAGE, {}).get(value, value)
-    if value in _TRANSLATIONS:
-        return _TRANSLATIONS[value]
+    hit = _lookup(value, _table())
+    if hit is not None:
+        return hit
+    m = _PREFIX.match(value)
+    if m:
+        rest = tr(m.group(2))
+        if rest != m.group(2):
+            return m.group(1) + rest
+    if "\n" in value:
+        return "\n".join(tr(line) for line in value.split("\n"))
+    if value.startswith("Off: "):                     # launch options that are off: "Off: Name Injection, ..."
+        return _apply_fragments("Off: ") + ", ".join(tr(x) for x in value[5:].split(", "))
+    for rx, templates in _PATTERNS.get(LANGUAGE, ()):
+        m = rx.match(value)
+        if m:
+            return m.expand(templates)
+    return _apply_fragments(value)
+
+
+def _apply_fragments(value):
     out = value
-    for source, target in sorted(_FRAGMENTS, key=lambda pair: len(pair[0]), reverse=True):
+    pieces = (_FRAGMENTS + _LOCALE_FRAGMENTS.get("ko", [])) if LANGUAGE == "ko" else _LOCALE_FRAGMENTS.get(LANGUAGE, [])
+    for source, target in sorted(pieces, key=lambda pair: len(pair[0]), reverse=True):
         if source in out:
             out = out.replace(source, target)
     return out
@@ -1346,3 +1384,27 @@ _TRANSLATIONS.update({
     "folder": "폴더",
     "status": "상태"
 })
+
+
+# Launcher window texts for every UI language (ocm/i18n_launcher.py). An entry already above wins.
+_LOCALE_FRAGMENTS = {}
+_PATTERNS = {}
+
+
+def _merge_launcher_texts():
+    import i18n_launcher as L
+    for row in L.TABLE:
+        en, texts = row[0], row[1:]
+        for lang, text in zip(L.LANGS, texts):
+            table = _TRANSLATIONS if lang == "ko" else _LOCALE_TRANSLATIONS.setdefault(lang, {})
+            table.setdefault(en, text)
+    for rx, texts in L.PATTERNS:
+        compiled = re.compile(rx)
+        for lang, text in zip(L.LANGS, texts):
+            _PATTERNS.setdefault(lang, []).append((compiled, text))
+    for en, texts in L.FRAGMENTS:
+        for lang, text in zip(L.LANGS, texts):
+            _LOCALE_FRAGMENTS.setdefault(lang, []).append((en, text))
+
+
+_merge_launcher_texts()

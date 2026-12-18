@@ -8,9 +8,9 @@ set "SCRIPT=%~dp0Build-EXE.ps1"
 echo ============================================================
 echo   ESYS_OpenLauncher_Free EXE Builder
 echo ============================================================
-echo Version: v0.4.9
+echo Version: v0.5.0
 echo Log: "%LOG%"
-echo Builder: Clean PowerShell script with parser fix v0.4.9
+echo Builder: Clean PowerShell script with parser fix v0.5.0
 echo.
 
 where powershell.exe >nul 2>&1
