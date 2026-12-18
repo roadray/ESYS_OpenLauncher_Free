@@ -307,6 +307,7 @@ class OpenLauncher(tk.Tk):
         self.destroy()
 
     def show_page(self, key):
+        self.page_key = key                  # kept across a language switch
         for k, p in self.pages.items():
             p.pack_forget()
             self.nav[k].configure(style="NavOn.TButton" if k == key else "Nav.TButton")
@@ -688,6 +689,51 @@ class OpenLauncher(tk.Tk):
             self._selected_ui_language_code() != self.cfg.get("ui_language", "ko")
         )
 
+    def _switch_language(self, lang, quiet=False):
+        self.apply_language(lang)
+        if not quiet:
+            self.write("Settings saved to config.json")
+            self.write(i18n.tr("Language changed") + ": " + i18n.SUPPORTED_LANGUAGES.get(lang, lang) + ". "
+                       + i18n.tr("E-Sys's Cheat Sheet window follows in a few seconds, no restart needed."))
+
+    def apply_language(self, lang):
+        """Switch the launcher's language without closing it: the window's widgets are made again (their texts are
+        translated as they are made), on the same page, with the log, the update states and a running task kept."""
+        i18n.set_language(lang)
+        page = getattr(self, "page_key", "home")
+        try:
+            log = self.log.dump("1.0", "end-1c", text=True, tag=True)
+        except (AttributeError, tk.TclError):
+            log = []
+        last = getattr(self, "_last_full", "")
+        upd = getattr(self, "_update_args", None)
+        lau = getattr(self, "_launcher_args", None)
+        for w in list(self.winfo_children()):
+            w.destroy()
+        self.vars = {}
+        self._build()
+        ui.dark_titlebar(self)
+        tags = []
+        for kind, value, _ in log:
+            if kind == "tagon" and value != "sel":
+                tags.append(value)
+            elif kind == "tagoff" and value in tags:
+                tags.remove(value)
+            elif kind == "text":
+                self.log.insert("end", value, tuple(tags))
+        self.log.see("end")
+        if last:
+            self._last_full = last
+            self._fit_last()
+        if upd:
+            self.set_update_state(*upd)
+        if lau:
+            self.set_launcher_state(*lau)
+        if self.busy:
+            self._lock(True)
+        self.refresh_status()
+        self.show_page(page)
+
     def change_theme(self, _event=None):
         label = self.theme_var.get()
         selected = next((key for key, name in ui.THEME_NAMES.items() if i18n.tr(name) == label), "dark")
@@ -725,11 +771,10 @@ class OpenLauncher(tk.Tk):
         self.vars["esys_language"].set(esys.esys_language_label(self.cfg["esys_language"]))
         self.refresh_status()
         language_changed = selected_ui_language != previous_ui_language
-        if language_changed and not quiet:
-            self._language_restart_pending = True
-            messagebox.showinfo("Language", "Language saved. The launcher will restart now to apply the selected language. "
-                                "Restart E-Sys as well to update the Cheat Sheets language.")
-            self.after(250, self.restart)
+        if language_changed:
+            # in place, no restart: the window is rebuilt in the new language; E-Sys's Cheat Sheet window reads
+            # ui_language from config.json and follows within a few seconds
+            self.after(10, lambda: self._switch_language(selected_ui_language, quiet))
             return
         if not quiet:
             self.write("Settings saved to config.json")
@@ -787,6 +832,7 @@ class OpenLauncher(tk.Tk):
 
     def set_update_state(self, state, available=None):
         self.update_state = state
+        self._update_args = (state, available)   # shown again after a language switch
         self.btn_update.configure(text={"check": "Check for updates", "available": "Update now",
                                         "current": "Definitions up to date", "busy": "Working..."}[state])
         self.btn_update.state(["disabled"] if state == "busy" else ["!disabled"])
@@ -869,6 +915,7 @@ class OpenLauncher(tk.Tk):
         if why:
             state = "blocked"
         self.launcher_state = state
+        self._launcher_args = (state, available, git)   # shown again after a language switch
         if state == "available":
             self.launcher_new = available       # what "Update launcher" installs (a preview needs its tag)
         self.btn_launcher.configure(text={"check": "Check for launcher update", "available": "Update launcher",

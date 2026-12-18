@@ -80,17 +80,38 @@
 
   // Your cheat sheet folder as the launcher has it now: read from its config.json, so a folder set (or changed) in the
   // launcher's Settings after E-Sys started is used without restarting E-Sys. Falls back to the folder E-Sys started with.
+  function launcherConfig() {
+    if (!h.configFile) return null;
+    try {
+      var f = new File(h.configFile);
+      if (f.isFile()) return JSON.parse(String(new java.lang.String(java.nio.file.Files.readAllBytes(f.toPath()), "UTF-8")));
+    } catch (eC) {}
+    return null;
+  }
   function cheatDir() {
-    if (h.configFile) {
-      try {
-        var f = new File(h.configFile);
-        if (f.isFile()) {
-          var cfg = JSON.parse(String(new java.lang.String(java.nio.file.Files.readAllBytes(f.toPath()), "UTF-8")));
-          if (cfg && cfg.hasOwnProperty("cheat_sheets_dir")) return cfg.cheat_sheets_dir ? String(cfg.cheat_sheets_dir) : null;
-        }
-      } catch (eC) {}
-    }
+    var cfg = launcherConfig();
+    if (cfg && cfg.hasOwnProperty("cheat_sheets_dir")) return cfg.cheat_sheets_dir ? String(cfg.cheat_sheets_dir) : null;
     return h.localDir;
+  }
+  // The launcher's language changed in its Settings (no restart): the window is made again in that language.
+  function followLanguage() {
+    var cfg = launcherConfig();
+    var lang = cfg && cfg.ui_language ? String(cfg.ui_language).toLowerCase() : null;
+    if (!lang || lang === LANG || !PACKS[lang]) return;
+    LANG = lang;
+    log("Cheat Sheet: language changed to " + lang);
+    if (!ui) return;                                   // not built yet: it is built in the new language
+    var pane = buildPane();
+    ui.pane = pane;
+    noticed = null;
+    if (split) {
+      var at = split.getDividerLocation();
+      split.setRightComponent(pane.panel);
+      split.setDividerLocation(at);
+      split.revalidate();
+      split.repaint();
+    }
+    ui.reload(true);
   }
   // What the sheets were read from: the folder and each XML's name, size and time. Changes -> read them again.
   function sheetsSignature(dir) {
@@ -791,6 +812,7 @@
   function tick() {
     ticks++;
     try { autoDock(); } catch (eD) {}   // never stops the Cheat Sheet window itself
+    if (ticks % 5 === 0) { try { followLanguage(); } catch (eL) { log("Cheat Sheet: language switch failed: " + eL); } }
     // every ~5 s: the cheat sheet folder set in the launcher, or its files, changed -> read the sheets again
     if (ticks % 5 === 0 && sheetsByCafd !== null && ui) {
       try {
@@ -826,5 +848,6 @@
            // for tests (esys/test_apply.js): Apply's own steps on whatever CAFD the FDL editor shows
            test: { findTree: findTree, indexCaf: indexCaf, applyStep: applyStep, applyCustom: applyCustom,
                    fdlController: fdlController, tvalueHex: tvalueHex, buildPane: buildPane,
-                   loadSheets: loadSheets, cheatDir: cheatDir, sheetCount: function () { return sheetCount; } } };
+                   loadSheets: loadSheets, cheatDir: cheatDir, sheetCount: function () { return sheetCount; },
+                   followLanguage: followLanguage, tr: function (s) { return tr(s); } } };
 });

@@ -6,6 +6,17 @@ PATTERNS cover texts with a number or a name in them, FRAGMENTS pieces of longer
 LANGS = ("ko", "ja", "zh", "es", "fr", "ru", "de")
 
 TABLE = [
+    # language switched in Settings without a restart --------------------------------------------------------
+    ("Language changed", "언어가 변경되었습니다", "言語を変更しました", "语言已更改", "Idioma cambiado", "Langue modifiée",
+     "Язык изменён", "Sprache geändert"),
+    ("E-Sys's Cheat Sheet window follows in a few seconds, no restart needed.",
+     "E-Sys 치트 코드 창도 몇 초 안에 바뀝니다. 다시 시작할 필요가 없습니다.",
+     "E-Sys のチートコード画面も数秒で切り替わります。再起動は不要です。",
+     "E-Sys 的代码窗口也会在几秒内切换，无需重启。",
+     "La ventana de códigos de E-Sys cambiará en unos segundos, sin reiniciar.",
+     "La fenêtre des codes d’E-Sys suivra dans quelques secondes, sans redémarrage.",
+     "Окно кодов в E-Sys переключится через несколько секунд, перезапуск не нужен.",
+     "Das Codefenster in E-Sys folgt in wenigen Sekunden, ohne Neustart."),
     # second start while the launcher is open (single_instance.py) -------------------------------------------
     ("ESYS_OpenLauncher_Free is already running.", "ESYS_OpenLauncher_Free가 이미 실행 중입니다.",
      "ESYS_OpenLauncher_Free はすでに実行中です。", "ESYS_OpenLauncher_Free 已在运行。",

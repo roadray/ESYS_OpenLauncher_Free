@@ -118,6 +118,16 @@ class CheatSheetLocalization(unittest.TestCase):
         self.assertIn("refresh.addActionListener(function () { loadSheets(); ui.reload(true); });", cheat)
         self.assertIn("if (sheetsSignature(cheatDir()) !== loadedSig) {", cheat)
 
+    def test_language_switch_needs_no_restart(self):
+        root = Path(__file__).resolve().parents[1]
+        cheat = (root / "esys" / "cheatsheet.js").read_text(encoding="utf-8")
+        main = (root / "openlauncher.py").read_text(encoding="utf-8")
+        self.assertIn("function followLanguage()", cheat)
+        self.assertIn("if (ticks % 5 === 0) { try { followLanguage(); }", cheat)
+        self.assertIn("def apply_language(self, lang):", main)
+        self.assertIn("self.after(10, lambda: self._switch_language(selected_ui_language, quiet))", main)
+        self.assertNotIn("The launcher will restart now to apply the selected language", main)
+
     def test_cheat_sheet_uses_no_shorthand_it_does_not_declare(self):
         # cheatsheet.js is load()ed into its own scope: Java shorthands declared in tools.js / agent.js (var System =
         # java.lang.System, ...) don't exist there. Using one makes the file fail to load, and then the Cheat Sheet button
