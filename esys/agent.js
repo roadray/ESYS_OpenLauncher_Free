@@ -1037,6 +1037,66 @@
     }
   }
 
+  // Storage info in E-Sys's FDL tree: every function row also shows where it is stored, e.g.
+  // "R_GANG_AKUSTIK_ENABLE  [B9 M:0F]" (byte 9, mask 00001111b) or "[B12-15 M:FF]" for a multi-byte value.
+  // Display only: the tree's renderer is wrapped, names and coding data stay exactly as they are, so name
+  // matching (isPlaceholder, cheat sheets) is unaffected. Launch option -Docm.feature.storageinfo=0 turns it off.
+  var JLabel = javax.swing.JLabel;
+  function maskHex(m) {
+    var s = String(m || "").trim();
+    if (/^[01]+b$/i.test(s)) {
+      var bits = s.substring(0, s.length - 1), hex = "";
+      while (bits.length % 4) bits = "0" + bits;
+      for (var i = 0; i < bits.length; i += 4) hex += parseInt(bits.substring(i, i + 4), 2).toString(16);
+      while (hex.length % 2) hex = "0" + hex;
+      return hex.toUpperCase();
+    }
+    return s.toUpperCase();
+  }
+  function storageInfoTag(node) {
+    var uo = null;
+    try { uo = node.getUserObjectNoWrapper(); } catch (e) { try { uo = node.getUserObject(); } catch (e2) {} }
+    if (!uo) return null;
+    var si = null;
+    try { si = uo.getStorageInfo(); } catch (e3) { return null; }   // not a function node
+    if (!si) return null;
+    var st = si.getStart() ? si.getStart().intValue() : null;
+    if (st === null) return null;
+    var en = si.getEnd() ? si.getEnd().intValue() : st;
+    var mk = (si.getMask() && si.getMask().getValue()) ? maskHex(si.getMask().getValue()) : "FF";
+    return "[B" + st + (en > st ? "-" + en : "") + " M:" + mk + "]";
+  }
+  function firstLabel(c) {
+    if (c instanceof JLabel) return c;
+    if (c instanceof Container) {
+      var kids = c.getComponents();
+      for (var i = 0; i < kids.length; i++) { var l = firstLabel(kids[i]); if (l) return l; }
+    }
+    return null;
+  }
+  function installStorageInfoRenderer(tree) {
+    if (!STORAGE_INFO) return;
+    var base = tree.getCellRenderer();
+    if (!base || base === tree.getClientProperty("ocm.storageInfoRenderer")) return;   // already ours
+    var wrapper = new javax.swing.tree.TreeCellRenderer({
+      getTreeCellRendererComponent: function (t, value, sel, exp, leaf, row, focus) {
+        var c = base.getTreeCellRendererComponent(t, value, sel, exp, leaf, row, focus);
+        try {
+          var tag = storageInfoTag(value), lbl = tag ? firstLabel(c) : null;
+          if (lbl) {
+            var txt = String(lbl.getText() || "");
+            if (/<\/html>\s*$/i.test(txt)) lbl.setText(txt.replace(/<\/html>\s*$/i, "&nbsp;&nbsp;" + tag + "</html>"));
+            else if (txt.indexOf(tag) < 0) lbl.setText(txt + "  " + tag);
+          }
+        } catch (eTag) {}
+        return c;
+      }
+    });
+    tree.putClientProperty("ocm.storageInfoRenderer", wrapper);
+    tree.setCellRenderer(wrapper);   // also makes the tree re-measure its rows for the longer text
+    log("Storage info shown in FDL tree (renderer " + base.getClass().getName() + ")");
+  }
+
   function scanContainer(comp) {
     if (!comp) return;
     if (comp instanceof JTree) {
@@ -1047,6 +1107,7 @@
           var uo = root.getUserObjectNoWrapper();
           if (uo) {
             var clsName = uo.getClass().getName();
+            if (clsName === "com.bmw.esys.domain.jaxb.caf1.Caf1" || isLegacyCaf(uo)) installStorageInfoRenderer(comp);
             if (clsName === "com.bmw.esys.domain.jaxb.caf1.Caf1") {
               if (applyAndDumpCaf(uo)) {
                 refreshTreeNodesRecursively(model, root);
@@ -1086,7 +1147,8 @@
   // Launch options (ESYS_OpenLauncher_Free > Launch options): -Docm.feature.<name>=0 switches a feature off. Default: on.
   function feature(name) { return String(System.getProperty("ocm.feature." + name, "1")) !== "0"; }
   var LABELS = feature("labels");
-  var off = ["labels", "tools", "backup"].filter(function (n) { return !feature(n); });
+  var STORAGE_INFO = feature("storageinfo");
+  var off = ["labels", "tools", "backup", "storageinfo"].filter(function (n) { return !feature(n); });
   if (off.length) log("Launch options: off for this session: " + off.join(", "));
 
   // ESYS_OpenLauncher_Free section in E-Sys's navigation bar (esys/tools.js). Optional: any problem only disables the tools.

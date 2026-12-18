@@ -1,6 +1,6 @@
 ﻿$ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
-# Installer script revision: v0.4.6
+# Installer script revision: v0.4.7
 $SetupLog = Join-Path $env:TEMP 'ESYS_OpenLauncher_Free-Setup.log'
 $TranscriptStarted = $false
 # When launched by the BAT wrapper, stdout/stderr are redirected to the log
@@ -143,7 +143,7 @@ function Install-Python315 {
 }
 
 Say 'ESYS_OpenLauncher_Free 설치 프로그램' 'Cyan'
-Say 'Installer build: v0.4.6' 'DarkGray'
+Say 'Installer build: v0.4.7' 'DarkGray'
 Say '버전: GitHub 최신 커밋'
 Say "저장소: $RepoUrl`n"
 $default = if ($env:OCM_SETUP_DIR) { $env:OCM_SETUP_DIR } else { Join-Path $env:LOCALAPPDATA 'ESYS_OpenLauncher_Free' }
@@ -266,7 +266,7 @@ try {
         Fail '다운로드한 소스에 launcher_start.py가 없습니다. GitHub 소스 패키지를 확인하세요.'
     }
     $new = $entry.Directory.FullName
-    $version = if (Test-Path (Join-Path $new 'VERSION')) { (Get-Content (Join-Path $new 'VERSION') -Raw).Trim() } else { 'v0.4.6' }
+    $version = if (Test-Path (Join-Path $new 'VERSION')) { (Get-Content (Join-Path $new 'VERSION') -Raw).Trim() } else { 'v0.4.7' }
     if ($upgrade) {
         Say "$version 업데이트 중... (workspace와 config.json은 보존됩니다.)" 'Yellow'
         Get-ChildItem $dir -Force | Where-Object { $Keep -notcontains $_.Name } | Remove-Item -Recurse -Force
