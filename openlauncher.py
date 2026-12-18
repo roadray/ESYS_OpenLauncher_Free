@@ -1509,18 +1509,16 @@ class OpenLauncher(tk.Tk):
             messagebox.showerror("Start E-Sys", str(e))
             return
         cfg = dict(self.cfg)
-        self._show_esys_starting()
+        # The launcher closes as soon as E-Sys is on its way: hidden now, gone once E-Sys's process is started (E-Sys
+        # runs on its own; its output goes to esys.log). It comes back only if E-Sys couldn't be started.
+        self.withdraw()
         if esys.option(cfg, "launch_clean"):
             try:
-                pr = esys.launch_clean(cfg)
+                esys.launch_clean(cfg)
             except SystemExit as e:
-                self._close_esys_starting()
-                messagebox.showerror("Start E-Sys (clean boot)", str(e))
+                self._esys_not_started(f"Start E-Sys (clean boot): {e}")
                 return
-            self._close_esys_starting()
-            self.write(f"E-Sys started with a clean boot: {os.path.join(cfg['esys_dir'], 'E-Sys.bat')} as it is "
-                       f"(pid {pr.pid}), without ESYS_OpenLauncher_Free's features. Turn Clean boot off in Launch options "
-                       "for labels and tools.")
+            self._close_for_esys()
             return
         self.btn_esys.state(["disabled"])
 
@@ -1528,34 +1526,31 @@ class OpenLauncher(tk.Tk):
             try:
                 if esys.option(cfg, "launch_labels"):
                     esys.prepare(cfg, self.q.put)
-                d = cfg["esys_dir"]
-                spec = esys.launch_spec(d)
-                self.q.put(f"E-Sys {esys.esys_version(d) or '(unknown version)'}, Java {esys.java_major(d) or '?'}; "
-                           f"launch recipe: {spec['source']}")
-                pr = esys.launch(cfg)
-                self.q.put(lambda: self._close_esys_starting())
-                self.q.put(f"E-Sys started with ESYS_OpenLauncher_Free (pid {pr.pid}). Labels apply when you open a CAFD; "
-                           f"one without a definition yet is labelled within seconds. "
-                           f"Logs: {config.Paths(cfg).logs} (esys.log, agent.log)")
-                self.q.put(lambda: self.btn_esys.state(["!disabled"]))
-                for _ in range(90):
-                    if pr.poll() is not None:
-                        if pr.returncode == 0:
-                            self.q.put("E-Sys closed.")
-                            break
-                        self.q.put(f"E-Sys stopped during startup (exit {pr.returncode}). Last lines of esys.log:")
-                        for line in esys.log_tail(cfg):
-                            self.q.put("    " + line)
-                        break
-                    time.sleep(1)
+                esys.launch(cfg)
+                self.q.put(lambda: self._close_for_esys())
             except SystemExit as e:
-                self.q.put(lambda: self._close_esys_starting())
-                self.q.put(f"FAILED: {e}")
+                msg = str(e)
+                self.q.put(lambda: self._esys_not_started(msg))
             except Exception as e:  # noqa: BLE001
-                self.q.put(lambda: self._close_esys_starting())
-                self.q.put(f"FAILED: {type(e).__name__}: {e}")
-            self.q.put(lambda: self.btn_esys.state(["!disabled"]))
+                msg = f"{type(e).__name__}: {e}"
+                self.q.put(lambda: self._esys_not_started(msg))
         threading.Thread(target=work, daemon=True).start()
+
+    def _esys_not_started(self, msg):
+        """E-Sys couldn't be started: the launcher shows itself again and says why."""
+        self.deiconify()
+        self.lift()
+        self.btn_esys.state(["!disabled"])
+        self.write(f"FAILED: {msg}")
+        messagebox.showerror("Start E-Sys", msg)
+
+    def _close_for_esys(self):
+        """E-Sys's process is started: close the launcher (E-Sys keeps running)."""
+        try:
+            self.save(quiet=True)
+        except Exception:  # noqa: BLE001
+            pass
+        self.destroy()
 
     def start_bc(self):
         self.save(quiet=True)

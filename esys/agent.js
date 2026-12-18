@@ -1706,9 +1706,46 @@
     }
   }
 
+  // E-Sys started by ESYS_OpenLauncher_Free shows the launcher's icon (window and taskbar). E-Sys started on its own
+  // never loads this script, so it keeps its own icon.
+  var launcherIcons = null;   // java.util.List of images, [] if the icon file is missing
+  function launcherIconList() {
+    if (launcherIcons) return launcherIcons;
+    launcherIcons = new java.util.ArrayList();
+    var root = SCRIPT_FILE.getAbsoluteFile().getParentFile().getParentFile();
+    var cands = [new File(root, "assets\\openlauncher.png"), new File(root, "workspace\\branding\\openlauncher.png")];
+    for (var i = 0; i < cands.length; i++) {
+      if (!cands[i].isFile()) continue;
+      var src = javax.imageio.ImageIO.read(cands[i]);
+      if (!src) continue;
+      [16, 20, 24, 32, 40, 48, 64, 256].forEach(function (s) {
+        var im = new java.awt.image.BufferedImage(s, s, java.awt.image.BufferedImage.TYPE_INT_ARGB), g = im.createGraphics();
+        g.setRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION, java.awt.RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+        g.setRenderingHint(java.awt.RenderingHints.KEY_RENDERING, java.awt.RenderingHints.VALUE_RENDER_QUALITY);
+        g.drawImage(src, 0, 0, s, s, null); g.dispose();
+        launcherIcons.add(im);
+      });
+      break;
+    }
+    if (launcherIcons.isEmpty()) log("Launcher icon for E-Sys: no openlauncher.png under " + root);
+    return launcherIcons;
+  }
+  function markIcon() {
+    var icons = launcherIconList();
+    if (icons.isEmpty()) return;
+    var frames = java.awt.Frame.getFrames();
+    for (var i = 0; i < frames.length; i++) {
+      var f = frames[i];
+      if (!f.isShowing() || String(f.getTitle() || "").indexOf(TITLE_PREFIX + "E-Sys") !== 0) continue;
+      if (f.getIconImages().equals(icons)) continue;   // already ours (E-Sys may set its own again: put back)
+      f.setIconImages(icons);
+    }
+  }
+
   var tickFn = new java.lang.Runnable({
     run: function() {
       try { markTitle(); } catch (eTitle) {}
+      try { markIcon(); } catch (eIcon) { log("Launcher icon for E-Sys: " + eIcon); launcherIcons = new java.util.ArrayList(); }
       try {
         if (svtOffline) svtOffline.tick();
       } catch (eS) {
