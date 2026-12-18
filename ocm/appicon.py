@@ -169,6 +169,40 @@ def apply(win):
             win.iconphoto(True, win._ocm_icon)
     except Exception:  # noqa: BLE001 - cosmetic only
         pass
+    if sys.platform == "win32":
+        # Tk only sets its window class's icon; the taskbar reads the window's own (WM_GETICON) and, with none,
+        # shows pythonw.exe's Python icon. Give the frame window both sizes once it exists (and again a bit later).
+        for delay in (0, 300, 1500):
+            try:
+                win.after(delay, lambda: set_window_icon(win))
+            except Exception:  # noqa: BLE001
+                pass
+
+
+def set_window_icon(win):
+    """WM_SETICON (big and small) from openlauncher.ico on a Tk window's frame, for the taskbar and Alt+Tab."""
+    if sys.platform != "win32" or not os.path.exists(ICO):
+        return False
+    try:
+        import ctypes
+        u = ctypes.windll.user32
+        u.LoadImageW.restype = ctypes.c_void_p
+        u.LoadImageW.argtypes = [ctypes.c_void_p, ctypes.c_wchar_p, ctypes.c_uint, ctypes.c_int, ctypes.c_int, ctypes.c_uint]
+        u.SendMessageW.restype = ctypes.c_ssize_t
+        u.SendMessageW.argtypes = [ctypes.c_void_p, ctypes.c_uint, ctypes.c_size_t, ctypes.c_void_p]
+        hwnd = int(win.wm_frame(), 16)
+        icons = getattr(win, "_ocm_hicons", None)
+        if not icons:          # loaded once per window, kept for its life (the window uses the handles)
+            big = u.LoadImageW(None, ICO, 1, u.GetSystemMetrics(11), u.GetSystemMetrics(12), 0x10)    # SM_CXICON
+            small = u.LoadImageW(None, ICO, 1, u.GetSystemMetrics(49), u.GetSystemMetrics(50), 0x10)  # SM_CXSMICON
+            if not big or not small:
+                return False
+            icons = win._ocm_hicons = (big, small)
+        u.SendMessageW(hwnd, 0x80, 1, icons[0])   # WM_SETICON ICON_BIG
+        u.SendMessageW(hwnd, 0x80, 0, icons[1])   # ICON_SMALL
+        return True
+    except Exception:  # noqa: BLE001 - cosmetic only
+        return False
 
 
 def show_splash(root, duration=2100):

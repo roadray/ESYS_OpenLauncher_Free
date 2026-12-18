@@ -27,6 +27,29 @@ class ESYSIcon(unittest.TestCase):
         image_offset = struct.unpack("<I", data[18:22])[0]
         self.assertEqual(data[image_offset:image_offset + 8], b"\x89PNG\r\n\x1a\n")
 
+    @unittest.skipUnless(sys.platform == "win32", "Windows taskbar icon")
+    def test_window_gets_its_own_icon_for_the_taskbar(self):
+        # Tk alone leaves WM_GETICON empty, and the taskbar then shows pythonw.exe's Python icon
+        try:
+            import ctypes
+            import tkinter as tk
+            root = tk.Tk()
+        except Exception as e:  # noqa: BLE001 - no display
+            self.skipTest(str(e))
+        try:
+            root.withdraw()
+            appicon.ensure_esys_assets()
+            root.update_idletasks()
+            self.assertTrue(appicon.set_window_icon(root))
+            u = ctypes.windll.user32
+            u.SendMessageW.restype = ctypes.c_ssize_t
+            u.SendMessageW.argtypes = [ctypes.c_void_p, ctypes.c_uint, ctypes.c_size_t, ctypes.c_void_p]
+            hwnd = int(root.wm_frame(), 16)
+            self.assertTrue(u.SendMessageW(hwnd, 0x7F, 1, None))   # WM_GETICON ICON_BIG
+            self.assertTrue(u.SendMessageW(hwnd, 0x7F, 0, None))   # ICON_SMALL
+        finally:
+            root.destroy()
+
 
 if __name__ == "__main__":
     unittest.main()
