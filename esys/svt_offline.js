@@ -15,7 +15,11 @@
   var System = java.lang.System;
   var log = api.log;
 
-  function cls(name) { try { return java.lang.Class.forName(name); } catch (e) { return null; } }
+  // Look classes up without initialising them: Class.forName(name) runs static initialisers, and E-Sys's Messages
+  // then loads its texts before E-Sys has set its language (Esys.properties language=en), falling back to the German
+  // base bundle for the whole session. Each class initialises itself when E-Sys (or a Load) first uses it.
+  var LOADER = java.lang.Thread.currentThread().getContextClassLoader() || java.lang.ClassLoader.getSystemClassLoader();
+  function cls(name) { try { return java.lang.Class.forName(name, false, LOADER); } catch (e) { return null; } }
   var C = {
     support: cls("com.bmw.esys.gui.FileHandlingSupport"),
     openAction: cls("com.bmw.esys.gui.FileHandlingSupport$OpenAction"),
@@ -163,7 +167,13 @@
     var ctl = support ? F.controller.get(support) : null;
     if (!ctl || !C.svtFh.isInstance(ctl)) return;
     b.putClientProperty("ocm.svtOffline", action);
+    // E-Sys sets the button's own text and icon after giving it the action ("Load", no icon; the action's own name is
+    // "Open..." with a folder icon). setAction takes the action's: put the button's back.
+    var look = { text: b.getText(), icon: b.getIcon(), tip: b.getToolTipText(), mn: b.getMnemonic(),
+                 cmd: b.getActionCommand() };
     b.setAction(mirror(action));       // not removeActionListener(action): that does setAction(null) and empties the text
+    b.setText(look.text); b.setIcon(look.icon); b.setToolTipText(look.tip); b.setMnemonic(look.mn);
+    b.setActionCommand(look.cmd);
     log("SVT offline load: Load of SVT " + (F.handleActual.get(ctl) ? "Actual" : "Target") + " can open files without a vehicle");
   }
   function scan(c) {

@@ -227,6 +227,24 @@ class ESys2610Compatibility(unittest.TestCase):
         self.assertIn('var line = fdlGroup(r) + " > " + fdlName(r) + " |> " + r.step.value;', cheat)
         self.assertIn('shown.push({ text: "Done.", bold: true });', cheat)
 
+class SvtModuleTitles(unittest.TestCase):
+    def test_svt_tree_ecus_get_the_module_title_of_their_address(self):
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        with open(os.path.join(root, "esys", "agent.js"), encoding="utf-8") as f:
+            agent = f.read()
+        self.assertIn('if (rnd && /^com\\.bmw\\.esys\\.gui\\.svt\\./.test(String(rnd.getClass().getName()))) installSvtTitleRenderer(comp);', agent)
+        # only E-Sys's ECU label "AAG [0x71]" of an ECU node (compare tree or SVT editor), never twice
+        self.assertIn('var m = /^(\\S+) \\[0x([0-9a-fA-F]{1,2})\\]/.exec(text);', agent)
+        self.assertIn("svt\\.cmp\\.EcuIdentifierCompare|jaxb\\.svt\\.TStandardSVT\\$Ecu", agent)
+        self.assertIn('if (!m || / - /.test(text)) return null;', agent)
+        # the titles ship with the launcher: address (hex) -> "English|German"
+        import gzip
+        with gzip.open(os.path.join(root, "data", "dtc", "modules.tsv.gz"), "rt", encoding="utf-8") as f:
+            rows = dict(line.rstrip("\n").split("\t", 1) for line in f if not line.startswith("addr"))
+        self.assertIn("71", rows)
+        self.assertIn("|", rows["71"])
+
+
 class SvtOfflineLoad(unittest.TestCase):
     def read(self, name):
         with open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "esys", name),
@@ -263,6 +281,18 @@ class SvtOfflineLoad(unittest.TestCase):
                           "isEnabled: function () { return action.isEnabled(); }",
                           "addPropertyChangeListener: function (l) { action.addPropertyChangeListener(l); }"):
             self.assertIn(delegated, js)
+
+    def test_button_keeps_its_own_text_and_icon(self):
+        # setAction would show the action's own "Open..." with a folder icon instead of E-Sys's "Load"
+        js = self.read("svt_offline.js")
+        self.assertIn("var look = { text: b.getText(), icon: b.getIcon()", js)
+        self.assertIn("b.setText(look.text); b.setIcon(look.icon);", js)
+
+    def test_e_sys_classes_are_not_initialised_early(self):
+        # Class.forName(name) initialised E-Sys's Messages before E-Sys set its language: German texts all session
+        js = self.read("svt_offline.js")
+        self.assertIn("java.lang.Class.forName(name, false, LOADER)", js)
+        self.assertNotIn("Class.forName(name); }", js)
 
     def test_stand_in_passes_methods_without_arguments(self):
         # Method.invoke(obj, null) from Nashorn passes [null]: "wrong number of arguments" (Runtime-Error C027)

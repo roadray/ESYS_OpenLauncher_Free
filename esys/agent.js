@@ -1213,6 +1213,68 @@
     log("Option titles shown in the vehicle order tree (renderer " + base.getClass().getName() + ")");
   }
 
+  // Module titles in E-Sys's SVT trees (Coding / TAL-Calculating SVT, SVT editor): an ECU shows as
+  // "AAG [0x71] - Trailer module" instead of the bare base variant. Display only: the SVT is not touched. Titles by
+  // diagnostic address from data\dtc\modules.tsv.gz (ISTA's ECU variant titles, "English|German"): German when E-Sys
+  // runs in German, else English. One title per address, so a module of another generation at the same address can
+  // carry a neighbouring title.
+  var MODULE_TITLES = null;
+  function moduleTitles() {
+    if (MODULE_TITLES) return MODULE_TITLES;
+    MODULE_TITLES = {};
+    var file = TOOLS ? new File(new File(new File(new File(TOOLS).getParentFile(), "data"), "dtc"), "modules.tsv.gz") : null;
+    if (!file || !file.isFile()) return MODULE_TITLES;
+    var de = String(java.util.Locale.getDefault().getLanguage()) === "de", r = null, n = 0;
+    try {
+      r = new java.io.BufferedReader(new java.io.InputStreamReader(
+        new java.util.zip.GZIPInputStream(new java.io.FileInputStream(file)), "UTF-8"));
+      var line;
+      while ((line = r.readLine()) !== null) {
+        var f = String(line).split("\t");
+        if (f.length < 2 || !/^[0-9a-fA-F]+$/.test(f[0])) continue;
+        var t = f[1].split("|"), title = de && t[1] ? t[1] : t[0];
+        if (title) { MODULE_TITLES[parseInt(f[0], 16)] = title; n++; }
+      }
+    } catch (eR) { log("Module titles: " + eR); }
+    finally { try { if (r) r.close(); } catch (eC) {} }
+    log("Module titles for SVT trees: " + n + " addresses (" + (de ? "German" : "English") + ")");
+    return MODULE_TITLES;
+  }
+  var SVT_ECU_UO = /^com\.bmw\.esys\.domain\.(svt\.cmp\.EcuIdentifierCompare|jaxb\.svt\.TStandardSVT\$Ecu)$/;
+  function svtModuleText(text, value) {
+    var m = /^(\S+) \[0x([0-9a-fA-F]{1,2})\]/.exec(text);   // "AAG [0x71]...": E-Sys's ECU label
+    if (!m || / - /.test(text)) return null;
+    var uo = uoOf(value);
+    if (!uo) try { uo = value.getUserObject(); } catch (eU) {}
+    if (!uo || !SVT_ECU_UO.test(String(uo.getClass().getName()))) return null;
+    var title = moduleTitles()[parseInt(m[2], 16)];
+    return title ? m[0] + " - " + title + text.substring(m[0].length) : null;
+  }
+  function installSvtTitleRenderer(tree) {
+    var base = tree.getCellRenderer();
+    if (!base || base === tree.getClientProperty("ocm.svtTitleRenderer")) return;
+    var wrapper = new javax.swing.tree.TreeCellRenderer({
+      getTreeCellRendererComponent: function (t, value, sel, exp, leaf, row, focus) {
+        var c = base.getTreeCellRendererComponent(t, value, sel, exp, leaf, row, focus);
+        try {
+          var lbl = firstLabel(c);
+          var txt = lbl ? svtModuleText(String(lbl.getText() || ""), value) : null;
+          if (txt) lbl.setText(txt);
+        } catch (eT) {}
+        return c;
+      }
+    });
+    tree.putClientProperty("ocm.svtTitleRenderer", wrapper);
+    tree.setCellRenderer(wrapper);
+    try {   // rows already shown keep their old measured width (the longer text would be cut): measure them again
+      var mdl = tree.getModel();
+      if (typeof mdl.nodeChanged === "function") {
+        for (var r = 0; r < tree.getRowCount(); r++) mdl.nodeChanged(tree.getPathForRow(r).getLastPathComponent());
+      }
+    } catch (eM) {}
+    log("Module titles shown in the SVT tree (renderer " + base.getClass().getName() + ")");
+  }
+
   // SpeicherInfo in E-Sys's FDL tree. E-Sys 26.x no longer adds the "SpeicherInfo" branch under a function (older
   // versions did with psdz-wizard.jar), although its labels (SpeicherInfo / Start / Ende / Groesse / Maske) are still
   // there. We add that branch ourselves, built from E-Sys's own tree nodes, so it looks exactly like E-Sys 3.x:
@@ -1409,6 +1471,10 @@
       try { installStorageInfoFilter(comp); } catch (eSf) { log("Storage info filter: " + eSf); }
     }
     if (comp instanceof JTree) {
+      try {   // SVT trees (Coding / TAL-Calculating SVT, SVT editor): E-Sys's renderers live in com.bmw.esys.gui.svt
+        var rnd = comp.getCellRenderer();
+        if (rnd && /^com\.bmw\.esys\.gui\.svt\./.test(String(rnd.getClass().getName()))) installSvtTitleRenderer(comp);
+      } catch (eSvt) { log("Module titles: " + eSvt); }
       try {
         var model = comp.getModel();
         var root = model ? model.getRoot() : null;
