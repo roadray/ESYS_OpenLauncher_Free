@@ -39,12 +39,14 @@ class SetupWindow(unittest.TestCase):
             self.assertEqual(n, 1 if key == "PyFound" else 8, key)
         used = {k for k in re.findall(r"\bL '(\w+)'", text)}
         self.assertEqual(used - set(rows), set())
-        self.assertIn("CurrentUICulture", text)               # follows the Windows display language
+        self.assertIn("GetUserDefaultUILanguage", text)       # the Windows display language, also after chcp 65001
+        self.assertIn("Hide-ConsoleWindow", text)
         self.assertIn("$SetupVersion = 'v", text)              # the window shows the setup version
 
-    def test_bat_relaunches_minimized_except_ci_and_updates(self):
+    def test_bat_hides_its_console_except_ci_and_updates(self):
         text = read(BAT).decode("utf-8")
-        relaunch = text.index('start "ESYS Open Launcher Setup" /min')
+        self.assertNotIn("/min", text)
+        relaunch = text.index("ShowWindow([OcmSetup.Con]::GetConsoleWindow(), 0)")
         for guard in ("OCM_SETUP_NOGUI", "GITHUB_ACTIONS", "%CI%", "OCM_SETUP_MIN"):
             self.assertLess(text.index(guard), relaunch)
         self.assertEqual(len(re.findall(r"(?m)^:CONSOLE_READY\s*$", text)), 1)

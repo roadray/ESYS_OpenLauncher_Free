@@ -1,7 +1,7 @@
 ﻿$ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
-# Installer script revision: v0.5.2
-$SetupVersion = 'v0.5.2'
+# Installer script revision: v0.5.3
+$SetupVersion = 'v0.5.3'
 # Shows a setup window (folder, shortcuts, versions, progress, log) in the Windows display language. Without a desktop
 # (CI) or with OCM_SETUP_NOGUI=1 it runs in the console. Environment: OCM_SETUP_DIR, OCM_SETUP_QUIET (update: no
 # questions), OCM_SETUP_ZIP, OCM_SETUP_TAG, OCM_SETUP_COMMIT + OCM_SETUP_BRANCH, OCM_SETUP_NO_SHORTCUTS,
@@ -91,8 +91,15 @@ $Texts = @{
     AskLaunch = @('Start the launcher now? (y/n)', '지금 런처를 실행할까요? (y/n)', '今すぐランチャーを起動しますか? (y/n)', '现在启动启动器吗？(y/n)', '¿Abrir el lanzador ahora? (y/n)', 'Lancer le lanceur maintenant ? (y/n)', 'Запустить лаунчер сейчас? (y/n)', 'Launcher jetzt starten? (y/n)')
 }
 
-# The Windows display language picks the column; any other language shows English.
+# The Windows display language picks the column; any other language shows English. Ask Windows itself: in a console
+# switched to UTF-8 (chcp 65001, as the setup BAT does) PowerShell's CurrentUICulture falls back to English.
 $LangCode = $env:OCM_SETUP_LANG
+if (-not $LangCode) {
+    try {
+        Add-Type -Namespace OcmSetup -Name UiLang -MemberDefinition '[DllImport("kernel32.dll")] public static extern ushort GetUserDefaultUILanguage();'
+        $LangCode = [Globalization.CultureInfo]::GetCultureInfo([int][OcmSetup.UiLang]::GetUserDefaultUILanguage()).TwoLetterISOLanguageName
+    } catch { $LangCode = $null }
+}
 if (-not $LangCode) {
     try { $LangCode = [Globalization.CultureInfo]::CurrentUICulture.TwoLetterISOLanguageName } catch { $LangCode = 'en' }
 }
@@ -609,7 +616,17 @@ function Get-UiFontName {
     return [System.Drawing.SystemFonts]::MessageBoxFont.Name
 }
 
+# The console this setup was started from (the BAT's) is not needed while the window is open: hide it.
+function Hide-ConsoleWindow {
+    try {
+        Add-Type -Namespace OcmSetup -Name Con -MemberDefinition '[DllImport("kernel32.dll")] public static extern IntPtr GetConsoleWindow(); [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int n);'
+        $h = [OcmSetup.Con]::GetConsoleWindow()
+        if ($h -ne [IntPtr]::Zero) { [void][OcmSetup.Con]::ShowWindow($h, 0) }
+    } catch { }
+}
+
 function Show-SetupWindow {
+    Hide-ConsoleWindow
     try {
         Add-Type -Namespace OcmSetup -Name Dpi -MemberDefinition '[DllImport("user32.dll")] public static extern bool SetProcessDPIAware();'
         [OcmSetup.Dpi]::SetProcessDPIAware() | Out-Null

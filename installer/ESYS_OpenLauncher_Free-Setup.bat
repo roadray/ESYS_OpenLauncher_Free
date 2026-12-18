@@ -5,15 +5,14 @@ rem Use UTF-8 for Korean console output and input.
 chcp 65001 >nul
 title ESYS Open Launcher Setup
 
-rem Setup shows its own window. Run this script again minimized so no console window is in the way.
+rem Setup shows its own window, so hide this console window right away.
 rem CI, OCM_SETUP_NOGUI=1 (console setup) and the launcher's update (OCM_SETUP_MIN=1, no console) skip this.
 if /i "%OCM_SETUP_NOGUI%"=="1" goto CONSOLE_READY
 if /i "%GITHUB_ACTIONS%"=="true" goto CONSOLE_READY
 if /i "%CI%"=="true" goto CONSOLE_READY
 if "%OCM_SETUP_MIN%"=="1" goto CONSOLE_READY
 set "OCM_SETUP_MIN=1"
-start "ESYS Open Launcher Setup" /min cmd /d /c ""%~f0" %*"
-exit /b 0
+powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -Command "try { Add-Type -Namespace OcmSetup -Name Con -MemberDefinition '[DllImport(\"kernel32.dll\")] public static extern IntPtr GetConsoleWindow(); [DllImport(\"user32.dll\")] public static extern bool ShowWindow(IntPtr h, int n);'; [void][OcmSetup.Con]::ShowWindow([OcmSetup.Con]::GetConsoleWindow(), 0) } catch { }"
 :CONSOLE_READY
 
 set "LOG=%TEMP%\ESYS_OpenLauncher_Free-Setup.log"
@@ -26,7 +25,7 @@ set "REPO_API=https://api.github.com/repos/roadray/ESYS_OpenLauncher_Free/conten
 >>"%LOG%" echo Checking Windows tools
 
 echo ESYS Open Launcher Setup
-echo Version: v0.5.2
+echo Version: v0.5.3
 echo Log: "%LOG%"
 echo.
 
@@ -34,7 +33,7 @@ where powershell.exe >nul 2>&1
 if errorlevel 1 goto POWERSHELL_MISSING
 
 echo Checking latest installer script on GitHub...
->>"%LOG%" echo Installer version: v0.5.2
+>>"%LOG%" echo Installer version: v0.5.3
 >>"%LOG%" echo Checking GitHub main branch for the latest PS1
 
 del "%SCRIPT%" >nul 2>&1
@@ -45,7 +44,7 @@ if not exist "%SCRIPT%" goto DOWNLOAD_FAILED
 for %%F in ("%SCRIPT%") do if %%~zF LSS 1000 goto DOWNLOAD_FAILED
 
 echo Latest GitHub PS1 downloaded and verified.
-echo Installer version: v0.5.2
+echo Installer version: v0.5.3
 >>"%LOG%" echo Latest GitHub PS1 downloaded and Git blob SHA-1 verified.
 echo Starting PowerShell installer...
 >>"%LOG%" echo Starting PowerShell installer
