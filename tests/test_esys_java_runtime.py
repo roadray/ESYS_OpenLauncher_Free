@@ -96,6 +96,13 @@ class CheatSheetLocalization(unittest.TestCase):
         self.assertIn('var tag = siShown() && !nodesInUse ? storageInfoTag(value) : null', agent)
         self.assertIn('tree.getClientProperty("ocm.siTagState") !== tagState', agent)
 
+    def test_cheat_sheet_docks_next_to_e_sys_fdl_editor(self):
+        root = Path(__file__).resolve().parents[1]
+        cheat = (root / "esys" / "cheatsheet.js").read_text(encoding="utf-8")
+        self.assertIn("function autoDock()", cheat)
+        self.assertIn('if (!st.fdl || st.shown !== st.fdl || String(st.inst.getCurrentModule()) !== "FDLEditor") return;', cheat)
+        self.assertIn("    autoDock();", cheat)
+
     def test_cheat_sheet_layout_matches_available_cheat_codes_panel(self):
         root = Path(__file__).resolve().parents[1]
         cheat = (root / "esys" / "cheatsheet.js").read_text(encoding="utf-8")

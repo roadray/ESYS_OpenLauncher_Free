@@ -2,7 +2,7 @@
 
 **ESYS_OpenLauncher_Free** is a free, open-source launcher for BMW E-Sys. It restores readable coding names in F- and G-chassis CAFDs using your own psdzdata and community-maintained definitions, and adds a set of useful tools directly inside E-Sys.
 
-**Version:** `v0.6.4` · **Source / latest updates:** [GitHub main branch](https://github.com/roadray/ESYS_OpenLauncher_Free/tree/main) · **Releases:** [GitHub Releases](https://github.com/roadray/ESYS_OpenLauncher_Free/releases)
+**Version:** `v0.6.5` · **Source / latest updates:** [GitHub main branch](https://github.com/roadray/ESYS_OpenLauncher_Free/tree/main) · **Releases:** [GitHub Releases](https://github.com/roadray/ESYS_OpenLauncher_Free/releases)
 
 **v0.1.4 maintenance update:** preserves Java 9+ module-access options from the installed `E-Sys.bat` when launching newer E-Sys / Java runtimes. The setup PowerShell script is saved with a UTF-8 BOM for Windows PowerShell 5.1 Korean text, and setup errors now return a non-zero exit code.
 
@@ -311,3 +311,5 @@ Code: MIT ([LICENSE](LICENSE)). Names in `names\`: CC0 ([names/LICENSE](names/LI
 **v0.6.3:** Fixed: after unticking **Storage Info** in the FDL editor's Filter, ticking it again didn't bring SpeicherInfo back. The branch is now taken out of both of E-Sys's child lists of a function (the shown one and the full one its filters rebuild from), so it is added again when ticked. Also in E-Sys's own FDL-Editor (Editors & Viewers): a failure there no longer switched the SpeicherInfo branch off for the rest of the session (that CAFD alone falls back to the `[B.. M:..]` tags), the tags follow the Storage Info check box, sit only on the function's own row (not on Anlieferungswert / wert_.. below it) and disappear once the branch is in use.
 
 **v0.6.4:** Cheat Sheet **Auto Fetch Codes**: ticked, the codes of the CAFD open in the FDL editor are read (right away and for every CAFD opened); unticked, no codes are read and the list stays empty until it is ticked again or Refresh is pressed.
+
+**v0.6.5:** The cheat code pane also docks next to E-Sys's own **Editors & Viewers > FDL-Editor** (in an E-Sys started by ESYS_OpenLauncher_Free), not only in the ESYS_OpenLauncher_Free section's Cheat Sheet. `-Docm.cheatAutoDock=0` turns that off.
