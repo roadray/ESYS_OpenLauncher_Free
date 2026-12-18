@@ -2,7 +2,7 @@
 
 **ESYS_OpenLauncher_Free** is a free, open-source launcher for BMW E-Sys. It restores readable coding names in F- and G-chassis CAFDs using your own psdzdata and community-maintained definitions, and adds a set of useful tools directly inside E-Sys.
 
-**Version:** `v0.8.5` · **Source / latest updates:** [GitHub main branch](https://github.com/roadray/ESYS_OpenLauncher_Free/tree/main) · **Releases:** [GitHub Releases](https://github.com/roadray/ESYS_OpenLauncher_Free/releases)
+**Version:** `v0.8.6` · **Source / latest updates:** [GitHub main branch](https://github.com/roadray/ESYS_OpenLauncher_Free/tree/main) · **Releases:** [GitHub Releases](https://github.com/roadray/ESYS_OpenLauncher_Free/releases)
 
 **v0.1.4 maintenance update:** preserves Java 9+ module-access options from the installed `E-Sys.bat` when launching newer E-Sys / Java runtimes. The setup PowerShell script is saved with a UTF-8 BOM for Windows PowerShell 5.1 Korean text, and setup errors now return a non-zero exit code.
 
@@ -350,3 +350,5 @@ Code: MIT ([LICENSE](LICENSE)). Names in `names\`: CC0 ([names/LICENSE](names/LI
 **v0.8.4:** FDL Cheat Address uses the launcher's language (8 languages) and follows a change in the launcher's Settings within a few seconds without restarting E-Sys; the loaded NCD, search, chosen functions and description are kept. CAFD, function and value names stay as the definition has them, and the XML is unchanged.
 
 **v0.8.5:** The Cheat Sheet list shows the cheat codes in the order they are written in the sheet files (sheets by file name, codes as written in each sheet) instead of by name; a code still keeps its place after it is applied. The Series and Author filters stay in name order.
+
+**v0.8.6:** The Cheat Sheet list follows the sheet's layout: title lines (" ㆍSport Plus mode") and spacer lines, written as codes with no group id, are shown in place in bold, without a check box, above their "├ / └" codes; they are never ticked, applied or reviewed. A title shows when one of its codes fits the open CAFD version (or the filter); searching for a title shows all its codes; a title with no codes under it is a note and shows when no filter is set.

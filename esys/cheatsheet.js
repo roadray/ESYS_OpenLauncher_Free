@@ -133,7 +133,7 @@
     });
     if (localDir) xmlFiles(localDir).forEach(function (f) { sources.push({ f: f, kind: "local" }); });
     var dbf = javax.xml.parsers.DocumentBuilderFactory.newInstance();
-    var loadOrder = 0;
+    var loadOrder = 0, loadBlocks = 0;
     for (var i = 0; i < sources.length; i++) {
       try {
         var doc = dbf.newDocumentBuilder().parse(sources[i].f);
@@ -147,6 +147,7 @@
           var cid = String(ce.getAttribute("id")).toUpperCase();
           while (cid.length < 8) cid = "0" + cid;
           if (!/^[0-9A-F]{8}$/.test(cid)) continue;
+          var blockNo = ++loadBlocks;
           var codes = ce.getElementsByTagName("code");
           for (var k = 0; k < codes.getLength(); k++) {
             var code = codes.item(k);
@@ -164,9 +165,16 @@
                              value: String(fe.getTextContent()).trim(), comment: String(fe.getAttribute("comment") || "") });
               }
             }
-            if (!steps.length) continue;
+            // A code with no group id anywhere (sheets write `<group><function start="0" end="0" mask="0">00</function>`)
+            // changes nothing: it is a title line (" ㆍSport Plus mode") or, with a blank description, a spacer. It is
+            // kept as a label so the list shows the sheet's own layout: title, then its "├ on / └ off" codes.
+            var label = !steps.some(function (s) { return s.addr; });
+            if (label) steps = [];
+            else if (!steps.length) continue;
             (sheetsByCafd[cid] || (sheetsByCafd[cid] = [])).push({
               order: loadOrder++,          // file order: sheets in load order, codes as written in each sheet
+              block: blockNo,              // the <cafd> element it is written in: a title belongs to the codes of its block
+              label: label,
               sheet: sheet, kind: sources[i].kind, author: String(ce.getAttribute("author") || sheet),
               series: String(ce.getAttribute("series") || ""),
               desc: String(code.getAttribute("description") || "(no description)"), steps: steps });
@@ -302,6 +310,7 @@
   }
 
   function checkCode(ix, code) {
+    if (code.label) return { code: code, results: [], status: "label" };
     var rs = code.steps.map(function (s) { return checkStep(ix, s); });
     var n = rs.length, set = 0, bad = 0, custom = 0;
     rs.forEach(function (r) {
@@ -423,8 +432,11 @@
     var state = { ix: null, tree: null, codes: [], view: [], sel: null, selected: [], checked: [] };
     var ALL = tr("(All)");
     var codeCols = [tr("Select"), tr("Description")];
+    // title / spacer lines of a sheet: shown in place, never ticked, applied or reviewed
+    function isLabel(x) { return !!(x && x.code.label); }
     function isChecked(x) { return state.checked.indexOf(x.code) >= 0; }
     function setChecked(x, on) {
+      if (isLabel(x)) return;
       var i = state.checked.indexOf(x.code);
       if (on && i < 0) state.checked.push(x.code);
       if (!on && i >= 0) state.checked.splice(i, 1);
@@ -434,8 +446,12 @@
       getColumnCount: function () { return 2; },
       getColumnName: function (c) { return codeCols[c]; },
       getColumnClass: function (c) { return c === 0 ? java.lang.Boolean.class : java.lang.Object.class; },
-      isCellEditable: function (r, c) { return c === 0; },
-      getValueAt: function (r, c) { var x = state.view[r]; return c === 0 ? java.lang.Boolean.valueOf(isChecked(x)) : x.code.desc; },
+      isCellEditable: function (r, c) { return c === 0 && !isLabel(state.view[r]); },
+      getValueAt: function (r, c) {
+        var x = state.view[r];
+        if (c !== 0) return x.code.desc;
+        return isLabel(x) ? null : java.lang.Boolean.valueOf(isChecked(x));
+      },
       setValueAt: function (v, r, c) {
         if (c !== 0 || r < 0 || r >= state.view.length) return;
         setChecked(state.view[r], v === true || String(v) === "true");
@@ -451,12 +467,25 @@
       getTableCellRendererComponent: function (t, v, sel, foc, row, col) {
         var c = baseRenderer.getTableCellRendererComponent(t, v, sel, foc, row, col);
         var x = state.view[row];
-        if (x) {
+        c.setFont(t.getFont());
+        if (isLabel(x)) {                               // a sheet's title line, in bold; a spacer stays an empty row
+          c.setFont(t.getFont().deriveFont(Awt.Font.BOLD));
+          if (!sel) c.setForeground(t.getForeground());
+          c.setToolTipText(null);
+        } else if (x) {
           if (!sel) c.setForeground(x.status === "ok" ? t.getForeground() : STATUS[x.status].color);
           c.setToolTipText("<html><b>" + x.code.desc + "</b><br>" + STATUS[x.status].text + "<br>" + x.code.sheet +
                            " · " + x.code.author + (x.code.series ? "<br>" + x.code.series : "") + "</html>");
         }
         return c;
+      }
+    }));
+    // no check box on a title / spacer line
+    var boolRenderer = codeTable.getDefaultRenderer(java.lang.Boolean.class), blankRenderer = new Sw.table.DefaultTableCellRenderer();
+    codeTable.setDefaultRenderer(java.lang.Boolean.class, new Sw.table.TableCellRenderer({
+      getTableCellRendererComponent: function (t, v, sel, foc, row, col) {
+        if (isLabel(state.view[row])) return blankRenderer.getTableCellRendererComponent(t, "", sel, false, row, col);
+        return boolRenderer.getTableCellRendererComponent(t, v, sel, foc, row, col);
       }
     }));
     codeTable.setSelectionMode(Sw.ListSelectionModel.MULTIPLE_INTERVAL_SELECTION);
@@ -485,8 +514,9 @@
     }
     codeTable.getTableHeader().addMouseListener(new Awt.event.MouseAdapter({
       mouseClicked: function (e) {
-        if (codeTable.columnAtPoint(e.getPoint()) !== 0 || !state.view.length) return;
-        checkAllShown(!state.view.every(isChecked));
+        var codes = state.view.filter(function (x) { return !isLabel(x); });
+        if (codeTable.columnAtPoint(e.getPoint()) !== 0 || !codes.length) return;
+        checkAllShown(!codes.every(isChecked));
       }
     }));
     codeTable.getTableHeader().setToolTipText(tr("Check all shown"));
@@ -496,7 +526,7 @@
         if (e.getClickCount() !== 2 || codeTable.columnAtPoint(e.getPoint()) === 0) return;
         var row = codeTable.rowAtPoint(e.getPoint());
         var x = row >= 0 ? state.view[codeTable.convertRowIndexToModel(row)] : null;
-        if (!x) return;
+        if (!x || isLabel(x)) return;
         var hit = null;
         x.results.forEach(function (r) { if (!hit && r.hit) hit = r; });
         if (!hit) { say(tr("That function isn't in this CAFD version.")); return; }
@@ -574,14 +604,46 @@
       var se = seriesBox.getSelectedItem(), au = authorBox.getSelectedItem(), q = String(search.getText() || "").toLowerCase();
       se = se && String(se) !== ALL ? String(se) : null;
       au = au && String(au) !== ALL ? String(au) : null;
-      state.view = state.codes.filter(function (x) {
+      function fits(x, headText) {
         if (x.status === "bad") return false;                     // only the codes this CAFD version can take
         if (se && seriesOf(x).indexOf(se) < 0) return false;
         if (au && x.code.author !== au) return false;
-        if (q && (x.code.desc + " " + x.code.sheet + " " + x.code.author + " " +
+        if (q && (headText + " " + x.code.desc + " " + x.code.sheet + " " + x.code.author + " " +
                   x.results.map(function (r) { return r.fname + " " + r.step.comment; }).join(" ")).toLowerCase().indexOf(q) < 0) return false;
         return true;
+      }
+      // The list follows the sheet's layout. A section is its title line(s), then its codes, up to a spacer line, the
+      // next title after codes, or the end of its <cafd> block. A section shows its titles when one of its codes is
+      // shown (a search for the title shows all its codes); a title with no codes at all is a note, shown unfiltered.
+      var sections = [], cur = null;
+      state.codes.forEach(function (x) {
+        var blank = isLabel(x) && !String(x.code.desc).trim();
+        if (!cur || cur.block !== x.code.block || (isLabel(x) && !blank && cur.codes.length)) {
+          cur = { block: x.code.block, heads: [], codes: [], spacer: null };
+          sections.push(cur);
+        }
+        if (blank) { cur.spacer = x; cur = null; }
+        else if (isLabel(x)) cur.heads.push(x);
+        else cur.codes.push(x);
       });
+      var out = [];
+      sections.forEach(function (s) {
+        var headText = s.heads.map(function (x) { return x.code.desc; }).join(" ");
+        var rows;
+        if (s.codes.length) {
+          var shown = s.codes.filter(function (x) { return fits(x, headText); });
+          if (!shown.length) return;
+          rows = s.heads.concat(shown);
+        } else {
+          if (!s.heads.length) return;
+          if ((se || au) || (q && headText.toLowerCase().indexOf(q) < 0)) return;
+          rows = s.heads;
+        }
+        rows.forEach(function (x) { out.push(x); });
+        if (s.spacer) out.push(s.spacer);
+      });
+      while (out.length && isLabel(out[out.length - 1]) && !String(out[out.length - 1].code.desc).trim()) out.pop();
+      state.view = out;
       codeModel.fireTableDataChanged();
       updateSelection();
     }
@@ -598,7 +660,7 @@
       state.codes = (sheetsByCafd[state.ix.cid] || []).map(function (code) { return checkCode(state.ix, code); });
       // in file order (the order the codes are written in the sheet files), whatever the status: applying a code keeps its place
       state.codes.sort(function (a, b) { return a.code.order - b.code.order; });
-      var fit = state.codes.filter(function (x) { return x.status !== "bad"; });
+      var fit = state.codes.filter(function (x) { return x.status !== "bad" && !isLabel(x); });
       var series = [], authors = [];
       fit.forEach(function (x) {
         seriesOf(x).forEach(function (s) { if (series.indexOf(s) < 0) series.push(s); });
@@ -634,7 +696,7 @@
         var rows = codeTable.getSelectedRows();
         for (var n = 0; n < rows.length; n++) {
           var row = codeTable.convertRowIndexToModel(rows[n]);
-          if (row >= 0 && row < state.view.length) selected.push(state.view[row]);
+          if (row >= 0 && row < state.view.length && !isLabel(state.view[row])) selected.push(state.view[row]);
         }
       }
       state.selected = selected;
