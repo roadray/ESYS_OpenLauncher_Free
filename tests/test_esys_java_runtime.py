@@ -100,7 +100,9 @@ class CheatSheetLocalization(unittest.TestCase):
         root = Path(__file__).resolve().parents[1]
         cheat = (root / "esys" / "cheatsheet.js").read_text(encoding="utf-8")
         self.assertIn("function autoDock()", cheat)
-        self.assertIn('if (!st.fdl || st.shown !== st.fdl || String(st.inst.getCurrentModule()) !== "FDLEditor") return;', cheat)
+        self.assertIn('var filter = hasSiFilter(shown, 0);', cheat)
+        self.assertIn('getClientProperty("ocm.siFilter")', cheat)
+        self.assertIn('panel.putClientProperty("ocm.siFilter", cb);', (root / "esys" / "agent.js").read_text(encoding="utf-8"))
         self.assertIn("    try { autoDock(); } catch (eD) {}", cheat)
 
     def test_cheat_sheet_uses_no_shorthand_it_does_not_declare(self):

@@ -716,12 +716,37 @@
   var AUTO_DOCK = true;
   try { AUTO_DOCK = String(java.lang.System.getProperty("ocm.cheatAutoDock", "1")) !== "0"; } catch (eA) {}
   var dockFailed = false;
+  // The FDL editor view is recognised by what the agent put into it: the "Storage Info" box in its Filter (a panel with
+  // the client property ocm.siFilter). E-Sys's module bookkeeping alone wasn't enough on E-Sys 26.x (v0.6.9 compared the
+  // on-screen view with the cached module's view and the module name, and never docked).
+  function hasSiFilter(comp, depth) {
+    if (!comp || depth > 12) return false;
+    try { if (comp instanceof Sw.JComponent && comp.getClientProperty("ocm.siFilter") != null) return true; } catch (e) {}
+    if (comp instanceof Awt.Container) {
+      var kids = comp.getComponents();
+      for (var i = 0; i < kids.length; i++) if (hasSiFilter(kids[i], depth + 1)) return true;
+    }
+    return false;
+  }
+  var lastSeen = null, seenLogs = 0;
   function autoDock() {
     if (!AUTO_DOCK || dockFailed) return;
+    var st = null;
     try {
-      var st = fdlState();
-      if (!st.fdl || st.shown !== st.fdl || String(st.inst.getCurrentModule()) !== "FDLEditor") return;
-      dock(st, st.shown);
+      st = fdlState();
+      var shown = st.shown;
+      if (!shown || shown === split) return;
+      var mod = "";
+      try { mod = String(st.inst.getCurrentModule()); } catch (eM) {}
+      var cname = cn(shown);
+      var isFdl = (st.fdl && shown === st.fdl) || /fdl/i.test(mod) || /fdl/i.test(cname);
+      var filter = hasSiFilter(shown, 0);
+      if (shown !== lastSeen && seenLogs < 30) {   // what is on screen, once per view: tells why it did or didn't dock
+        lastSeen = shown; seenLogs++;
+        log("Cheat Sheet: view " + cname + ", module " + mod + ", FDL editor " + isFdl + ", Storage Info box " + filter);
+      }
+      if (!(isFdl && filter) && !(st.fdl && shown === st.fdl)) return;
+      dock(st, shown);
       log("Cheat Sheet: docked next to E-Sys's FDL-Editor");
     } catch (e) {
       dockFailed = true;
