@@ -188,6 +188,91 @@ def _checkbox_images(root):
     }
 
 
+def _rgb(color):
+    color = color.lstrip("#")
+    return tuple(int(color[i:i + 2], 16) for i in (0, 2, 4))
+
+
+def _rounded_png(size, radius, fill, line=None, ss=4):
+    """PNG bytes of a size x size rounded rectangle (fill, optional 1 px line), smooth edges, see-through corners."""
+    import struct
+    import zlib
+    fr, line_rgb = _rgb(fill), _rgb(line) if line else None
+
+    def inside(px, py, inset):
+        lo, hi, r = inset, size - inset, radius - inset
+        cx = min(max(px, lo + r), hi - r)
+        cy = min(max(py, lo + r), hi - r)
+        return (px - cx) ** 2 + (py - cy) ** 2 <= r * r and lo <= px <= hi and lo <= py <= hi
+
+    rows = []
+    for y in range(size):
+        row = bytearray(b"\x00")
+        for x in range(size):
+            cover = ring = 0
+            for sy in range(ss):
+                for sx in range(ss):
+                    px, py = x + (sx + 0.5) / ss, y + (sy + 0.5) / ss
+                    if inside(px, py, 0):
+                        cover += 1
+                        if line_rgb and not inside(px, py, 1):
+                            ring += 1
+            n = ss * ss
+            if not cover:
+                row += b"\x00\x00\x00\x00"
+                continue
+            t = ring / cover
+            c = tuple(int(round(fr[i] + ((line_rgb[i] if line_rgb else fr[i]) - fr[i]) * t)) for i in range(3))
+            row += bytes(c) + bytes([int(round(255 * cover / n))])
+        rows.append(bytes(row))
+
+    def chunk(kind, data):
+        return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data) & 0xffffffff)
+    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">2I5B", size, size, 8, 6, 0, 0, 0)) +
+            chunk(b"IDAT", zlib.compress(b"".join(rows), 9)) + chunk(b"IEND", b""))
+
+
+# rounded buttons: (style, radius, {state: (fill, line)}) in palette keys, "" = no line
+BUTTON_LOOKS = (
+    ("TButton", 8, {"normal": ("card2", "border"), "active": ("border", "faint"), "pressed": ("card", "border"),
+                    "disabled": ("card", "card2")}),
+    ("Accent.TButton", 8, {"normal": ("accent", ""), "active": ("accent_hi", ""), "pressed": ("accent_lo", ""),
+                           "disabled": ("accent_lo", "")}),
+    ("Hero.TButton", 11, {"normal": ("accent", ""), "active": ("accent_hi", ""), "pressed": ("accent_lo", ""),
+                          "disabled": ("accent_lo", "")}),
+    ("Ghost.TButton", 8, {"normal": ("card", ""), "active": ("card2", ""), "pressed": ("border", ""),
+                          "disabled": ("card", "")}),
+)
+
+
+def _rounded_buttons(root, st):
+    """Rounded ttk buttons: one image element per style and theme (images drawn here, kept on the root)."""
+    import base64
+    cache = root.__dict__.setdefault("_esys_button_imgs", {})
+    for style, radius, looks in BUTTON_LOOKS:
+        key = (ACTIVE_THEME, style)
+        if key not in cache:
+            size = radius * 2 + 8
+            imgs = {}
+            for state, (fill, line) in looks.items():
+                data = _rounded_png(size, radius, C[fill], C[line] if line else None)
+                imgs[state] = tk.PhotoImage(master=root, data=base64.b64encode(data).decode("ascii"), format="png")
+            element = f"esys.{style}.round.{ACTIVE_THEME}"
+            try:
+                st.element_create(element, "image", imgs["normal"], ("disabled", imgs["disabled"]),
+                                  ("pressed", imgs["pressed"]), ("active", imgs["active"]),
+                                  border=radius + 2, padding=0, sticky="nsew")   # size from the style's padding
+            except tk.TclError:
+                pass
+            cache[key] = (element, imgs)
+        element = cache[key][0]
+        # Tk fills a widget with its background before drawing the image: the card colour behind the round corners
+        st.configure(style, background=C["card"])
+        st.map(style, background=[])
+        st.layout(style, [(element, {"sticky": "nsew", "children": [
+            ("Button.padding", {"sticky": "nsew", "children": [("Button.label", {"sticky": "nsew"})]})]})])
+
+
 def _recolor_widgets(root, old):
     mapping = {old[k]:C[k] for k in C if old.get(k) != C[k]}
     def walk(widget):
@@ -254,6 +339,7 @@ def apply(root, theme="dark"):
     st.configure("Ghost.TButton",background=C["card"],foreground=C["muted"],padding=(12,7))
     st.map("Ghost.TButton",background=[("active",C["card2"]),("pressed",C["border"])],
            foreground=[("active",C["text"]),("disabled",C["faint"])])
+    _rounded_buttons(root, st)
     st.configure("TileVer.TLabel", background=C["card"], foreground=C["text"], font=(f["title"][0], 22, "bold"))
     st.configure("TileName.TLabel", background=C["card"], foreground=C["text"], font=(f["title"][0], 18, "bold"))
     st.configure("TileTag.TLabel", background=C["card"], foreground=C["accent_hi"], font=f["bold"])

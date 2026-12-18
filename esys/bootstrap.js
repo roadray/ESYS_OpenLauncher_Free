@@ -11,6 +11,18 @@
     System.exit(2);
   }
 
+  // The launcher's start screen first (esys/splash.js): it replaces Java's splash before anything else loads.
+  // Optional too: if it fails, Java's splash stays and E-Sys draws on it as usual.
+  try {
+    load(new java.io.File(new java.io.File(String(System.getProperty("ocm.agent"))).getParentFile(), "splash.js").getPath());
+  } catch (e) {
+    try {
+      var ws = new java.io.FileWriter(String(System.getProperty("ocm.log")), true);
+      ws.write("[bootstrap] start screen failed: " + e + "\r\n");
+      ws.close();
+    } catch (e2) {}
+  }
+
   // The agent is optional for E-Sys: any problem loading it is logged and E-Sys starts unlabelled.
   try {
     load(String(System.getProperty("ocm.agent")));
@@ -71,6 +83,7 @@
   try {
     Java.type(mainClass).main(Java.to([], "java.lang.String[]"));
   } catch (e) {
+    try { var closeSplash = System.getProperties().get("ocm.splashClose"); if (closeSplash) closeSplash("E-Sys failed"); } catch (eS) {}
     var msg = "[bootstrap] E-Sys " + (System.getProperty("ocm.esysVersion") || "") + " failed to start (" + mainClass + "): " + e;
     System.err.println(msg);
     if (e instanceof java.lang.Throwable) e.printStackTrace();

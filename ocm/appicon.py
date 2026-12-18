@@ -205,85 +205,139 @@ def set_window_icon(win):
         return False
 
 
+SPLASH_TEXTS = {
+    "ko": ("E-Sys 코딩 · 진단 런처", ("설정 불러오는 중", "라벨 준비 중", "화면 준비 중")),
+    "de": ("E-Sys Codier- und Diagnose-Launcher", ("Einstellungen werden geladen", "Labels werden vorbereitet",
+                                                  "Oberfläche wird vorbereitet")),
+    "en": ("E-Sys coding and diagnostics launcher", ("Loading settings", "Preparing labels", "Preparing the window")),
+}
+
+
+def _hex(c):
+    return "#%02x%02x%02x" % tuple(max(0, min(255, int(round(v)))) for v in c)
+
+
+def _splash_language():
+    """The launcher's UI language before its settings are loaded (config.json's ui_language, else Korean)."""
+    try:
+        import json
+        with open(os.path.join(ROOT, "config.json"), encoding="utf-8") as f:
+            lang = json.load(f).get("ui_language") or "ko"
+        return lang if lang in SPLASH_TEXTS else "en"
+    except (OSError, ValueError):
+        return "ko"
+
+
 def show_splash(root, duration=2100):
-    """Show the ESYS animated startup screen while the main UI initializes."""
+    """The launcher's start screen while its window is built: the launcher mark with a light running round it, a
+    light gliding along a thin line, fading in and out (same design as E-Sys's start screen, esys/splash.js)."""
     import tkinter as tk
+
+    bg, orange, track = (0x0F, 0x10, 0x12), (0xFF, 0x7A, 0x1A), (0x24, 0x26, 0x2A)
+    lang = _splash_language()
+    subtitle, steps = SPLASH_TEXTS[lang]
+    ui_font = "Malgun Gothic" if lang == "ko" else "Segoe UI"
+    try:
+        with open(os.path.join(ROOT, "VERSION"), encoding="utf-8") as f:
+            version = f.read().strip()
+    except OSError:
+        version = ""
 
     splash = tk.Toplevel(root)
     splash.overrideredirect(True)
-    splash.configure(bg="#121212")
-    width, height = 620, 350
+    width, height = 560, 315
     x = max(0, (splash.winfo_screenwidth() - width) // 2)
     y = max(0, (splash.winfo_screenheight() - height) // 2)
     splash.geometry(f"{width}x{height}+{x}+{y}")
+    splash.configure(bg=_hex(bg))
     splash.attributes("-topmost", True)
-    canvas = tk.Canvas(splash, width=width, height=height, bg="#121212",
-                       highlightthickness=1, highlightbackground="#2b2b2b")
+    try:
+        splash.attributes("-alpha", 0.0)
+    except tk.TclError:
+        pass
+    canvas = tk.Canvas(splash, width=width, height=height, bg=_hex(bg), highlightthickness=0)
     canvas.pack(fill="both", expand=True)
-    logo = tk.PhotoImage(file=PNG)
-    canvas.create_image(width // 2, 75, image=logo)
-    splash._esys_logo = logo
-    canvas.create_text(width // 2, 145, text="ESYS", fill="#f2f2f2",
-                       font=("Segoe UI", 17, "bold"))
-    canvas.create_text(width // 2, 176, text="ESYS_OpenLauncher_Free",
-                       fill="#ff9a4d", font=("Segoe UI", 14, "bold"))
-    canvas.create_text(width // 2, 200, text="E-Sys 코딩 · 진단 런처",
-                       fill="#a6a6a6", font=("Malgun Gothic", 10))
-    # Sedan side profile and glass.
-    canvas.create_polygon(122, 260, 145, 229, 196, 218, 236, 190, 365, 190,
-                          408, 224, 477, 235, 500, 258, 492, 281, 132, 281,
-                          fill="#1f1f1f", outline="#ff7a1a", width=2)
-    canvas.create_polygon(211, 220, 245, 194, 356, 194, 389, 222,
-                          fill="#2a2a2a", outline="#8a8a8a", width=2)
-    canvas.create_line(300, 195, 300, 221, fill="#555555", width=2)
-    # Front grille and headlights.
-    canvas.create_rectangle(475, 244, 483, 265, fill="#121212", outline="#ff9a4d", width=2)
-    canvas.create_rectangle(484, 244, 492, 265, fill="#121212", outline="#ff9a4d", width=2)
-    canvas.create_polygon(137, 241, 164, 234, 171, 243, 141, 251,
-                          fill="#ffd2a8", outline="#ffffff")
-    wheels = []
-    for cx in (218, 410):
-        canvas.create_oval(cx - 31, 250, cx + 31, 312, fill="#0b0b0b",
-                            outline="#6e6e6e", width=3)
-        canvas.create_oval(cx - 19, 262, cx + 19, 300, fill="#3a3a3a",
-                            outline="#a6a6a6", width=2)
-        hub = canvas.create_oval(cx - 6, 275, cx + 6, 287, fill="#ff7a1a", outline="#ffd2a8")
-        spokes = [canvas.create_line(cx, 281, cx, 265, fill="#d0d0d0", width=2) for _ in range(5)]
-        wheels.append((cx, spokes))
-    road = canvas.create_line(70, 319, 550, 319, fill="#2b2b2b", width=2)
-    dashes = [canvas.create_line(i, 333, i + 42, 333, fill="#ff7a1a", width=3)
-              for i in range(40, 620, 100)]
-    status = canvas.create_text(width // 2, 338, text="ESYS 초기화 중",
-                                fill="#a6a6a6", font=("Malgun Gothic", 8, "bold"))
-    state = {"frame": 0, "closed": False}
+
+    # soft orange light behind the mark: rings of colour stepping out to the background
+    cx, cy = width // 2, 112
+    for i in range(26, 0, -1):
+        r = 30 + i * 9
+        canvas.create_oval(cx - r, cy - r * 0.8, cx + r, cy + r * 0.8, outline="",
+                           fill=_hex(_mix(bg, (0x2A, 0x19, 0x0E), (1 - i / 26) ** 1.6)))
+    ring_r = 46
+    canvas.create_oval(cx - ring_r, cy - ring_r, cx + ring_r, cy + ring_r, outline=_hex(track), width=3)
+    arc = canvas.create_arc(cx - ring_r, cy - ring_r, cx + ring_r, cy + ring_r, start=90, extent=-80,
+                            style="arc", outline=_hex(orange), width=3)
+    try:
+        logo = tk.PhotoImage(file=PNG)
+        factor = max(1, logo.width() // 56)
+        logo = logo.subsample(factor, factor)
+        canvas.create_image(cx, cy, image=logo)
+        splash._esys_logo = logo
+    except tk.TclError:
+        pass
+    canvas.create_text(cx, 196, text="ESYS_OpenLauncher_Free", fill="#f3f3f3", font=("Segoe UI", -24, "bold"))
+    canvas.create_text(cx, 224, text=subtitle, fill="#8b8f96", font=(ui_font, -13))
+    # progress line: a thin track and a light gliding along it (segments shading out to both ends)
+    bx0, bx1, by = cx - 130, cx + 130, 256
+    canvas.create_line(bx0, by, bx1, by, fill=_hex(track), width=3, capstyle="round")
+    glide = []
+    for k in range(18):
+        glide.append(canvas.create_line(0, by, 0, by, width=3,
+                                        fill=_hex(_mix(track, orange, math.sin(math.pi * (k + 0.5) / 18) ** 1.4))))
+    status = canvas.create_text(cx, 284, text=steps[0], fill="#6f737a", font=(ui_font, -12))
+    if version:
+        canvas.create_text(width - 14, height - 12, text=version, anchor="e", fill="#4a4d52", font=("Segoe UI", -11))
+    state = {"frame": 0, "closed": False, "alpha": 0.0, "fading": False}
 
     def animate():
         if state["closed"]:
             return
-        frame = state["frame"]
-        for j, (cx, spokes) in enumerate(wheels):
-            angle = frame * 0.20 + j * 0.4
-            for k, item in enumerate(spokes):
-                a = angle + k * (2 * math.pi / len(spokes))
-                canvas.coords(item, cx, 281, cx + 15 * math.sin(a), 281 + 15 * math.cos(a))
-        for i, item in enumerate(dashes):
-            x1 = ((i * 100 - frame * 5) % 650) - 20
-            canvas.coords(item, x1, 333, x1 + 42, 333)
-        canvas.itemconfigure(status, text=("ESYS 초기화 중" if frame % 12 < 6 else "ESYS 런처 준비 완료"))
+        f = state["frame"]
+        t = f * 0.016 * 2       # ~33 ms a frame
+        canvas.itemconfigure(arc, start=90 - (t * 200) % 360, extent=-(70 + 40 * math.sin(t * 1.7)))
+        span = bx1 - bx0
+        lw = span * 0.3
+        lx = bx0 + (span + lw) * ((t * 0.45) % 1) - lw
+        seg = lw / len(glide)
+        for k, item in enumerate(glide):
+            a, b = lx + k * seg, lx + (k + 1) * seg
+            a, b = max(a, bx0), min(b, bx1)
+            canvas.coords(item, a, by, b if b > a else a, by)
+            canvas.itemconfigure(item, state="normal" if b > a else "hidden")
+        canvas.itemconfigure(status, text=steps[min(len(steps) - 1, int(t / 0.8))])
+        if not state["fading"] and state["alpha"] < 1:
+            state["alpha"] = min(1.0, state["alpha"] + 0.12)
+            try:
+                splash.attributes("-alpha", state["alpha"])
+            except tk.TclError:
+                pass
         state["frame"] += 1
-        splash.after(45, animate)
+        splash.after(33, animate)
 
     def finish():
-        state["closed"] = True
-        try:
-            splash.destroy()
-        except tk.TclError:
-            pass
-        try:
-            root.deiconify()
-            root.lift()
-        except tk.TclError:
-            pass
+        state["fading"] = True
+
+        def fade():
+            state["alpha"] -= 0.15
+            if state["alpha"] > 0:
+                try:
+                    splash.attributes("-alpha", state["alpha"])
+                except tk.TclError:
+                    pass
+                splash.after(25, fade)
+                return
+            state["closed"] = True
+            try:
+                splash.destroy()
+            except tk.TclError:
+                pass
+            try:
+                root.deiconify()
+                root.lift()
+            except tk.TclError:
+                pass
+        fade()
 
     animate()
     root.after(duration, finish)

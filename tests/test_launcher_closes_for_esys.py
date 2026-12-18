@@ -99,5 +99,87 @@ class ESysWindowIcon(unittest.TestCase):
         self.assertIn("try { markIcon(); }", js)
 
 
+class LauncherStartScreens(unittest.TestCase):
+    def read(self, *parts):
+        with open(os.path.join(ROOT, *parts), encoding="utf-8") as f:
+            return f.read()
+
+    def test_esys_start_screen_is_loaded_before_anything_else(self):
+        boot = self.read("esys", "bootstrap.js")
+        self.assertLess(boot.index('"splash.js"'), boot.index('load(String(System.getProperty("ocm.agent")))'))
+        self.assertIn('closeSplash("E-Sys failed")', boot)
+
+    def test_esys_start_screen_takes_java_splash_away_from_e_sys(self):
+        js = self.read("esys", "splash.js")
+        # Framework.main skips its own drawing when there's no splash screen
+        self.assertIn("var js = Awt.SplashScreen.getSplashScreen(); if (js) js.close();", js)
+        self.assertIn('/^(ESYS_OpenLauncher_Free )?E-Sys \\d/.test(', js)
+        self.assertIn('g["drawString(java.lang.String,float,float)"](s, x, y);', js)
+
+    def test_still_picture_name_matches_between_launcher_and_e_sys(self):
+        import esys
+        js = self.read("esys", "splash.js")
+        self.assertIn('var DESIGN = "%s";' % esys.SPLASH_DESIGN, js)
+        self.assertIn('"branding\\\\esys_splash_" + DESIGN + "_"', js)
+        import tempfile
+        shipped = os.path.join(ROOT, "assets", "esys_splash_%s.png" % esys.SPLASH_DESIGN)
+        self.assertTrue(os.path.isfile(shipped), "the launcher ships a start picture for a first start")
+        with tempfile.TemporaryDirectory() as ws:
+            # first start (nothing saved yet): the shipped picture, never E-Sys's own
+            self.assertEqual(esys.launcher_splash(ws, "26.10.01"), shipped)
+            os.makedirs(os.path.join(ws, "branding"))
+            path = os.path.join(ws, "branding", "esys_splash_%s_26.10.01.png" % esys.SPLASH_DESIGN)
+            open(path, "wb").close()
+            self.assertEqual(esys.launcher_splash(ws, "26.10.01"), path)
+        self.assertIn("splash = launcher_splash(p.workspace, esys_version(d)) or splash_image(spec, d)",
+                      self.read("ocm", "esys.py"))
+
+    def test_launcher_start_screen_builds_and_closes(self):
+        import appicon
+        for lang in ("ko", "en", "de"):
+            self.assertEqual(len(appicon.SPLASH_TEXTS[lang][1]), 3)
+        try:
+            import tkinter as tk
+            root = tk.Tk()
+        except Exception as e:  # noqa: BLE001 - no display
+            self.skipTest(str(e))
+        try:
+            root.withdraw()
+            sp = appicon.show_splash(root, duration=50)
+            root.after(600, root.quit)
+            root.mainloop()
+            self.assertFalse(sp.winfo_exists())
+        finally:
+            root.destroy()
+
+    def test_buttons_are_rounded_images_that_survive_a_theme_reapply(self):
+        import ui_theme
+        png = ui_theme._rounded_png(20, 6, "#112233", "#445566")
+        self.assertEqual(png[:8], b"\x89PNG\r\n\x1a\n")
+        try:
+            import tkinter as tk
+            from tkinter import ttk
+            root = tk.Tk()
+        except Exception as e:  # noqa: BLE001 - no display
+            self.skipTest(str(e))
+        try:
+            root.withdraw()
+            ui_theme.apply(root, "ocean")
+            first = dict(root._esys_button_imgs)
+            ui_theme.apply(root, "ocean")      # settings saved: same theme again, same images kept
+            self.assertEqual(first, root._esys_button_imgs)
+            st = ttk.Style(root)
+            for style, _, _ in ui_theme.BUTTON_LOOKS:
+                self.assertIn("round.ocean", str(st.layout(style)))
+                self.assertEqual(st.lookup(style, "background"), ui_theme.C["card"])
+            ui_theme.apply(root, "carbon")     # theme change: its own images
+            self.assertIn(("carbon", "Hero.TButton"), root._esys_button_imgs)
+        finally:
+            root.destroy()
+
+    def test_old_starting_window_is_gone(self):
+        self.assertNotIn("_show_esys_starting", self.read("openlauncher.py"))
+
+
 if __name__ == "__main__":
     unittest.main()

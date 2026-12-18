@@ -465,6 +465,20 @@ def options_off(cfg):
             if not option(cfg, k) or (k == "launch_on_demand" and not labels)]
 
 
+SPLASH_DESIGN = "1"   # esys/splash.js DESIGN: the still picture it saves is named after it
+
+
+def launcher_splash(workspace, version):
+    """The still picture of the launcher's E-Sys start screen: the one esys/splash.js saved on an earlier start (per
+    design and E-Sys version, it shows the version), else the one the launcher ships (assets), else None."""
+    name = f"esys_splash_{SPLASH_DESIGN}_{re.sub(r'[^0-9A-Za-z.]', '', version or '')}.png"
+    for path in (os.path.join(workspace, "branding", name),
+                 os.path.join(os.path.dirname(HERE), "assets", f"esys_splash_{SPLASH_DESIGN}.png")):
+        if os.path.isfile(path):
+            return path
+    return None
+
+
 def splash_image(spec=None, esys_dir=None):
     """Return E-Sys's own splash image from its launch recipe; never substitute launcher artwork."""
     candidate = (spec or {}).get("splash")
@@ -639,7 +653,9 @@ def launch_command(cfg, spec=None):
     if wizard_cp:
         print(f"NOTE storage info: added {wizard_cp[0]} to E-Sys's classpath")
     props.append(f"-Docm.speicherInfo={'1' if wizard else '0'}")
-    splash = splash_image(spec, d)
+    # the launcher's start screen (esys/splash.js) as Java's first picture; until it has made one, E-Sys's own
+    # (splash.js covers it and closes it as soon as it runs)
+    splash = launcher_splash(p.workspace, esys_version(d)) or splash_image(spec, d)
     splash_args = [f"-splash:{splash}"] if splash else []
     return [javaw] + vm_options(cfg, spec) + props + [
         "-cp", ";".join(extra_cp + swt_cp + spec["classpath"] + wizard_cp)] + splash_args + [
