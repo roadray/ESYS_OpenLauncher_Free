@@ -76,9 +76,9 @@
     var MONO = new Awt.Font(Awt.Font.MONOSPACED, Awt.Font.PLAIN, 13);
     var root = new Sw.JPanel(new Awt.BorderLayout(0, 6));
     root.setBorder(Sw.BorderFactory.createEmptyBorder(4, 4, 4, 4));
-    var state = { ncd: null, def: null, file: null, all: [], view: [], picks: [] };
+    var state = { ncd: null, def: null, file: null, all: [], picks: [] };
 
-    // --- top: NCD file, filter
+    // --- top: NCD file
     var GBC = Awt.GridBagConstraints;
     function gbc(x, y, wx, fill) {
       var c = new GBC();
@@ -88,47 +88,43 @@
     }
     var top = new Sw.JPanel(new Awt.GridBagLayout());
     top.setBorder(Sw.BorderFactory.createTitledBorder("FDL Cheat Address (ESYS_OpenLauncher_Free)"));
-    var fileField = new Sw.JTextField(), filter = new Sw.JTextField();
+    var fileField = new Sw.JTextField();
     var bPick = new Sw.JButton("..."), bLoad = new Sw.JButton("Load");
     bPick.setToolTipText("Pick an NCD file");
     top.add(new Sw.JLabel("NCD file:"), gbc(0, 0, 0));
     top.add(fileField, gbc(1, 0, 1, GBC.HORIZONTAL));
     top.add(bPick, gbc(2, 0, 0));
     top.add(bLoad, gbc(3, 0, 0, GBC.HORIZONTAL));
-    top.add(new Sw.JLabel("Filter:"), gbc(0, 1, 0));
-    var fc1 = gbc(1, 1, 1, GBC.HORIZONTAL); fc1.gridwidth = 3;
-    top.add(filter, fc1);
     var info = new Sw.JLabel("Pick the NCD of the ECU (CAFD_xxxxxxxx_xxx_xxx_xxx.ncd), then Load.");
-    var ic = gbc(0, 2, 1, GBC.HORIZONTAL); ic.gridwidth = 4;
+    var ic = gbc(0, 1, 1, GBC.HORIZONTAL); ic.gridwidth = 4;
     top.add(info, ic);
     root.add(top, Awt.BorderLayout.NORTH);
 
-    // --- left: every function of the CAFD
-    var LCOLS = ["Group", "Function", "Byte / mask", "Current"];
-    var lModel = new Sw.table.AbstractTableModel({
-      getRowCount: function () { return state.view.length; },
-      getColumnCount: function () { return LCOLS.length; },
-      getColumnName: function (c) { return LCOLS[c]; },
-      getValueAt: function (r, c) {
-        var f = state.view[r];
-        if (c === 0) return f.addr + (f.gname ? "  " + f.gname : "");
-        if (c === 1) return f.fname;
-        if (c === 2) return f.start + (f.end > f.start ? "-" + f.end : "") + "  " + f.mask;
-        return f.current === null ? "" : f.current + (f.values[f.current] ? "  " + f.values[f.current] : "");
-      }
-    });
-    var lTable = new Sw.JTable(lModel);
-    lTable.setFillsViewportHeight(true);
-    lTable.setSelectionMode(Sw.ListSelectionModel.MULTIPLE_INTERVAL_SELECTION);
-    var lw = [170, 260, 110, 170];
-    for (var i = 0; i < lw.length; i++) lTable.getColumnModel().getColumn(i).setPreferredWidth(lw[i]);
+    // --- left: the CAFD as a tree, like E-Sys's FDL Editor: CAF > Daten > "3000 EcuHwConfiguration, 16" > function > value
+    var TN = Sw.tree.DefaultMutableTreeNode;
+    var nodeData = new java.util.IdentityHashMap();   // tree node -> {fn, value} (value nodes) or {fn} (function nodes)
+    var tRoot = new TN("CAF");
+    var tModel = new Sw.tree.DefaultTreeModel(tRoot);
+    var tree = new Sw.JTree(tModel);
+    tree.setRootVisible(true);
+    tree.setShowsRootHandles(true);
+    tree.getSelectionModel().setSelectionMode(Sw.tree.TreeSelectionModel.DISCONTIGUOUS_TREE_SELECTION);
+    var search = new Sw.JTextField(), bSearch = new Sw.JButton("Search");
+    var sRow = new Sw.JPanel(new Awt.BorderLayout(6, 0));
+    sRow.setBorder(Sw.BorderFactory.createEmptyBorder(2, 4, 4, 4));
+    sRow.add(new Sw.JLabel("Search for:"), Awt.BorderLayout.WEST);
+    sRow.add(search, Awt.BorderLayout.CENTER);
+    sRow.add(bSearch, Awt.BorderLayout.EAST);
     var bAdd = new Sw.JButton("Add  >");
-    bAdd.setToolTipText("Add the selected functions (or double-click a row)");
+    bAdd.setToolTipText("Add the selected functions (or double-click a function, or one of its values)");
     var left = new Sw.JPanel(new Awt.BorderLayout(0, 4));
     var lTitle = new Sw.JLabel("Functions of the CAFD");
     lTitle.setBorder(Sw.BorderFactory.createEmptyBorder(2, 4, 2, 4));
-    left.add(lTitle, Awt.BorderLayout.NORTH);
-    left.add(new Sw.JScrollPane(lTable), Awt.BorderLayout.CENTER);
+    var lHead = new Sw.JPanel(new Awt.BorderLayout());
+    lHead.add(sRow, Awt.BorderLayout.NORTH);
+    lHead.add(lTitle, Awt.BorderLayout.SOUTH);
+    left.add(lHead, Awt.BorderLayout.NORTH);
+    left.add(new Sw.JScrollPane(tree), Awt.BorderLayout.CENTER);
     var lb = new Sw.JPanel(new Awt.FlowLayout(Awt.FlowLayout.RIGHT, 4, 0));
     lb.add(bAdd);
     left.add(lb, Awt.BorderLayout.SOUTH);
@@ -220,15 +216,52 @@
     root.add(split, Awt.BorderLayout.CENTER);
 
     // --- behaviour
+    function hex2(n) { var t = (n & 0xFF).toString(16).toUpperCase(); return t.length < 2 ? "0" + t : t; }
+    function fnText(f) {
+      return f.fname + "   [" + f.start + (f.end > f.start ? "-" + f.end : "") + " / " + f.mask + "]" +
+        (f.current === null ? "" : " = " + f.current + (f.values[f.current] ? " " + f.values[f.current] : ""));
+    }
+    // (Re)build the tree; with a search text only the groups / functions that match it, opened
     function applyFilter() {
-      var q = String(filter.getText() || "").trim().toLowerCase();
-      state.view = [];
+      var q = String(search.getText() || "").trim().toLowerCase();
+      nodeData.clear();
+      tRoot.removeAllChildren();
+      if (!state.ncd) { tRoot.setUserObject("CAF"); tModel.reload(); return; }
+      tRoot.setUserObject("CAF [CAFD_" + state.ncd.cid + "]");
+      var daten = new TN("Daten [Layout: BYTE]");
+      tRoot.add(daten);
+      var groups = [], byAddr = {};
       for (var k = 0; k < state.all.length; k++) {
         var f = state.all[k];
-        if (!q || (f.addr + " " + f.gname + " " + f.fname + " " + (f.comment || "")).toLowerCase().indexOf(q) >= 0)
-          state.view.push(f);
+        if (!byAddr[f.addr]) { byAddr[f.addr] = []; groups.push(f.addr); }
+        byAddr[f.addr].push(f);
       }
-      lModel.fireTableDataChanged();
+      var opened = [], shown = 0;
+      for (var g = 0; g < groups.length; g++) {
+        var list = byAddr[groups[g]], buf = state.ncd.groups[groups[g]];
+        var gText = groups[g] + " " + (list[0].gname || "") + (buf ? ", " + hex2(buf.length) : "");
+        var gHit = !q || gText.toLowerCase().indexOf(q) >= 0;
+        var gNode = new TN(gText);
+        for (var n = 0; n < list.length; n++) {
+          var fn = list[n];
+          if (!gHit && (fn.fname + " " + (fn.comment || "")).toLowerCase().indexOf(q) < 0) continue;
+          var fNode = new TN(fnText(fn));
+          nodeData.put(fNode, { fn: fn });
+          var codes = Object.keys(fn.values).sort();
+          for (var c = 0; c < codes.length; c++) {
+            var vNode = new TN((codes[c] === fn.current ? "* " : "") + codes[c] + "  " + fn.values[codes[c]]);
+            nodeData.put(vNode, { fn: fn, value: codes[c] });
+            fNode.add(vNode);
+          }
+          gNode.add(fNode);
+          shown++;
+        }
+        if (gNode.getChildCount()) { daten.add(gNode); if (q) opened.push(gNode); }
+      }
+      tModel.reload();
+      tree.expandPath(new Sw.tree.TreePath(daten.getPath()));
+      for (var o = 0; o < opened.length && o < 60; o++) tree.expandPath(new Sw.tree.TreePath(opened[o].getPath()));
+      if (q) info.setText(shown + " function(s) match \"" + search.getText() + "\".");
     }
     function refreshOutput() {
       if (!state.ncd || !state.picks.length) { out.setText(""); return; }
@@ -236,15 +269,16 @@
                              series: series.getText(), description: desc.getText() }, state.picks));
       out.setCaretPosition(0);
     }
-    function addRows(rows) {
-      for (var k = 0; k < rows.length; k++) {
-        var f = state.view[rows[k]];
+    // items: [{fn, value?}] from function / value nodes; a value node sets that value (also on a function already added)
+    function addItems(items) {
+      for (var k = 0; k < items.length; k++) {
+        var f = items[k].fn, val = items[k].value;
         if (!f) continue;
-        var dup = false;
-        for (var p = 0; p < state.picks.length; p++) if (state.picks[p].fn === f) dup = true;
-        if (dup) continue;
+        var have = null;
+        for (var p = 0; p < state.picks.length; p++) if (state.picks[p].fn === f) have = state.picks[p];
+        if (have) { if (val !== undefined) have.value = val; continue; }
         var first = Object.keys(f.values).sort()[0] || "00";
-        state.picks.push({ fn: f, value: f.current !== null ? f.current : first });
+        state.picks.push({ fn: f, value: val !== undefined ? val : (f.current !== null ? f.current : first) });
       }
       rModel.fireTableDataChanged();
       refreshOutput();
@@ -282,7 +316,7 @@
           refreshOutput();
           var title = (def && def.ecu ? def.ecu + " - " : "") + "CAFD_" + ncd.cid + "_" + ncd.ver;
           lTitle.setText("<html><b>" + title + "</b>  " + state.all.length + " functions</html>");
-          info.setText(def ? "Select functions on the left and press Add (or double-click), then pick their values."
+          info.setText(def ? "Open a group, select functions and press Add (or double-click a value), then pick their values on the right."
                            : "No definition for CAFD_" + ncd.cid + "_" + ncd.ver + ": check psdzdata (E-Sys) and try again.");
           log("FDL Cheat Address: " + f.getName() + " (" + title + ", " + state.all.length + " functions)");
         });
@@ -292,14 +326,25 @@
     bPick.addActionListener(function () { chooser(); });
     bLoad.addActionListener(function () { load(); });
     fileField.addActionListener(function () { load(); });
-    filter.getDocument().addDocumentListener(new Sw.event.DocumentListener({
-      insertUpdate: function () { applyFilter(); }, removeUpdate: function () { applyFilter(); },
-      changedUpdate: function () { applyFilter(); }
-    }));
-    bAdd.addActionListener(function () { addRows(lTable.getSelectedRows()); });
-    lTable.addMouseListener(new Awt.event.MouseAdapter({
+    bSearch.addActionListener(function () { applyFilter(); });
+    search.addActionListener(function () { applyFilter(); });
+    function selectedItems() {
+      var paths = tree.getSelectionPaths(), items = [];
+      for (var k = 0; paths && k < paths.length; k++) {
+        var node = paths[k].getLastPathComponent(), d = nodeData.get(node);
+        if (d) { items.push(d); continue; }
+        // a group node: all its functions
+        for (var c = 0; c < node.getChildCount(); c++) { var dd = nodeData.get(node.getChildAt(c)); if (dd) items.push(dd); }
+      }
+      return items;
+    }
+    bAdd.addActionListener(function () { addItems(selectedItems()); });
+    tree.addMouseListener(new Awt.event.MouseAdapter({
       mouseClicked: function (e) {
-        if (e.getClickCount() === 2) { var r = lTable.rowAtPoint(e.getPoint()); if (r >= 0) addRows([r]); }
+        if (e.getClickCount() !== 2) return;
+        var path = tree.getPathForLocation(e.getX(), e.getY());
+        var d = path ? nodeData.get(path.getLastPathComponent()) : null;
+        if (d && d.value !== undefined) addItems([d]);   // a value: add / set it (a function's double-click opens it)
       }
     }));
     bRemove.addActionListener(function () {
