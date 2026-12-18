@@ -1213,18 +1213,20 @@
     log("Option titles shown in the vehicle order tree (renderer " + base.getClass().getName() + ")");
   }
 
-  // Module titles in E-Sys's SVT trees (Coding / TAL-Calculating SVT, SVT editor): an ECU shows as
-  // "AAG [0x71] - Trailer module" instead of the bare base variant. Display only: the SVT is not touched. Titles by
-  // diagnostic address from data\dtc\modules.tsv.gz (ISTA's ECU variant titles, "English|German"): German when E-Sys
-  // runs in German, else English. One title per address, so a module of another generation at the same address can
-  // carry a neighbouring title.
+  // Titles in E-Sys's SVT trees (Coding / TAL-Calculating SVT, SVT editor). Display only: the SVT is not touched.
+  //   ECU:  "HU_NBT2 [0x63] - Headunit High"            title by diagnostic address, data\dtc\modules.tsv.gz
+  //   part: "BTLD_00001FFD_007_039_008 > Bootloader NBTEVO (scharfsign.)"   KIS's description of that SGBM
+  //         version (kis_titles.js, from the psdzdata's kiswb); without one, what its process class is.
+  // Language: the launcher's (ocm.uiLanguage). ECU titles exist in English and German, KIS descriptions only as KIS
+  // has them (mostly German); the process-class texts are translated.
+  var UI_LANG = String(System.getProperty("ocm.uiLanguage") || "ko").toLowerCase();
   var MODULE_TITLES = null;
   function moduleTitles() {
     if (MODULE_TITLES) return MODULE_TITLES;
     MODULE_TITLES = {};
     var file = TOOLS ? new File(new File(new File(new File(TOOLS).getParentFile(), "data"), "dtc"), "modules.tsv.gz") : null;
     if (!file || !file.isFile()) return MODULE_TITLES;
-    var de = String(java.util.Locale.getDefault().getLanguage()) === "de", r = null, n = 0;
+    var de = UI_LANG === "de", r = null, n = 0;
     try {
       r = new java.io.BufferedReader(new java.io.InputStreamReader(
         new java.util.zip.GZIPInputStream(new java.io.FileInputStream(file)), "UTF-8"));
@@ -1242,28 +1244,56 @@
   }
   var SVT_ECU_UO = /^com\.bmw\.esys\.domain\.(svt\.cmp\.EcuIdentifierCompare|jaxb\.svt\.TStandardSVT\$Ecu)$/;
   var SVT_PART_UO = /^com\.bmw\.esys\.domain\.(svt\.cmp\.TPartIdentCompare|jaxb\.svt\.TSVK\$PartIdentification)$/;
-  // What a part of an ECU's SVK is, by its process class (the SGBM id's first part, E-Sys's TProcessClass).
+  // What a part is by its process class (E-Sys's TProcessClass), when KIS has no description of it.
   // Only the classes whose meaning is clear; others (HWFR, SWFF, SWFK, SWFS, ONPS, TLRT, TPRG) stay as they are.
   var PROCESS_CLASSES = {
-    HWEL: "Hardware (electronics)|Hardware (Elektronik)", HWAP: "Hardware (add-on part)|Hardware (Anbauteil)",
-    BTLD: "Bootloader|Bootloader", BLUP: "Bootloader update|Bootloader-Update",
-    FLSL: "Flash loader|Flashloader", FLUP: "Flash loader update|Flashloader-Update",
-    SWFL: "Software|Software", SWUP: "Software update package|Software-Update-Paket",
-    SWIP: "Software installation package|Software-Installationspaket",
-    CAFD: "Coding data|Codierdaten", GWTB: "Gateway table|Gateway-Tabelle",
-    NAVD: "Navigation data|Navigationsdaten", ENTD: "Entertainment data|Entertainment-Daten",
-    IBAD: "Integrated owner's manual|Integrierte Betriebsanleitung",
-    FAFP: "Vehicle order / vehicle profile|Fahrzeugauftrag / Fahrzeugprofil",
-    FCFA: "Enabling code (vehicle order)|Freischaltcode (Fahrzeugauftrag)",
-    FCFN: "Enabling code (function)|Freischaltcode (Funktion)"
+    HWEL: { en: "Hardware (electronics)", de: "Hardware (Elektronik)", ko: "하드웨어(전자부)" },
+    HWAP: { en: "Hardware (add-on part)", de: "Hardware (Anbauteil)", ko: "하드웨어(부착 부품)" },
+    BTLD: { en: "Bootloader", de: "Bootloader", ko: "부트로더" },
+    BLUP: { en: "Bootloader update", de: "Bootloader-Update", ko: "부트로더 업데이트" },
+    FLSL: { en: "Flash loader", de: "Flashloader", ko: "플래시 로더" },
+    FLUP: { en: "Flash loader update", de: "Flashloader-Update", ko: "플래시 로더 업데이트" },
+    SWFL: { en: "Software", de: "Software", ko: "소프트웨어" },
+    SWUP: { en: "Software update package", de: "Software-Update-Paket", ko: "소프트웨어 업데이트 패키지" },
+    SWIP: { en: "Software installation package", de: "Software-Installationspaket", ko: "소프트웨어 설치 패키지" },
+    CAFD: { en: "Coding data", de: "Codierdaten", ko: "코딩 데이터" },
+    GWTB: { en: "Gateway table", de: "Gateway-Tabelle", ko: "게이트웨이 테이블" },
+    NAVD: { en: "Navigation data", de: "Navigationsdaten", ko: "내비게이션 데이터" },
+    ENTD: { en: "Entertainment data", de: "Entertainment-Daten", ko: "엔터테인먼트 데이터" },
+    IBAD: { en: "Integrated owner's manual", de: "Integrierte Betriebsanleitung", ko: "통합 사용설명서" },
+    FAFP: { en: "Vehicle order / vehicle profile", de: "Fahrzeugauftrag / Fahrzeugprofil", ko: "차량 오더 / 차량 프로필" },
+    FCFA: { en: "Enabling code (vehicle order)", de: "Freischaltcode (Fahrzeugauftrag)", ko: "활성화 코드(차량 오더)" },
+    FCFN: { en: "Enabling code (function)", de: "Freischaltcode (Funktion)", ko: "활성화 코드(기능)" }
   };
+  // KIS descriptions: one reader per E-Sys session, kept over hot reloads (it reads the KIS once, in the background)
+  var SVT_TREES = [];
+  function kisTitles() {
+    var props = System.getProperties(), k = props.get("ocm.kisTitles");
+    if (k) return k;
+    try {
+      var f = new File(SCRIPT_FILE.getParentFile(), "kis_titles.js");
+      if (!f.exists()) return null;
+      k = load(f.getPath())({ log: log });
+      props.put("ocm.kisTitles", k);
+    } catch (eK) { log("Part titles not loaded: " + eK); return null; }
+    return k;
+  }
+  function remeasure(tree) {   // rows already shown keep their old measured width (longer text would be cut)
+    try {
+      var mdl = tree.getModel();
+      if (typeof mdl.nodeChanged === "function") {
+        for (var r = 0; r < tree.getRowCount(); r++) mdl.nodeChanged(tree.getPathForRow(r).getLastPathComponent());
+      }
+      tree.repaint();
+    } catch (eM) {}
+  }
   function svtUserObject(value) {
     var uo = uoOf(value);
     if (!uo) try { uo = value.getUserObject(); } catch (eU) {}
     return uo ? String(uo.getClass().getName()) : "";
   }
   function svtModuleText(text, value) {
-    if (/ - /.test(text)) return null;
+    if (/ - | > /.test(text)) return null;
     var m = /^(\S+) \[0x([0-9a-fA-F]{1,2})\]/.exec(text);   // "AAG [0x71]...": E-Sys's ECU label
     if (m) {
       if (!SVT_ECU_UO.test(svtUserObject(value))) return null;
@@ -1271,9 +1301,10 @@
       return title ? m[0] + " - " + title + text.substring(m[0].length) : null;
     }
     var p = /^([A-Z]{4})_[0-9A-Fa-f]{8}_\d{3}_\d{3}_\d{3}/.exec(text);   // "CAFD_00001B29_006_006_065": a part
-    if (!p || !PROCESS_CLASSES[p[1]] || !SVT_PART_UO.test(svtUserObject(value))) return null;
-    var t = PROCESS_CLASSES[p[1]].split("|");
-    return p[0] + " - " + (String(java.util.Locale.getDefault().getLanguage()) === "de" ? t[1] : t[0]) + text.substring(p[0].length);
+    if (!p || !SVT_PART_UO.test(svtUserObject(value))) return null;
+    var kis = kisTitles(), d = kis ? kis.title(p[0]) : null;
+    if (!d && PROCESS_CLASSES[p[1]]) d = PROCESS_CLASSES[p[1]][UI_LANG] || PROCESS_CLASSES[p[1]].en;
+    return d ? p[0] + " > " + d + text.substring(p[0].length) : null;
   }
   function installSvtTitleRenderer(tree) {
     var base = tree.getCellRenderer();
@@ -1291,12 +1322,12 @@
     });
     tree.putClientProperty("ocm.svtTitleRenderer", wrapper);
     tree.setCellRenderer(wrapper);
-    try {   // rows already shown keep their old measured width (the longer text would be cut): measure them again
-      var mdl = tree.getModel();
-      if (typeof mdl.nodeChanged === "function") {
-        for (var r = 0; r < tree.getRowCount(); r++) mdl.nodeChanged(tree.getPathForRow(r).getLastPathComponent());
-      }
-    } catch (eM) {}
+    remeasure(tree);
+    SVT_TREES.push(new java.lang.ref.WeakReference(tree));
+    var kis = kisTitles();
+    if (kis && SVT_TREES.length === 1) kis.onReady(function () {   // KIS read in the background: show its titles
+      for (var i = 0; i < SVT_TREES.length; i++) { var tr = SVT_TREES[i].get(); if (tr) remeasure(tr); }
+    });
     log("Module titles shown in the SVT tree (renderer " + base.getClass().getName() + ")");
   }
 

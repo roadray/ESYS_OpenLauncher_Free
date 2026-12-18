@@ -236,12 +236,24 @@ class SvtModuleTitles(unittest.TestCase):
         # only E-Sys's ECU label "AAG [0x71]" of an ECU node (compare tree or SVT editor), never twice
         self.assertIn('var m = /^(\\S+) \\[0x([0-9a-fA-F]{1,2})\\]/.exec(text);', agent)
         self.assertIn("svt\\.cmp\\.EcuIdentifierCompare|jaxb\\.svt\\.TStandardSVT\\$Ecu", agent)
-        self.assertIn('if (/ - /.test(text)) return null;', agent)
-        # parts of an ECU ("CAFD_00001B29_006_006_065") get what their process class is
+        self.assertIn('if (/ - | > /.test(text)) return null;', agent)
+        # parts of an ECU ("CAFD_00001B29_006_006_065 > ..."): KIS's description, else what their process class is,
+        # in the launcher's language
         self.assertIn('var p = /^([A-Z]{4})_[0-9A-Fa-f]{8}_\\d{3}_\\d{3}_\\d{3}/.exec(text);', agent)
-        for pc in ('BTLD: "Bootloader|Bootloader"', 'CAFD: "Coding data|Codierdaten"', 'SWFL: "Software|Software"',
-                   'HWEL: "Hardware (electronics)|Hardware (Elektronik)"', 'FLSL: "Flash loader|Flashloader"'):
-            self.assertIn(pc, agent)
+        self.assertIn('var kis = kisTitles(), d = kis ? kis.title(p[0]) : null;', agent)
+        self.assertIn('var UI_LANG = String(System.getProperty("ocm.uiLanguage") || "ko").toLowerCase();', agent)
+        self.assertIn('CAFD: { en: "Coding data", de: "Codierdaten", ko: "코딩 데이터" }', agent)
+
+    def test_kis_is_only_read(self):
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        with open(os.path.join(root, "esys", "kis_titles.js"), encoding="utf-8") as f:
+            js = f.read()
+        self.assertIn(";readonly=true;files_readonly=true;ifexists=true;shutdown=true", js)
+        self.assertIn("SELECT SGBM_NR, MAJOR, MINOR, PATCH, BESCHREIBUNG FROM KIS.TECHNISCHEEINHEIT", js)
+        self.assertNotRegex(js, r"(?i)\b(INSERT|UPDATE|DELETE|CREATE|DROP)\s")
+        # E-Sys never waits: cache and KIS are read on a background thread
+        self.assertIn('try { if (!readCache(file, sig)) build(psdz, dbs, sig, file); }', js)
+        self.assertIn("th.setDaemon(true);", js)
         # the titles ship with the launcher: address (hex) -> "English|German"
         import gzip
         with gzip.open(os.path.join(root, "data", "dtc", "modules.tsv.gz"), "rt", encoding="utf-8") as f:
