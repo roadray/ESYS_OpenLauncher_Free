@@ -965,6 +965,49 @@
     log("TargetSelector SWT support unavailable: " + eSwtTypes + " (SWT JARs added to classpath=" + swtCount + ")");
   }
   var swtQueued = false;
+  // Target rows read "TargetSelector: Project=F001_26_03_550_V_004_000_000, VehicleInfo=F001"; we add the chassis
+  // that connect with that target: "... VehicleInfo=F001 // Series F01, F02, F03, F04, F07, RR4, RR5, RR6".
+  var targetChassis = {};
+  try { targetChassis = JSON.parse(String(System.getProperty("ocm.targetChassis") || "{}")); } catch (eTc) {}
+  var TARGET_MARK = " // Series ";
+  function targetSuffix(text) {
+    var m = /(?:^|[, ]+)VehicleInfo=([^, ]+)/.exec(String(text || ""));
+    if (!m) return null;
+    var list = targetChassis[m[1].replace(/_DIRECT$/i, "")];
+    return list && list.length ? TARGET_MARK + list.join(", ") : null;
+  }
+  // E-Sys 26.x: Open Connection is Swing. Its target JList gets a renderer that appends the chassis to each row
+  // (display only: the list's TargetSelector objects and what Connect uses stay E-Sys's own).
+  function installTargetListRenderer(list) {
+    if (list.getClientProperty("ocm.targetRenderer")) return;
+    var base = list.getCellRenderer();
+    if (!base) return;
+    var wrapper = new javax.swing.ListCellRenderer({
+      getListCellRendererComponent: function (l, value, index, sel, focus) {
+        var c = base.getListCellRendererComponent(l, value, index, sel, focus);
+        try {
+          var lbl = firstLabel(c);
+          if (lbl) {
+            var txt = String(lbl.getText() || "");
+            if (txt.indexOf(TARGET_MARK) < 0) {
+              var suf = targetSuffix(txt) || targetSuffix(String(value));
+              if (suf) lbl.setText(/<\/html>\s*$/i.test(txt) ? txt.replace(/<\/html>\s*$/i, suf + "</html>") : txt + suf);
+            }
+          }
+        } catch (eT) {}
+        return c;
+      }
+    });
+    list.putClientProperty("ocm.targetRenderer", wrapper);
+    list.setCellRenderer(wrapper);
+    log("Open Connection: chassis series shown in the target list (" + Object.keys(targetChassis).length + " targets)");
+  }
+  function isTargetList(list) {
+    var m = list.getModel();
+    if (!m || m.getSize() < 1) return false;
+    var first = m.getElementAt(0);
+    return first !== null && String(first.getClass().getName()) === "com.bmw.psdz.api.data.TargetSelector";
+  }
   function seriesForTargetRow(text) {
     var m = /(?:^|[, ]+)VehicleInfo=([^, ]+)/.exec(String(text || ""));
     if (!m) return null;
@@ -986,10 +1029,10 @@
         var n = control.getItemCount();
         for (var i = 0; i < n; i++) {
           var oldText = String(control.getItem(i));
-          if (oldText.indexOf("TargetSelector:") !== 0 || oldText.indexOf(", Series=") >= 0) continue;
-          var values = seriesForTargetRow(oldText);
-          if (values) {
-            control.setItem(i, oldText + ", Series=" + values.join(", "));
+          if (oldText.indexOf("TargetSelector:") !== 0 || oldText.indexOf(", Series=") >= 0 || oldText.indexOf(TARGET_MARK) >= 0) continue;
+          var suf = targetSuffix(oldText), values = suf ? null : seriesForTargetRow(oldText);
+          if (suf || values) {
+            control.setItem(i, oldText + (suf || ", Series=" + values.join(", ")));
             log("TargetSelector Series appended: " + keyForLog(oldText));
           }
         }
@@ -997,9 +1040,9 @@
         var items = control.getItems();
         for (var j = 0; j < items.length; j++) {
           var itemText = String(items[j].getText(0));
-          if (itemText.indexOf("TargetSelector:") !== 0 || itemText.indexOf(", Series=") >= 0) continue;
-          var tableValues = seriesForTargetRow(itemText);
-          if (tableValues) items[j].setText(0, itemText + ", Series=" + tableValues.join(", "));
+          if (itemText.indexOf("TargetSelector:") !== 0 || itemText.indexOf(", Series=") >= 0 || itemText.indexOf(TARGET_MARK) >= 0) continue;
+          var tSuf = targetSuffix(itemText), tableValues = tSuf ? null : seriesForTargetRow(itemText);
+          if (tSuf || tableValues) items[j].setText(0, itemText + (tSuf || ", Series=" + tableValues.join(", ")));
         }
       }
       if (SWTComposite && control instanceof SWTComposite) {
@@ -1259,6 +1302,9 @@
 
   function scanContainer(comp) {
     if (!comp) return;
+    if (comp instanceof javax.swing.JList) {
+      try { if (isTargetList(comp)) installTargetListRenderer(comp); } catch (eTl) { log("Open Connection list: " + eTl); }
+    }
     if (SI_NODES && comp.getClass().getName() === "com.bmw.esys.gui.caf.view.CafViewerOperationPanel") {
       try { installStorageInfoFilter(comp); } catch (eSf) { log("Storage info filter: " + eSf); }
     }
@@ -1388,6 +1434,7 @@
   System.getProperties().put("ocm.applyCaf", function (caf) { return applyAndDumpCaf(caf); });
   System.getProperties().put("ocm.storageInfoSync", function (tree, root) { ensureCaf23Labels(); return syncStorageInfo(tree, root); });
   System.getProperties().put("ocm.storageInfoFilter", function (panel) { installStorageInfoFilter(panel); });
+  System.getProperties().put("ocm.scan", function (comp) { scanContainer(comp); });
   System.getProperties().put("ocm.lastModified", java.lang.Long.valueOf(SCRIPT_FILE.lastModified()));
   log("OpenCAFDMap script loaded (timestamp=" + SCRIPT_FILE.lastModified() + ")");
 

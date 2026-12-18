@@ -587,6 +587,8 @@ def launch_command(cfg, spec=None):
         f"-Docm.log={os.path.join(p.logs, 'agent.log')}",
         f"-Docm.series={cfg['series']}",
         f"-Docm.targetSeries={json.dumps(target_series, separators=(',', ':'))}",
+        # Open Connection list: "VehicleInfo=F001 // Series F01, F02, F03, F04, F07, RR4, RR5, RR6"
+        f"-Docm.targetChassis={json.dumps(TARGET_CHASSIS, separators=(',', ':'))}",
         f"-Docm.python={pythonw()}",
     ] + [f"-Docm.feature.{name}={int(option(cfg, key))}" for name, key in FEATURES] + [  # the agent skips what is off
         f"-Docm.tools={HERE}",
