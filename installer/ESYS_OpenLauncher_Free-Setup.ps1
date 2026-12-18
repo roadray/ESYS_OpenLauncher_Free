@@ -1,11 +1,109 @@
 ﻿$ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
-# Installer script revision: v0.5.1
-# Shows a setup window (folder, shortcuts, progress, log). Without a desktop (CI) or with OCM_SETUP_NOGUI=1 it runs in
-# the console as before. Environment: OCM_SETUP_DIR, OCM_SETUP_QUIET (update: no questions), OCM_SETUP_ZIP,
-# OCM_SETUP_TAG, OCM_SETUP_COMMIT + OCM_SETUP_BRANCH, OCM_SETUP_NO_SHORTCUTS, OCM_SETUP_NO_LAUNCH, OCM_SETUP_NOGUI.
+# Installer script revision: v0.5.2
+$SetupVersion = 'v0.5.2'
+# Shows a setup window (folder, shortcuts, versions, progress, log) in the Windows display language. Without a desktop
+# (CI) or with OCM_SETUP_NOGUI=1 it runs in the console. Environment: OCM_SETUP_DIR, OCM_SETUP_QUIET (update: no
+# questions), OCM_SETUP_ZIP, OCM_SETUP_TAG, OCM_SETUP_COMMIT + OCM_SETUP_BRANCH, OCM_SETUP_NO_SHORTCUTS,
+# OCM_SETUP_NO_LAUNCH, OCM_SETUP_NOGUI, OCM_SETUP_LANG (en, ko, ja, zh, es, fr, ru, de instead of the Windows language).
 # For tests only: OCM_SETUP_PYTHON (a Python with tkinter to use instead of 3.15), OCM_SETUP_SNAPSHOT (PNG prefix).
 $SetupLog = Join-Path $env:TEMP 'ESYS_OpenLauncher_Free-Setup.log'
+
+# ------------------------------------------------------------------ texts (one column per language)
+$Langs = @('en', 'ko', 'ja', 'zh', 'es', 'fr', 'ru', 'de')
+$Texts = @{
+    TitleInstall = @('ESYS_OpenLauncher_Free Setup', 'ESYS_OpenLauncher_Free 설치', 'ESYS_OpenLauncher_Free セットアップ', 'ESYS_OpenLauncher_Free 安装', 'Instalación de ESYS_OpenLauncher_Free', "Installation d'ESYS_OpenLauncher_Free", 'Установка ESYS_OpenLauncher_Free', 'ESYS_OpenLauncher_Free installieren')
+    TitleUpdate = @('ESYS_OpenLauncher_Free Update', 'ESYS_OpenLauncher_Free 업데이트', 'ESYS_OpenLauncher_Free アップデート', 'ESYS_OpenLauncher_Free 更新', 'Actualización de ESYS_OpenLauncher_Free', "Mise à jour d'ESYS_OpenLauncher_Free", 'Обновление ESYS_OpenLauncher_Free', 'ESYS_OpenLauncher_Free aktualisieren')
+    Intro = @('Free, open-source launcher for BMW E-Sys. Setup downloads the latest version from GitHub.', 'BMW E-Sys용 무료 오픈 소스 런처입니다. GitHub에서 최신 버전을 받아 설치합니다.', 'BMW E-Sys 用の無料オープンソース ランチャーです。GitHub から最新版をダウンロードしてインストールします。', '适用于 BMW E-Sys 的免费开源启动器。安装程序会从 GitHub 下载最新版本。', 'Lanzador gratuito y de código abierto para BMW E-Sys. El instalador descarga la última versión desde GitHub.', "Lanceur gratuit et open source pour BMW E-Sys. L'installation télécharge la dernière version depuis GitHub.", 'Бесплатный лаунчер с открытым исходным кодом для BMW E-Sys. Установщик загружает последнюю версию с GitHub.', 'Kostenloser Open-Source-Launcher für BMW E-Sys. Setup lädt die neueste Version von GitHub herunter.')
+    IntroUpdate = @('Installing the new version. Your workspace and settings are kept.', '새 버전을 받아 설치하고 있습니다. 작업 폴더와 설정은 그대로 유지됩니다.', '新しいバージョンをインストールしています。作業フォルダーと設定はそのまま残ります。', '正在安装新版本。工作文件夹和设置将保留。', 'Instalando la nueva versión. Se conservan tu carpeta de trabajo y tus ajustes.', 'Installation de la nouvelle version. Votre dossier de travail et vos réglages sont conservés.', 'Устанавливается новая версия. Рабочая папка и настройки сохраняются.', 'Die neue Version wird installiert. Arbeitsordner und Einstellungen bleiben erhalten.')
+    Folder = @('Install folder', '설치 폴더', 'インストール先フォルダー', '安装文件夹', 'Carpeta de instalación', "Dossier d'installation", 'Папка установки', 'Installationsordner')
+    Browse = @('Browse...', '찾아보기...', '参照...', '浏览...', 'Examinar...', 'Parcourir...', 'Обзор...', 'Durchsuchen...')
+    PickFolder = @('Choose the folder to install ESYS_OpenLauncher_Free in', 'ESYS_OpenLauncher_Free를 설치할 폴더를 선택하세요', 'ESYS_OpenLauncher_Free をインストールするフォルダーを選択してください', '选择 ESYS_OpenLauncher_Free 的安装文件夹', 'Elige la carpeta donde instalar ESYS_OpenLauncher_Free', "Choisissez le dossier d'installation d'ESYS_OpenLauncher_Free", 'Выберите папку для установки ESYS_OpenLauncher_Free', 'Ordner für ESYS_OpenLauncher_Free auswählen')
+    Shortcuts = @('Create Desktop and Start menu shortcuts', '바탕 화면과 시작 메뉴에 바로가기 만들기', 'デスクトップとスタート メニューにショートカットを作成', '在桌面和开始菜单创建快捷方式', 'Crear accesos directos en el escritorio y el menú Inicio', 'Créer des raccourcis sur le Bureau et dans le menu Démarrer', 'Создать ярлыки на рабочем столе и в меню «Пуск»', 'Verknüpfungen auf dem Desktop und im Startmenü erstellen')
+    Launch = @('Start the launcher when setup is done', '설치가 끝나면 런처 실행', 'セットアップ完了後にランチャーを起動', '安装完成后启动启动器', 'Abrir el lanzador al terminar', "Lancer le lanceur à la fin de l'installation", 'Запустить лаунчер после установки', 'Launcher nach der Installation starten')
+    Install = @('Install', '설치', 'インストール', '安装', 'Instalar', 'Installer', 'Установить', 'Installieren')
+    Cancel = @('Cancel', '취소', 'キャンセル', '取消', 'Cancelar', 'Annuler', 'Отмена', 'Abbrechen')
+    Close = @('Close', '닫기', '閉じる', '关闭', 'Cerrar', 'Fermer', 'Закрыть', 'Schließen')
+    OpenLog = @('Open log', '로그 열기', 'ログを開く', '打开日志', 'Abrir registro', 'Ouvrir le journal', 'Открыть журнал', 'Protokoll öffnen')
+    Ready = @('Check the install folder, then press Install.', '설치 폴더를 확인한 뒤 [설치]를 누르세요.', 'インストール先を確認して [インストール] を押してください。', '确认安装文件夹后点击“安装”。', 'Comprueba la carpeta de instalación y pulsa Instalar.', "Vérifiez le dossier d'installation, puis cliquez sur Installer.", 'Проверьте папку установки и нажмите «Установить».', 'Installationsordner prüfen und dann auf Installieren klicken.')
+    Done = @('Setup is complete.', '설치가 완료되었습니다.', 'セットアップが完了しました。', '安装完成。', 'La instalación ha terminado.', "L'installation est terminée.", 'Установка завершена.', 'Die Installation ist abgeschlossen.')
+    DoneUpdate = @('The update is complete.', '업데이트가 완료되었습니다.', 'アップデートが完了しました。', '更新完成。', 'La actualización ha terminado.', 'La mise à jour est terminée.', 'Обновление завершено.', 'Das Update ist abgeschlossen.')
+    Starting = @('Starting the launcher...', '런처를 실행합니다...', 'ランチャーを起動しています...', '正在启动启动器...', 'Abriendo el lanzador...', 'Démarrage du lanceur...', 'Запуск лаунчера...', 'Launcher wird gestartet...')
+    Failed = @('Setup failed', '설치하지 못했습니다', 'セットアップに失敗しました', '安装失败', 'La instalación ha fallado', "L'installation a échoué", 'Сбой установки', 'Installation fehlgeschlagen')
+    CancelAsk = @('Cancel setup?', '설치를 취소할까요?', 'セットアップをキャンセルしますか?', '要取消安装吗？', '¿Cancelar la instalación?', "Annuler l'installation ?", 'Отменить установку?', 'Installation abbrechen?')
+    CannotCancel = @("Files are being replaced right now, so setup can't be cancelled. Please wait a moment.", '지금은 파일을 교체하는 중이라 취소할 수 없습니다. 잠시만 기다려 주세요.', '現在ファイルを置き換えているため、キャンセルできません。しばらくお待ちください。', '正在替换文件，无法取消。请稍候。', 'Se están reemplazando archivos y no se puede cancelar ahora. Espera un momento.', "Des fichiers sont en cours de remplacement : impossible d'annuler maintenant. Patientez un instant.", 'Сейчас заменяются файлы, отменить установку нельзя. Подождите немного.', 'Gerade werden Dateien ersetzt, Abbrechen ist nicht möglich. Bitte kurz warten.')
+    Cancelled = @('Setup was cancelled.', '설치를 취소했습니다.', 'セットアップをキャンセルしました。', '已取消安装。', 'Se canceló la instalación.', "L'installation a été annulée.", 'Установка отменена.', 'Die Installation wurde abgebrochen.')
+    Downloaded = @('Downloading... {0:N1} MB', '다운로드 중... {0:N1} MB', 'ダウンロード中... {0:N1} MB', '正在下载... {0:N1} MB', 'Descargando... {0:N1} MB', 'Téléchargement... {0:N1} Mo', 'Загрузка... {0:N1} МБ', 'Download... {0:N1} MB')
+    NeedFolder = @('Enter an install folder.', '설치 폴더를 입력하세요.', 'インストール先フォルダーを入力してください。', '请输入安装文件夹。', 'Indica una carpeta de instalación.', "Indiquez un dossier d'installation.", 'Укажите папку установки.', 'Bitte einen Installationsordner angeben.')
+    VerSetup = @('Setup {0}', '설치 프로그램 {0}', 'セットアップ {0}', '安装程序 {0}', 'Instalador {0}', "Programme d'installation {0}", 'Установщик {0}', 'Setup {0}')
+    VerInstalled = @('Installed: {0}', '현재 설치: {0}', 'インストール済み: {0}', '已安装: {0}', 'Instalada: {0}', 'Installée : {0}', 'Установлена: {0}', 'Installiert: {0}')
+    VerNew = @('New: {0}', '새 버전: {0}', '新しいバージョン: {0}', '新版本: {0}', 'Nueva: {0}', 'Nouvelle : {0}', 'Новая: {0}', 'Neu: {0}')
+    VerNone = @('none', '없음', 'なし', '无', 'ninguna', 'aucune', 'нет', 'keine')
+    VerPending = @('checking...', '확인 중...', '確認中...', '检查中...', 'comprobando...', 'vérification...', 'проверка...', 'wird geprüft...')
+    LogHeader = @('ESYS_OpenLauncher_Free setup {0}', 'ESYS_OpenLauncher_Free 설치 프로그램 {0}', 'ESYS_OpenLauncher_Free セットアップ {0}', 'ESYS_OpenLauncher_Free 安装程序 {0}', 'Instalador de ESYS_OpenLauncher_Free {0}', "Programme d'installation d'ESYS_OpenLauncher_Free {0}", 'Установщик ESYS_OpenLauncher_Free {0}', 'ESYS_OpenLauncher_Free Setup {0}')
+    LogRepo = @('Repository: {0}', '저장소: {0}', 'リポジトリ: {0}', '仓库: {0}', 'Repositorio: {0}', 'Dépôt : {0}', 'Репозиторий: {0}', 'Repository: {0}')
+    LogFolder = @('Install folder: {0}', '설치 폴더: {0}', 'インストール先: {0}', '安装文件夹: {0}', 'Carpeta de instalación: {0}', "Dossier d'installation : {0}", 'Папка установки: {0}', 'Installationsordner: {0}')
+    ErrGit = @('This folder is a git clone. Update it with git pull there.', 'Git으로 복제한 폴더입니다. 해당 폴더에서는 git pull로 업데이트하세요.', 'Git でクローンしたフォルダーです。そのフォルダーでは git pull で更新してください。', '这是 Git 克隆的文件夹。请在该文件夹中使用 git pull 更新。', 'Esta carpeta es un clon de git. Actualízala con git pull.', 'Ce dossier est un clone git. Mettez-le à jour avec git pull.', 'Эта папка — клон git. Обновляйте её командой git pull.', 'Dieser Ordner ist ein Git-Klon. Bitte dort mit git pull aktualisieren.')
+    NewFolder = @('The folder contains other files, so a new install folder was chosen: {0}', '기존 폴더에 다른 파일이 있어 새 설치 폴더를 선택했습니다: {0}', '既存のフォルダーに他のファイルがあるため、新しいインストール先を選びました: {0}', '该文件夹中已有其他文件，已改用新的安装文件夹: {0}', 'La carpeta contiene otros archivos; se eligió una nueva carpeta: {0}', "Le dossier contient d'autres fichiers ; un nouveau dossier a été choisi : {0}", 'В папке есть другие файлы, выбрана новая папка: {0}', 'Der Ordner enthält andere Dateien, daher wurde ein neuer Ordner gewählt: {0}')
+    PyCheck = @('Checking Python 3.15...', 'Python 3.15 확인 중...', 'Python 3.15 を確認しています...', '正在检查 Python 3.15...', 'Comprobando Python 3.15...', 'Vérification de Python 3.15...', 'Проверка Python 3.15...', 'Python 3.15 wird geprüft...')
+    PyFound = @('Python: {0}')
+    PyInstalling = @('Python 3.15 was not found. Installing it automatically...', 'Python 3.15이 없어 자동으로 설치합니다...', 'Python 3.15 が見つからないため、自動でインストールします...', '未找到 Python 3.15，正在自动安装...', 'No se encontró Python 3.15. Instalándolo automáticamente...', 'Python 3.15 introuvable. Installation automatique...', 'Python 3.15 не найден. Устанавливается автоматически...', 'Python 3.15 nicht gefunden. Wird automatisch installiert...')
+    PyManager = @('Installing with the Python install manager (py install 3.15)...', 'Python 설치 관리자로 설치합니다 (py install 3.15)...', 'Python インストール マネージャーでインストールします (py install 3.15)...', '使用 Python 安装管理器安装 (py install 3.15)...', 'Instalando con el gestor de instalación de Python (py install 3.15)...', "Installation avec le gestionnaire d'installation Python (py install 3.15)...", 'Установка через менеджер установки Python (py install 3.15)...', 'Installation mit dem Python-Installationsmanager (py install 3.15)...')
+    PyManagerFail = @('The Python install manager did not provide Python 3.15 (exit code {0}).', 'Python 설치 관리자로 Python 3.15를 설치하지 못했습니다 (종료 코드 {0}).', 'Python インストール マネージャーで Python 3.15 を用意できませんでした (終了コード {0})。', 'Python 安装管理器未能安装 Python 3.15（退出代码 {0}）。', 'El gestor de instalación de Python no instaló Python 3.15 (código {0}).', "Le gestionnaire d'installation Python n'a pas installé Python 3.15 (code {0}).", 'Менеджер установки Python не установил Python 3.15 (код {0}).', 'Der Python-Installationsmanager hat Python 3.15 nicht installiert (Code {0}).')
+    PyDownload = @('Downloading the official Python 3.15.3 installer from python.org...', 'python.org에서 공식 Python 3.15.3 설치 파일을 받는 중...', 'python.org から公式 Python 3.15.3 インストーラーをダウンロードしています...', '正在从 python.org 下载官方 Python 3.15.3 安装程序...', 'Descargando el instalador oficial de Python 3.15.3 desde python.org...', "Téléchargement du programme d'installation officiel de Python 3.15.3 depuis python.org...", 'Загрузка официального установщика Python 3.15.3 с python.org...', 'Offizielles Python-3.15.3-Installationsprogramm wird von python.org geladen...')
+    PyRun = @('Installing Python 3.15.3...', 'Python 3.15.3 설치 중...', 'Python 3.15.3 をインストールしています...', '正在安装 Python 3.15.3...', 'Instalando Python 3.15.3...', 'Installation de Python 3.15.3...', 'Установка Python 3.15.3...', 'Python 3.15.3 wird installiert...')
+    ErrPyIncomplete = @('The Python 3.15.3 installer download is incomplete.', 'Python 3.15.3 설치 파일을 끝까지 받지 못했습니다.', 'Python 3.15.3 インストーラーのダウンロードが完了していません。', 'Python 3.15.3 安装程序下载不完整。', 'La descarga del instalador de Python 3.15.3 está incompleta.', "Le téléchargement du programme d'installation de Python 3.15.3 est incomplet.", 'Установщик Python 3.15.3 загружен не полностью.', 'Der Download des Python-3.15.3-Installationsprogramms ist unvollständig.')
+    ErrPyExit = @('The Python 3.15.3 installer returned exit code {0}.', 'Python 3.15.3 설치 프로그램이 종료 코드 {0}를 반환했습니다.', 'Python 3.15.3 インストーラーが終了コード {0} を返しました。', 'Python 3.15.3 安装程序返回退出代码 {0}。', 'El instalador de Python 3.15.3 devolvió el código {0}.', "Le programme d'installation de Python 3.15.3 a renvoyé le code {0}.", 'Установщик Python 3.15.3 вернул код {0}.', 'Das Python-3.15.3-Installationsprogramm meldete Code {0}.')
+    ErrPyAuto = @('Python 3.15 could not be installed automatically: {0}', 'Python 3.15을 자동으로 설치하지 못했습니다: {0}', 'Python 3.15 を自動でインストールできませんでした: {0}', '无法自动安装 Python 3.15: {0}', 'No se pudo instalar Python 3.15 automáticamente: {0}', "Impossible d'installer Python 3.15 automatiquement : {0}", 'Не удалось автоматически установить Python 3.15: {0}', 'Python 3.15 konnte nicht automatisch installiert werden: {0}')
+    ErrPyRequired = @('Python 3.15 with tkinter is required, but it could not be found.', 'tkinter가 포함된 Python 3.15가 필요하지만 찾지 못했습니다.', 'tkinter を含む Python 3.15 が必要ですが、見つかりませんでした。', '需要带 tkinter 的 Python 3.15，但未找到。', 'Se necesita Python 3.15 con tkinter, pero no se encontró.', 'Python 3.15 avec tkinter est requis, mais il est introuvable.', 'Нужен Python 3.15 с tkinter, но он не найден.', 'Python 3.15 mit tkinter wird benötigt, wurde aber nicht gefunden.')
+    GhCheck = @('Checking the GitHub repository...', 'GitHub 저장소 확인 중...', 'GitHub リポジトリを確認しています...', '正在检查 GitHub 仓库...', 'Comprobando el repositorio de GitHub...', 'Vérification du dépôt GitHub...', 'Проверка репозитория GitHub...', 'GitHub-Repository wird geprüft...')
+    Err401 = @('GitHub refused the request (authentication error). Try again later.', 'GitHub API 요청이 인증 오류로 거부되었습니다. 잠시 후 다시 시도하세요.', 'GitHub が認証エラーで要求を拒否しました。しばらくしてから再試行してください。', 'GitHub 因身份验证错误拒绝了请求。请稍后重试。', 'GitHub rechazó la solicitud (error de autenticación). Inténtalo más tarde.', "GitHub a refusé la requête (erreur d'authentification). Réessayez plus tard.", 'GitHub отклонил запрос (ошибка аутентификации). Повторите попытку позже.', 'GitHub hat die Anfrage abgelehnt (Authentifizierungsfehler). Bitte später erneut versuchen.')
+    Err403 = @('GitHub access is limited right now. Try again later or check the network connection.', 'GitHub API 접근이 제한되었습니다. 잠시 후 다시 시도하거나 네트워크 연결을 확인하세요.', 'GitHub へのアクセスが制限されています。しばらくしてから再試行するか、ネットワーク接続を確認してください。', 'GitHub 访问受限。请稍后重试或检查网络连接。', 'El acceso a GitHub está limitado. Inténtalo más tarde o revisa la conexión de red.', "L'accès à GitHub est limité. Réessayez plus tard ou vérifiez la connexion réseau.", 'Доступ к GitHub ограничен. Повторите позже или проверьте подключение к сети.', 'Der Zugriff auf GitHub ist begrenzt. Später erneut versuchen oder Netzwerkverbindung prüfen.')
+    Err404 = @('The repository was not found. Check the repository address.', '저장소를 찾을 수 없습니다. 저장소 주소를 확인하세요.', 'リポジトリが見つかりません。リポジトリのアドレスを確認してください。', '找不到仓库。请检查仓库地址。', 'No se encontró el repositorio. Comprueba la dirección.', 'Dépôt introuvable. Vérifiez son adresse.', 'Репозиторий не найден. Проверьте адрес.', 'Repository nicht gefunden. Bitte Adresse prüfen.')
+    ErrRepo = @('Could not reach the GitHub repository. Check the network connection. {0}', 'GitHub 저장소에 연결하지 못했습니다. 네트워크 연결을 확인하세요. {0}', 'GitHub リポジトリに接続できませんでした。ネットワーク接続を確認してください。{0}', '无法连接 GitHub 仓库。请检查网络连接。{0}', 'No se pudo conectar con el repositorio de GitHub. Revisa la conexión de red. {0}', 'Impossible de joindre le dépôt GitHub. Vérifiez la connexion réseau. {0}', 'Не удалось подключиться к репозиторию GitHub. Проверьте подключение к сети. {0}', 'GitHub-Repository nicht erreichbar. Bitte Netzwerkverbindung prüfen. {0}')
+    UseZip = @('Using the given ZIP file.', '지정한 ZIP 파일을 사용합니다.', '指定された ZIP ファイルを使用します。', '使用指定的 ZIP 文件。', 'Usando el archivo ZIP indicado.', 'Utilisation du fichier ZIP indiqué.', 'Используется указанный ZIP-файл.', 'Die angegebene ZIP-Datei wird verwendet.')
+    ErrBranch = @('This update branch is not allowed.', '허용되지 않은 업데이트 브랜치입니다.', '許可されていない更新ブランチです。', '不允许的更新分支。', 'Esta rama de actualización no está permitida.', "Cette branche de mise à jour n'est pas autorisée.", 'Эта ветка обновления не разрешена.', 'Dieser Update-Branch ist nicht erlaubt.')
+    ErrSha = @('The GitHub commit ID is not valid.', 'GitHub 커밋 SHA 형식이 올바르지 않습니다.', 'GitHub のコミット ID が正しくありません。', 'GitHub 提交 ID 无效。', 'El ID de commit de GitHub no es válido.', "L'identifiant de commit GitHub n'est pas valide.", 'Недопустимый идентификатор коммита GitHub.', 'Die GitHub-Commit-ID ist ungültig.')
+    DlCommit = @('Downloading GitHub commit {0}...', 'GitHub 커밋 {0} 다운로드 중...', 'GitHub コミット {0} をダウンロードしています...', '正在下载 GitHub 提交 {0}...', 'Descargando el commit {0} de GitHub...', 'Téléchargement du commit GitHub {0}...', 'Загрузка коммита GitHub {0}...', 'GitHub-Commit {0} wird heruntergeladen...')
+    ErrTag = @('This version tag is not supported: {0}', '지원하지 않는 버전 태그입니다: {0}', 'サポートされていないバージョン タグです: {0}', '不支持的版本标签: {0}', 'Etiqueta de versión no compatible: {0}', 'Étiquette de version non prise en charge : {0}', 'Неподдерживаемый тег версии: {0}', 'Nicht unterstütztes Versions-Tag: {0}')
+    DlTag = @('Downloading version {0}...', '{0} 버전을 다운로드합니다...', 'バージョン {0} をダウンロードしています...', '正在下载版本 {0}...', 'Descargando la versión {0}...', 'Téléchargement de la version {0}...', 'Загрузка версии {0}...', 'Version {0} wird heruntergeladen...')
+    ErrTagAccess = @('Could not reach the GitHub tag. Check the internet connection or GitHub API limits. {0}', 'GitHub 태그에 접근할 수 없습니다. 인터넷 연결 또는 GitHub API 제한을 확인하세요. {0}', 'GitHub のタグにアクセスできません。インターネット接続または GitHub API の制限を確認してください。{0}', '无法访问 GitHub 标签。请检查网络连接或 GitHub API 限制。{0}', 'No se pudo acceder a la etiqueta de GitHub. Revisa la conexión o los límites de la API de GitHub. {0}', "Impossible d'accéder à l'étiquette GitHub. Vérifiez la connexion ou les limites de l'API GitHub. {0}", 'Не удалось получить тег GitHub. Проверьте подключение или ограничения API GitHub. {0}', 'GitHub-Tag nicht erreichbar. Internetverbindung oder GitHub-API-Limits prüfen. {0}')
+    DlMain = @('Downloading the latest version from GitHub (main)...', 'GitHub main 브랜치의 최신 소스를 받는 중...', 'GitHub (main) から最新版をダウンロードしています...', '正在从 GitHub (main) 下载最新版本...', 'Descargando la última versión desde GitHub (main)...', 'Téléchargement de la dernière version depuis GitHub (main)...', 'Загрузка последней версии с GitHub (main)...', 'Neueste Version wird von GitHub (main) heruntergeladen...')
+    ErrMain = @('Could not reach the GitHub main branch. {0}', 'GitHub main 브랜치에 접근할 수 없습니다. {0}', 'GitHub の main ブランチにアクセスできません。{0}', '无法访问 GitHub main 分支。{0}', 'No se pudo acceder a la rama main de GitHub. {0}', "Impossible d'accéder à la branche main de GitHub. {0}", 'Не удалось получить ветку main на GitHub. {0}', 'GitHub-Branch main nicht erreichbar. {0}')
+    ErrMainSha = @('Could not read the latest GitHub commit.', 'GitHub 최신 커밋 정보를 확인하지 못했습니다.', 'GitHub の最新コミットを確認できませんでした。', '无法读取 GitHub 最新提交。', 'No se pudo leer el último commit de GitHub.', 'Impossible de lire le dernier commit GitHub.', 'Не удалось прочитать последний коммит GitHub.', 'Der neueste GitHub-Commit konnte nicht gelesen werden.')
+    ErrSmall = @('The source ZIP from GitHub is too small.', 'GitHub에서 받은 소스 ZIP 파일이 너무 작습니다.', 'GitHub から受け取ったソース ZIP が小さすぎます。', '从 GitHub 下载的源码 ZIP 太小。', 'El ZIP de código fuente de GitHub es demasiado pequeño.', 'Le ZIP source reçu de GitHub est trop petit.', 'ZIP-архив с GitHub слишком мал.', 'Das Quell-ZIP von GitHub ist zu klein.')
+    DlDone = @('Download complete ({0:N1} MB)', '다운로드 완료 ({0:N1} MB)', 'ダウンロード完了 ({0:N1} MB)', '下载完成 ({0:N1} MB)', 'Descarga completa ({0:N1} MB)', 'Téléchargement terminé ({0:N1} Mo)', 'Загрузка завершена ({0:N1} МБ)', 'Download abgeschlossen ({0:N1} MB)')
+    Extract = @('Extracting...', '압축을 푸는 중...', '展開しています...', '正在解压...', 'Descomprimiendo...', 'Extraction...', 'Распаковка...', 'Wird entpackt...')
+    ErrMissingFile = @('{0} was not found in the downloaded ZIP.', '다운로드한 ZIP에서 {0}을(를) 찾지 못했습니다.', 'ダウンロードした ZIP に {0} が見つかりません。', '下载的 ZIP 中找不到 {0}。', 'No se encontró {0} en el ZIP descargado.', '{0} est introuvable dans le ZIP téléchargé.', 'В загруженном ZIP нет {0}.', '{0} wurde im heruntergeladenen ZIP nicht gefunden.')
+    Updating = @('Updating to {0}... (workspace and config.json are kept)', '{0}(으)로 업데이트 중... (workspace와 config.json은 유지됩니다)', '{0} に更新しています... (workspace と config.json は保持されます)', '正在更新到 {0}...（保留 workspace 和 config.json）', 'Actualizando a {0}... (se conservan workspace y config.json)', 'Mise à jour vers {0}... (workspace et config.json sont conservés)', 'Обновление до {0}... (workspace и config.json сохраняются)', 'Update auf {0}... (workspace und config.json bleiben erhalten)')
+    Installing = @('Installing {0}...', '{0} 설치 중...', '{0} をインストールしています...', '正在安装 {0}...', 'Instalando {0}...', 'Installation de {0}...', 'Установка {0}...', '{0} wird installiert...')
+    CopyInstaller = @('Installer file updated in the install folder: {0}', '설치 폴더의 설치 파일 업데이트: {0}', 'インストール先のセットアップ ファイルを更新: {0}', '已更新安装文件夹中的安装文件: {0}', 'Archivo de instalación actualizado en la carpeta: {0}', "Fichier d'installation mis à jour dans le dossier : {0}", 'Файл установки обновлён в папке: {0}', 'Setup-Datei im Installationsordner aktualisiert: {0}')
+    SkipInstaller = @('Installer file not found, skipped: {0}', '설치 파일을 찾을 수 없어 건너뜁니다: {0}', 'セットアップ ファイルが見つからないためスキップ: {0}', '找不到安装文件，已跳过: {0}', 'No se encontró el archivo de instalación, se omite: {0}', "Fichier d'installation introuvable, ignoré : {0}", 'Файл установки не найден, пропущен: {0}', 'Setup-Datei nicht gefunden, übersprungen: {0}')
+    Stamp = @('Install/update date: {0}', '설치/업데이트 날짜: {0}', 'インストール/更新日: {0}', '安装/更新日期: {0}', 'Fecha de instalación/actualización: {0}', "Date d'installation/mise à jour : {0}", 'Дата установки/обновления: {0}', 'Installations-/Updatedatum: {0}')
+    Icon = @('Creating the ESYS icon...', 'ESYS 아이콘 생성 중...', 'ESYS アイコンを作成しています...', '正在创建 ESYS 图标...', 'Creando el icono de ESYS...', "Création de l'icône ESYS...", 'Создание значка ESYS...', 'ESYS-Symbol wird erstellt...')
+    IconFail = @('The icon could not be created; the launcher creates it when it starts.', '아이콘을 만들지 못했습니다. 런처를 실행할 때 다시 만듭니다.', 'アイコンを作成できませんでした。ランチャー起動時に再作成します。', '无法创建图标，启动器启动时会重新创建。', 'No se pudo crear el icono; el lanzador lo creará al iniciarse.', "Impossible de créer l'icône ; le lanceur la créera au démarrage.", 'Не удалось создать значок; лаунчер создаст его при запуске.', 'Symbol konnte nicht erstellt werden; der Launcher erstellt es beim Start.')
+    ShortcutsMade = @('Desktop and Start menu shortcuts created.', '바탕 화면과 시작 메뉴 바로가기를 만들었습니다.', 'デスクトップとスタート メニューのショートカットを作成しました。', '已创建桌面和开始菜单快捷方式。', 'Se crearon los accesos directos del escritorio y del menú Inicio.', 'Raccourcis créés sur le Bureau et dans le menu Démarrer.', 'Ярлыки на рабочем столе и в меню «Пуск» созданы.', 'Verknüpfungen auf dem Desktop und im Startmenü erstellt.')
+    DoneLog = @('Installed: ESYS_OpenLauncher_Free {0}', '설치 완료: ESYS_OpenLauncher_Free {0}', 'インストール完了: ESYS_OpenLauncher_Free {0}', '安装完成: ESYS_OpenLauncher_Free {0}', 'Instalado: ESYS_OpenLauncher_Free {0}', 'Installé : ESYS_OpenLauncher_Free {0}', 'Установлено: ESYS_OpenLauncher_Free {0}', 'Installiert: ESYS_OpenLauncher_Free {0}')
+    Location = @('Location: {0}', '설치 위치: {0}', 'インストール先: {0}', '安装位置: {0}', 'Ubicación: {0}', 'Emplacement : {0}', 'Расположение: {0}', 'Speicherort: {0}')
+    ErrPrefix = @('[Error]', '[오류]', '[エラー]', '[错误]', '[Error]', '[Erreur]', '[Ошибка]', '[Fehler]')
+    LogFile = @('Log file: {0}', '로그 파일: {0}', 'ログ ファイル: {0}', '日志文件: {0}', 'Archivo de registro: {0}', 'Fichier journal : {0}', 'Файл журнала: {0}', 'Protokolldatei: {0}')
+    LogStartFail = @('Could not start the setup log: {0}', '설치 로그를 시작하지 못했습니다: {0}', 'セットアップ ログを開始できませんでした: {0}', '无法启动安装日志: {0}', 'No se pudo iniciar el registro de instalación: {0}', "Impossible de démarrer le journal d'installation : {0}", 'Не удалось начать журнал установки: {0}', 'Setup-Protokoll konnte nicht gestartet werden: {0}')
+    AskLaunch = @('Start the launcher now? (y/n)', '지금 런처를 실행할까요? (y/n)', '今すぐランチャーを起動しますか? (y/n)', '现在启动启动器吗？(y/n)', '¿Abrir el lanzador ahora? (y/n)', 'Lancer le lanceur maintenant ? (y/n)', 'Запустить лаунчер сейчас? (y/n)', 'Launcher jetzt starten? (y/n)')
+}
+
+# The Windows display language picks the column; any other language shows English.
+$LangCode = $env:OCM_SETUP_LANG
+if (-not $LangCode) {
+    try { $LangCode = [Globalization.CultureInfo]::CurrentUICulture.TwoLetterISOLanguageName } catch { $LangCode = 'en' }
+}
+$LangIdx = [Array]::IndexOf($Langs, ([string]$LangCode).ToLowerInvariant())
+if ($LangIdx -lt 0) { $LangIdx = 0 }
+function L([string]$key) {
+    $row = $Texts[$key]
+    if ($row.Count -gt $LangIdx -and $row[$LangIdx]) { return $row[$LangIdx] }
+    return $row[0]
+}
+
 $TranscriptStarted = $false
 # When launched by the BAT wrapper, stdout/stderr are redirected to the log
 # from the very first step. Avoid opening the same file with Start-Transcript.
@@ -14,13 +112,13 @@ if ($env:OCM_SETUP_LOG_CAPTURE -ne '1') {
         Start-Transcript -Path $SetupLog -Append -Force | Out-Null
         $TranscriptStarted = $true
     } catch {
-        Write-Warning "설치 로그를 시작하지 못했습니다: $($_.Exception.Message)"
+        Write-Warning ((L 'LogStartFail') -f $_.Exception.Message)
     }
 }
 trap {
     Write-Host ""
-    Write-Host "[설치 오류] $($_.Exception.Message)" -ForegroundColor Red
-    Write-Host "로그 파일: $SetupLog" -ForegroundColor Yellow
+    Write-Host ("$(L 'ErrPrefix') $($_.Exception.Message)") -ForegroundColor Red
+    Write-Host ((L 'LogFile') -f $SetupLog) -ForegroundColor Yellow
     if ($TranscriptStarted) {
         try { Stop-Transcript | Out-Null } catch { }
         $TranscriptStarted = $false
@@ -53,70 +151,9 @@ $script:Form = $null
 $script:CancelRequested = $false
 $script:NoCancel = $false
 $script:Installing = $false
-
-# The window's own texts follow the launcher's UI language (config.json of an existing install) or Windows.
-$Lang = 'en'
-try {
-    $cfgFile = Join-Path $default 'config.json'
-    if (Test-Path -LiteralPath $cfgFile) {
-        $uiLang = (Get-Content -LiteralPath $cfgFile -Raw -Encoding UTF8 | ConvertFrom-Json).ui_language
-        if ($uiLang) { $Lang = if ($uiLang -eq 'ko') { 'ko' } else { 'en' } }
-        else { $Lang = 'ko' }      # the launcher's default language
-    } elseif ((Get-UICulture).Name -like 'ko*') { $Lang = 'ko' }
-} catch { if ((Get-UICulture).Name -like 'ko*') { $Lang = 'ko' } }
-$Texts = @{
-    ko = @{
-        TitleInstall = 'ESYS_OpenLauncher_Free 설치'
-        TitleUpdate  = 'ESYS_OpenLauncher_Free 업데이트'
-        Intro        = 'BMW E-Sys용 무료 오픈 소스 런처입니다. GitHub에서 최신 버전을 받아 설치합니다.'
-        IntroUpdate  = '새 버전을 받아 설치하고 있습니다. 작업 폴더와 설정은 그대로 유지됩니다.'
-        Folder       = '설치 폴더'
-        Browse       = '찾아보기...'
-        PickFolder   = 'ESYS_OpenLauncher_Free를 설치할 폴더를 선택하세요'
-        Shortcuts    = '바탕 화면과 시작 메뉴에 바로가기 만들기'
-        Launch       = '설치가 끝나면 런처 실행'
-        Install      = '설치'
-        Cancel       = '취소'
-        Close        = '닫기'
-        OpenLog      = '로그 열기'
-        Ready        = '설치 폴더를 확인한 뒤 [설치]를 누르세요.'
-        Done         = '설치가 완료되었습니다.'
-        DoneUpdate   = '업데이트가 완료되었습니다.'
-        Starting     = '런처를 실행합니다...'
-        Failed       = '설치하지 못했습니다'
-        CancelAsk    = '설치를 취소할까요?'
-        CannotCancel = '지금은 파일을 교체하는 중이라 취소할 수 없습니다. 잠시만 기다려 주세요.'
-        Cancelled    = '설치를 취소했습니다.'
-        Downloaded   = '다운로드 중... {0:N1} MB'
-        NeedFolder   = '설치 폴더를 입력하세요.'
-    }
-    en = @{
-        TitleInstall = 'ESYS_OpenLauncher_Free Setup'
-        TitleUpdate  = 'ESYS_OpenLauncher_Free Update'
-        Intro        = 'Free, open-source launcher for BMW E-Sys. Setup downloads the latest version from GitHub.'
-        IntroUpdate  = 'Installing the new version. Your workspace and settings are kept.'
-        Folder       = 'Install folder'
-        Browse       = 'Browse...'
-        PickFolder   = 'Choose the folder to install ESYS_OpenLauncher_Free in'
-        Shortcuts    = 'Create Desktop and Start menu shortcuts'
-        Launch       = 'Start the launcher when setup is done'
-        Install      = 'Install'
-        Cancel       = 'Cancel'
-        Close        = 'Close'
-        OpenLog      = 'Open log'
-        Ready        = 'Check the install folder, then press Install.'
-        Done         = 'Setup is complete.'
-        DoneUpdate   = 'The update is complete.'
-        Starting     = 'Starting the launcher...'
-        Failed       = 'Setup failed'
-        CancelAsk    = 'Cancel setup?'
-        CannotCancel = 'Files are being replaced right now, so setup can''t be cancelled. Please wait a moment.'
-        Cancelled    = 'Setup was cancelled.'
-        Downloaded   = 'Downloading... {0:N1} MB'
-        NeedFolder   = 'Enter an install folder.'
-    }
-}
-function L($key) { return $Texts[$Lang][$key] }
+$script:VerLabel = $null
+$script:InstalledVersion = $null
+$script:NewVersion = $null
 
 # Keep the window responsive between (and during) the long steps, and stop at the next step after Cancel.
 function Pump {
@@ -129,6 +166,28 @@ function Set-Progress([int]$pct) {
     $script:Bar.Style = 'Continuous'
     $script:Bar.Value = [Math]::Max(0, [Math]::Min(100, $pct))
     Pump
+}
+
+# The version line: this setup, the version in the install folder and the version being installed.
+function Get-InstalledVersion([string]$dir) {
+    try {
+        if (-not $dir) { return $null }
+        $vf = Join-Path $dir 'VERSION'
+        if (Test-Path -LiteralPath $vf -PathType Leaf) {
+            $v = (Get-Content -LiteralPath $vf -Raw).Trim()
+            if ($v) { return $v }
+        }
+        if (Test-Path -LiteralPath (Join-Path $dir 'openlauncher.py')) { return '?' }
+    } catch { }
+    return $null
+}
+function Format-VersionLine {
+    $installed = if ($script:InstalledVersion) { $script:InstalledVersion } else { L 'VerNone' }
+    $new = if ($script:NewVersion) { $script:NewVersion } else { L 'VerPending' }
+    return ((L 'VerSetup') -f $SetupVersion) + '      ' + ((L 'VerInstalled') -f $installed) + '   →   ' + ((L 'VerNew') -f $new)
+}
+function Update-VersionLine {
+    if ($script:VerLabel) { $script:VerLabel.Text = Format-VersionLine }
 }
 
 function Say($t, $c = 'Gray') {
@@ -151,7 +210,7 @@ function Ask($q, $default) {
     if ([string]::IsNullOrWhiteSpace($a)) { return $default }
     return $a.Trim()
 }
-function Fail($t) { Say "`n[오류] $t" 'Red'; throw $t }
+function Fail($t) { Say "`n$(L 'ErrPrefix') $t" 'Red'; throw $t }
 
 # Download a file. In the window it runs in the background so the window keeps drawing and shows the size so far.
 function Save-Url([string]$Url, [string]$OutFile, $Headers) {
@@ -262,12 +321,12 @@ function Refresh-PythonEnvironment {
 }
 
 function Install-Python315 {
-    Say 'Python 3.15 is not available. Installing Python 3.15 automatically...' 'Yellow'
+    Say (L 'PyInstalling') 'Yellow'
     $installManager = Get-Command py.exe -ErrorAction SilentlyContinue
     if (-not $installManager) { $installManager = Get-Command py -ErrorAction SilentlyContinue }
 
     if ($installManager) {
-        Say 'Using Python install manager: py install 3.15'
+        Say (L 'PyManager')
         if ($script:Form) {
             $p = Start-Process -FilePath $installManager.Source -ArgumentList @('install', '3.15') -WindowStyle Hidden -PassThru
             Wait-ProcessUI $p
@@ -281,46 +340,44 @@ function Install-Python315 {
             $found = Find-Python315
             if ($found) { return $found }
         }
-        Say "Python install manager did not provide a working Python 3.15 (exit code: $managerExit)." 'Yellow'
+        Say ((L 'PyManagerFail') -f $managerExit) 'Yellow'
     }
 
     # Fallback to the official python.org 64-bit installer, not a third-party
     # package source. The installer is downloaded to TEMP and verified by exit.
     $installer = Join-Path $env:TEMP 'python-3.15.3-amd64.exe'
     $installerUrl = 'https://www.python.org/ftp/python/3.15.3/python-3.15.3-amd64.exe'
-    Say 'Downloading the official Python 3.15.3 installer from python.org...'
+    Say (L 'PyDownload')
     try {
         [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
         Save-Url $installerUrl $installer $null
         if (-not (Test-Path -LiteralPath $installer) -or (Get-Item -LiteralPath $installer).Length -lt 10MB) {
-            Fail 'The official Python 3.15.3 installer download is incomplete.'
+            Fail (L 'ErrPyIncomplete')
         }
-        Say 'Installing Python 3.15.3...'
+        Say (L 'PyRun')
         $process = Start-Process -FilePath $installer -ArgumentList @('/quiet','InstallAllUsers=0','PrependPath=1','Include_launcher=1','Include_tcltk=1','Include_test=0') -PassThru
         Wait-ProcessUI $process
-        if ($process.ExitCode -ne 0) { Fail "Python 3.15.3 installer returned exit code $($process.ExitCode)." }
+        if ($process.ExitCode -ne 0) { Fail ((L 'ErrPyExit') -f $process.ExitCode) }
         Refresh-PythonEnvironment
         Start-Sleep -Seconds 3
         $found = Find-Python315
         if ($found) { return $found }
     } catch {
-        Fail ("Python 3.15 automatic installation failed: " + $_.Exception.Message)
+        Fail ((L 'ErrPyAuto') -f $_.Exception.Message)
     } finally {
         Remove-Item -LiteralPath $installer -Force -ErrorAction SilentlyContinue
     }
-    Fail 'Python 3.15 installation finished, but a working Python 3.15 with tkinter could not be detected.'
+    Fail (L 'ErrPyRequired')
 }
 
 # ------------------------------------------------------------------ the installation itself
 # Returns @{ Dir; Version; Pyw }. Throws on any error (the window shows it, the console trap logs it).
 function Invoke-Setup([string]$dir, [bool]$MakeShortcuts) {
-    Say 'ESYS_OpenLauncher_Free 설치 프로그램' 'Cyan'
-    Say 'Installer build: v0.5.1' 'DarkGray'
-    Say '버전: GitHub 최신 커밋'
-    Say "저장소: $RepoUrl"
-    Say "설치 폴더: $dir"
+    Say ((L 'LogHeader') -f $SetupVersion) 'Cyan'
+    Say ((L 'LogRepo') -f $RepoUrl)
+    Say ((L 'LogFolder') -f $dir)
     Set-Progress 3
-    if (Test-Path (Join-Path $dir '.git')) { Fail 'Git으로 복제한 폴더입니다. 해당 폴더에서는 git pull로 업데이트하세요.' }
+    if (Test-Path (Join-Path $dir '.git')) { Fail (L 'ErrGit') }
 
     # Recognize an existing launcher installation even if one of its main files
     # was removed or damaged. This allows repair/upgrade without rejecting it.
@@ -340,23 +397,26 @@ function Invoke-Setup([string]$dir, [bool]$MakeShortcuts) {
             $dir = "$baseDir-$suffix"
             $suffix++
         } while (Test-Path -LiteralPath $dir)
-        Say '기존 폴더에 다른 파일이 있어 안전하게 새 설치 폴더를 선택했습니다.' 'Yellow'
-        Say "새 설치 위치: $dir" 'Yellow'
+        Say ((L 'NewFolder') -f $dir) 'Yellow'
     }
+    $script:InstalledVersion = Get-InstalledVersion $dir
+    if (-not $script:NewVersion -and $env:OCM_SETUP_TAG) { $script:NewVersion = $env:OCM_SETUP_TAG }
+    Update-VersionLine
+    Say (Format-VersionLine)
 
     # Python 3.12/winget fallback removed. This installer requires Python 3.15 only.
-    Say 'Python 3.15 확인 중...'
+    Say (L 'PyCheck')
     $py = Find-Python315
     if (-not $py) {
         $py = Install-Python315
     }
     if (-not $py -or -not (Test-Python315 -Exe $py)) {
-        Fail 'A working Python 3.15 installation with tkinter is required.'
+        Fail (L 'ErrPyRequired')
     }
 
     $pyw = Join-Path (Split-Path $py) 'pythonw.exe'
     if (-not (Test-Path -LiteralPath $pyw)) { $pyw = $py }
-    Say "Python 3.15: $py"
+    Say ((L 'PyFound') -f $py)
     Set-Progress 15
 
     $tmp = Join-Path $env:TEMP ("esys-openlauncher-setup-" + [guid]::NewGuid().ToString('N'))
@@ -369,83 +429,85 @@ function Invoke-Setup([string]$dir, [bool]$MakeShortcuts) {
         $GitHubHeaders = Get-GitHubHeaders
 
         if (-not $env:OCM_SETUP_ZIP) {
-            Say 'GitHub 저장소 인증 및 접근 권한 확인 중...'
+            Say (L 'GhCheck')
             try {
                 $null = Invoke-RestMethod -Uri $ApiUrl -Headers $GitHubHeaders -UseBasicParsing
             } catch {
                 $statusCode = 0
                 try { $statusCode = [int]$_.Exception.Response.StatusCode } catch { }
                 if ($statusCode -eq 401) {
-                    Fail "GitHub API 요청이 인증 오류로 거부되었습니다. 잠시 후 다시 시도하세요."
+                    Fail (L 'Err401')
                 } elseif ($statusCode -eq 403) {
-                    Fail "GitHub API 접근이 제한되었습니다. 잠시 후 다시 시도하거나 네트워크 연결을 확인하세요."
+                    Fail (L 'Err403')
                 } elseif ($statusCode -eq 404) {
-                    Fail "저장소가 없거나 공개 저장소를 찾을 수 없습니다. 저장소 주소와 공개 설정을 확인하세요."
+                    Fail (L 'Err404')
                 } else {
-                    Fail ("GitHub 저장소 확인에 실패했습니다. 네트워크와 인증 상태를 확인하세요. " + $_.Exception.Message)
+                    Fail ((L 'ErrRepo') -f $_.Exception.Message)
                 }
             }
         }
         Set-Progress 20
 
         if ($env:OCM_SETUP_ZIP) {
-            Say '지정한 ZIP 파일을 사용합니다.'
+            Say (L 'UseZip')
             Copy-Item $env:OCM_SETUP_ZIP $zip
         } elseif ($sourceCommit) {
-            if ($env:OCM_SETUP_BRANCH -notin @('main', 'v0-testing')) { Fail '허용되지 않은 업데이트 브랜치입니다.' }
-            if ($sourceCommit -notmatch '^[0-9a-fA-F]{40}$') { Fail 'GitHub 커밋 SHA 형식이 올바르지 않습니다.' }
-            Say "GitHub 커밋 $($sourceCommit.Substring(0,8)) 다운로드 중..."
+            if ($env:OCM_SETUP_BRANCH -notin @('main', 'v0-testing')) { Fail (L 'ErrBranch') }
+            if ($sourceCommit -notmatch '^[0-9a-fA-F]{40}$') { Fail (L 'ErrSha') }
+            Say ((L 'DlCommit') -f $sourceCommit.Substring(0, 8))
             Save-Url "$ApiUrl/zipball/$sourceCommit" $zip $GitHubHeaders
-            if ((Get-Item -LiteralPath $zip).Length -lt 1024) { Fail 'GitHub에서 받은 소스 ZIP 파일이 너무 작습니다.' }
+            if ((Get-Item -LiteralPath $zip).Length -lt 1024) { Fail (L 'ErrSmall') }
         } elseif ($tag) {
             if ($tag -notmatch '^v0\.\d+\.\d+(-[0-9A-Za-z]+(\.[0-9A-Za-z]+)*)?$') {
-                Fail "지원하지 않는 버전 태그입니다: $tag"
+                Fail ((L 'ErrTag') -f $tag)
             }
-            Say "$tag 버전을 다운로드합니다."
+            Say ((L 'DlTag') -f $tag)
             try {
                 $tagResponse = Invoke-RestMethod -Uri "$ApiUrl/commits/$tag" -Headers $GitHubHeaders -UseBasicParsing
                 $sourceCommit = $tagResponse.sha
             } catch {
-                Fail ("GitHub 태그에 접근할 수 없습니다. 공개 저장소 접근이 실패했습니다. 인터넷 연결 또는 GitHub API 제한 여부를 확인하세요. " + $_.Exception.Message)
+                Fail ((L 'ErrTagAccess') -f $_.Exception.Message)
             }
             Save-Url "$ApiUrl/zipball/$tag" $zip $GitHubHeaders
-            if ((Get-Item -LiteralPath $zip).Length -lt 1024) { Fail 'GitHub에서 받은 소스 ZIP 파일이 너무 작습니다.' }
+            if ((Get-Item -LiteralPath $zip).Length -lt 1024) { Fail (L 'ErrSmall') }
         } else {
-            Say 'GitHub main 브랜치의 최신 소스를 확인하고 다운로드합니다.'
+            Say (L 'DlMain')
             try {
                 $commitResponse = Invoke-RestMethod -Uri "$ApiUrl/commits/main" -Headers $GitHubHeaders -UseBasicParsing
                 $sourceCommit = $commitResponse.sha
             } catch {
-                Fail ("GitHub main 브랜치에 접근할 수 없습니다. 비공개 저장소라면 'gh auth login'을 실행하거나 GH_TOKEN을 설정하세요. " + $_.Exception.Message)
+                Fail ((L 'ErrMain') -f $_.Exception.Message)
             }
-            if ($sourceCommit -notmatch '^[0-9a-fA-F]{40}$') { Fail 'GitHub 최신 커밋 정보를 확인하지 못했습니다.' }
+            if ($sourceCommit -notmatch '^[0-9a-fA-F]{40}$') { Fail (L 'ErrMainSha') }
             Save-Url "$ApiUrl/zipball/$sourceCommit" $zip $GitHubHeaders
-            if ((Get-Item -LiteralPath $zip).Length -lt 1024) { Fail 'GitHub에서 받은 소스 ZIP 파일이 너무 작습니다.' }
+            if ((Get-Item -LiteralPath $zip).Length -lt 1024) { Fail (L 'ErrSmall') }
         }
-        Say ('다운로드 완료 ({0:N1} MB)' -f ((Get-Item -LiteralPath $zip).Length / 1MB))
+        Say ((L 'DlDone') -f ((Get-Item -LiteralPath $zip).Length / 1MB))
         Set-Progress 60
 
-        Say '압축을 푸는 중...'
+        Say (L 'Extract')
         $extract = Join-Path $tmp 'extract'
         New-Item -ItemType Directory -Path $extract | Out-Null
         Add-Type -AssemblyName System.IO.Compression.FileSystem
         [System.IO.Compression.ZipFile]::ExtractToDirectory($zip, $extract)
         $entry = Get-ChildItem $extract -Filter 'openlauncher.py' -Recurse -File | Select-Object -First 1
-        if (-not $entry) { Fail '다운로드한 ZIP에서 openlauncher.py를 찾지 못했습니다.' }
+        if (-not $entry) { Fail ((L 'ErrMissingFile') -f 'openlauncher.py') }
         if (-not (Test-Path (Join-Path $entry.Directory.FullName 'launcher_start.py'))) {
-            Fail '다운로드한 소스에 launcher_start.py가 없습니다. GitHub 소스 패키지를 확인하세요.'
+            Fail ((L 'ErrMissingFile') -f 'launcher_start.py')
         }
         $new = $entry.Directory.FullName
-        $version = if (Test-Path (Join-Path $new 'VERSION')) { (Get-Content (Join-Path $new 'VERSION') -Raw).Trim() } else { 'v0.5.1' }
+        $version = if (Test-Path (Join-Path $new 'VERSION')) { (Get-Content (Join-Path $new 'VERSION') -Raw).Trim() } else { $SetupVersion }
+        $script:NewVersion = $version
+        Update-VersionLine
         Set-Progress 70
 
         # From here on files are replaced: a cancel now would leave a half-updated folder.
         if ($upgrade) {
-            Say "$version 업데이트 중... (workspace와 config.json은 보존됩니다.)" 'Yellow'
+            Say ((L 'Updating') -f $version) 'Yellow'
             $script:NoCancel = $true
             Get-ChildItem $dir -Force | Where-Object { $Keep -notcontains $_.Name } | Remove-Item -Recurse -Force
         } else {
-            Say "$version 설치 중..." 'Yellow'
+            Say ((L 'Installing') -f $version) 'Yellow'
             $script:NoCancel = $true
             New-Item -ItemType Directory $dir -Force | Out-Null
         }
@@ -461,9 +523,9 @@ function Invoke-Setup([string]$dir, [bool]$MakeShortcuts) {
             $installerFile = Join-Path $installerSource $installerName
             if (Test-Path -LiteralPath $installerFile -PathType Leaf) {
                 Copy-Item -LiteralPath $installerFile -Destination (Join-Path $dir $installerName) -Force
-                Say ("설치 폴더의 설치 파일 업데이트: " + $installerName)
+                Say ((L 'CopyInstaller') -f $installerName)
             } else {
-                Say ("설치 파일을 찾을 수 없어 건너뜁니다: " + $installerName) 'Yellow'
+                Say ((L 'SkipInstaller') -f $installerName) 'Yellow'
             }
         }
         # Refresh the installation timestamp on every successful install or launcher update.
@@ -472,16 +534,16 @@ function Invoke-Setup([string]$dir, [bool]$MakeShortcuts) {
         $installDateUtc = [DateTime]::UtcNow
         $installDateUtc.ToString('o', [Globalization.CultureInfo]::InvariantCulture) |
             Set-Content -LiteralPath $installStamp -Encoding ASCII
-        Say ("설치/업데이트 날짜 갱신: " + $installDateUtc.ToLocalTime().ToString('yyyy-MM-dd'))
+        Say ((L 'Stamp') -f $installDateUtc.ToLocalTime().ToString('yyyy-MM-dd'))
         if ($sourceCommit -and $sourceCommit -match '^[0-9a-fA-F]{40}$') {
             Set-Content -LiteralPath (Join-Path $dir '.source_commit') -Value $sourceCommit.ToLowerInvariant() -Encoding ASCII
         }
         Get-ChildItem $dir -Recurse -File | Unblock-File -ErrorAction SilentlyContinue
         $iconScript = Join-Path $dir 'assets\make_icon.py'
         if (Test-Path $iconScript) {
-            Say 'ESYS 아이콘 생성 중...'
+            Say (L 'Icon')
             & $py $iconScript
-            if ($LASTEXITCODE -ne 0) { Say '아이콘 생성에 실패했습니다. 런처 실행 시 다시 생성합니다.' 'Yellow' }
+            if ($LASTEXITCODE -ne 0) { Say (L 'IconFail') 'Yellow' }
         }
         Set-Progress 94
     } finally {
@@ -502,11 +564,11 @@ function Invoke-Setup([string]$dir, [bool]$MakeShortcuts) {
             $lnk.Description = 'ESYS_OpenLauncher_Free - ESYS Edition'
             $lnk.Save()
         }
-        Say '바탕 화면 및 시작 메뉴 바로가기를 만들었습니다.'
+        Say (L 'ShortcutsMade')
     }
     Set-Progress 100
-    Say "설치 완료: ESYS_OpenLauncher_Free $version" 'Green'
-    Say "설치 위치: $dir"
+    Say ((L 'DoneLog') -f $version) 'Green'
+    Say ((L 'Location') -f $dir)
     return @{ Dir = $dir; Version = $version; Pyw = $pyw }
 }
 
@@ -528,6 +590,25 @@ function Save-Snapshot([string]$suffix) {
 function P($x, $y) { return New-Object System.Drawing.Point([int]($x * $script:Scale), [int]($y * $script:Scale)) }
 function Z($w, $h) { return New-Object System.Drawing.Size([int]($w * $script:Scale), [int]($h * $script:Scale)) }
 
+# A font for the window's language (CJK scripts read best in their own UI font), else Segoe UI.
+function Get-UiFontName {
+    $wanted = switch ($Langs[$LangIdx]) {
+        'ko' { @('Malgun Gothic') }
+        'ja' { @('Yu Gothic UI', 'Meiryo UI', 'MS UI Gothic') }
+        'zh' { @('Microsoft YaHei UI', 'Microsoft YaHei', 'SimSun') }
+        default { @('Segoe UI') }
+    }
+    foreach ($name in $wanted) {
+        try {
+            $f = New-Object System.Drawing.Font($name, 9)
+            $ok = $f.Name -eq $name
+            $f.Dispose()
+            if ($ok) { return $name }
+        } catch { }
+    }
+    return [System.Drawing.SystemFonts]::MessageBoxFont.Name
+}
+
 function Show-SetupWindow {
     try {
         Add-Type -Namespace OcmSetup -Name Dpi -MemberDefinition '[DllImport("user32.dll")] public static extern bool SetProcessDPIAware();'
@@ -542,16 +623,18 @@ function Show-SetupWindow {
         $g.Dispose()
     } catch { }
     $update = $Quiet
-    $font = New-Object System.Drawing.Font('Malgun Gothic', 9)
+    $fontName = Get-UiFontName
+    $font = New-Object System.Drawing.Font($fontName, 9)
     $form = New-Object System.Windows.Forms.Form
-    $form.Text = if ($update) { L 'TitleUpdate' } else { L 'TitleInstall' }
+    $heading = if ($update) { L 'TitleUpdate' } else { L 'TitleInstall' }
+    $form.Text = "$heading $SetupVersion"
     $form.AutoScaleMode = 'None'
     $form.Font = $font
     $form.FormBorderStyle = 'FixedDialog'
     $form.MaximizeBox = $false
     $form.StartPosition = 'CenterScreen'
-    $H = if ($update) { 380 } else { 480 }
-    $form.ClientSize = (Z (640) ($H))
+    $H = if ($update) { 410 } else { 510 }
+    $form.ClientSize = (Z 640 $H)
     $form.BackColor = [System.Drawing.Color]::White
     try {
         $iconPath = Join-Path $default 'assets\openlauncher.ico'
@@ -559,36 +642,51 @@ function Show-SetupWindow {
     } catch { }
 
     $title = New-Object System.Windows.Forms.Label
-    $title.Text = $form.Text
-    $title.Font = New-Object System.Drawing.Font('Malgun Gothic', 15, [System.Drawing.FontStyle]::Bold)
-    $title.Location = (P (24) (18))
-    $title.Size = (Z (592) (34))
+    $title.Text = $heading
+    $title.Font = New-Object System.Drawing.Font($fontName, 15, [System.Drawing.FontStyle]::Bold)
+    $title.Location = (P 24 18)
+    $title.Size = (Z 592 34)
+    $title.AutoEllipsis = $true
     $form.Controls.Add($title)
     $intro = New-Object System.Windows.Forms.Label
     $intro.Text = if ($update) { L 'IntroUpdate' } else { L 'Intro' }
     $intro.ForeColor = [System.Drawing.Color]::DimGray
-    $intro.Location = (P (26) (56))
-    $intro.Size = (Z (590) (40))
+    $intro.Location = (P 26 56)
+    $intro.Size = (Z 590 40)
     $form.Controls.Add($intro)
+    $verLabel = New-Object System.Windows.Forms.Label
+    $verLabel.ForeColor = [System.Drawing.Color]::FromArgb(0, 90, 158)
+    $verLabel.Location = (P 26 100)
+    $verLabel.Size = (Z 590 22)
+    $verLabel.AutoEllipsis = $true
+    $form.Controls.Add($verLabel)
+    $script:VerLabel = $verLabel
+    $script:InstalledVersion = Get-InstalledVersion $default
+    $script:NewVersion = $env:OCM_SETUP_TAG
+    Update-VersionLine
 
-    $y = 100
+    $y = 132
     $folderBox = $null; $shortcutBox = $null; $launchBox = $null; $browse = $null
     if (-not $update) {
         $folderLabel = New-Object System.Windows.Forms.Label
         $folderLabel.Text = L 'Folder'
-        $folderLabel.Font = New-Object System.Drawing.Font('Malgun Gothic', 9, [System.Drawing.FontStyle]::Bold)
-        $folderLabel.Location = (P (24) ($y))
+        $folderLabel.Font = New-Object System.Drawing.Font($fontName, 9, [System.Drawing.FontStyle]::Bold)
+        $folderLabel.Location = (P 24 $y)
         $folderLabel.AutoSize = $true
         $form.Controls.Add($folderLabel)
         $folderBox = New-Object System.Windows.Forms.TextBox
         $folderBox.Text = $default
-        $folderBox.Location = (P (24) (($y + 24)))
-        $folderBox.Size = (Z (478) (26))
+        $folderBox.Location = (P 24 ($y + 24))
+        $folderBox.Size = (Z 462 26)
+        $folderBox.Add_TextChanged({
+            $script:InstalledVersion = Get-InstalledVersion $folderBox.Text.Trim()
+            Update-VersionLine
+        })
         $form.Controls.Add($folderBox)
         $browse = New-Object System.Windows.Forms.Button
         $browse.Text = L 'Browse'
-        $browse.Location = (P (510) (($y + 22)))
-        $browse.Size = (Z (106) (29))
+        $browse.Location = (P 494 ($y + 22))
+        $browse.Size = (Z 122 29)
         $browse.Add_Click({
             $dlg = New-Object System.Windows.Forms.FolderBrowserDialog
             $dlg.Description = L 'PickFolder'
@@ -606,27 +704,27 @@ function Show-SetupWindow {
         $shortcutBox = New-Object System.Windows.Forms.CheckBox
         $shortcutBox.Text = L 'Shortcuts'
         $shortcutBox.Checked = $env:OCM_SETUP_NO_SHORTCUTS -ne '1'
-        $shortcutBox.Location = (P (26) (($y + 62)))
+        $shortcutBox.Location = (P 26 ($y + 62))
         $shortcutBox.AutoSize = $true
         $form.Controls.Add($shortcutBox)
         $launchBox = New-Object System.Windows.Forms.CheckBox
         $launchBox.Text = L 'Launch'
         $launchBox.Checked = $env:OCM_SETUP_NO_LAUNCH -ne '1'
-        $launchBox.Location = (P (26) (($y + 88)))
+        $launchBox.Location = (P 26 ($y + 88))
         $launchBox.AutoSize = $true
         $form.Controls.Add($launchBox)
         $y += 124
     }
 
     $bar = New-Object System.Windows.Forms.ProgressBar
-    $bar.Location = (P (24) ($y))
-    $bar.Size = (Z (592) (20))
+    $bar.Location = (P 24 $y)
+    $bar.Size = (Z 592 20)
     $bar.Minimum = 0; $bar.Maximum = 100; $bar.MarqueeAnimationSpeed = 30
     $form.Controls.Add($bar)
     $status = New-Object System.Windows.Forms.Label
     $status.Text = if ($update) { '' } else { L 'Ready' }
-    $status.Location = (P (24) (($y + 26)))
-    $status.Size = (Z (592) (22))
+    $status.Location = (P 24 ($y + 26))
+    $status.Size = (Z 592 22)
     $status.AutoEllipsis = $true
     $form.Controls.Add($status)
     $logBox = New-Object System.Windows.Forms.TextBox
@@ -634,29 +732,31 @@ function Show-SetupWindow {
     $logBox.ReadOnly = $true
     $logBox.ScrollBars = 'Vertical'
     $logBox.BackColor = [System.Drawing.Color]::FromArgb(248, 248, 248)
-    $logBox.Font = New-Object System.Drawing.Font('Consolas', 8.5)
-    $logBox.Location = (P (24) (($y + 52)))
-    $logBox.Size = (Z (592) (($H - $y - 52 - 58)))
+    # Consolas has no CJK glyphs: Korean, Japanese and Chinese logs use the window's font
+    $logFont = if ($Langs[$LangIdx] -in @('ko', 'ja', 'zh')) { $fontName } else { 'Consolas' }
+    $logBox.Font = New-Object System.Drawing.Font($logFont, 8.5)
+    $logBox.Location = (P 24 ($y + 52))
+    $logBox.Size = (Z 592 ($H - $y - 52 - 58))
     $form.Controls.Add($logBox)
 
     $btnY = $H - 44
     $openLog = New-Object System.Windows.Forms.Button
     $openLog.Text = L 'OpenLog'
-    $openLog.Location = (P (24) ($btnY))
-    $openLog.Size = (Z (110) (30))
+    $openLog.Location = (P 24 $btnY)
+    $openLog.Size = (Z 140 30)
     $openLog.Visible = $false
     $openLog.Add_Click({ if (Test-Path -LiteralPath $SetupLog) { Start-Process notepad.exe -ArgumentList ('"' + $SetupLog + '"') } })
     $form.Controls.Add($openLog)
     $install = New-Object System.Windows.Forms.Button
     $install.Text = L 'Install'
-    $install.Location = (P (394) ($btnY))
-    $install.Size = (Z (106) (30))
+    $install.Location = (P 364 $btnY)
+    $install.Size = (Z 122 30)
     $install.Visible = -not $update
     $form.Controls.Add($install)
     $close = New-Object System.Windows.Forms.Button
     $close.Text = L 'Cancel'
-    $close.Location = (P (510) ($btnY))
-    $close.Size = (Z (106) (30))
+    $close.Location = (P 494 $btnY)
+    $close.Size = (Z 122 30)
     $close.Add_Click({ $form.Close() })
     $form.Controls.Add($close)
     $form.AcceptButton = $install
@@ -712,7 +812,7 @@ function Show-SetupWindow {
         } catch {
             $script:Failed = $true
             $msg = $_.Exception.Message
-            Write-Host "[설치 오류] $msg" -ForegroundColor Red
+            Write-Host "$(L 'ErrPrefix') $msg" -ForegroundColor Red
             $logBox.AppendText("[" + (L 'Failed') + "] " + $msg + "`r`n")
             $status.Text = (L 'Failed') + ': ' + $msg
             $status.ForeColor = [System.Drawing.Color]::Firebrick
@@ -760,9 +860,9 @@ if ($Gui) {
     exit 0
 }
 
-$dir = [IO.Path]::GetFullPath((Ask '설치 폴더' $default))
+$dir = [IO.Path]::GetFullPath((Ask (L 'Folder') $default))
 $result = Invoke-Setup $dir ($env:OCM_SETUP_NO_SHORTCUTS -ne '1')
-if ($env:OCM_SETUP_NO_LAUNCH -ne '1' -and ((Ask '지금 런처를 실행할까요? (y/n)' 'y') -match '^[yY]')) {
+if ($env:OCM_SETUP_NO_LAUNCH -ne '1' -and ((Ask (L 'AskLaunch') 'y') -match '^[yY]')) {
     Start-Launcher $result
 }
 if ($TranscriptStarted) {

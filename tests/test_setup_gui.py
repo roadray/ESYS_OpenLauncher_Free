@@ -26,8 +26,21 @@ class SetupWindow(unittest.TestCase):
         for guard in ("OCM_SETUP_NOGUI", "GITHUB_ACTIONS", "UserInteractive"):
             self.assertIn(guard, text)
         self.assertNotIn("GetNewClosure", text)  # closures lose the script's functions and $script: state
-        for lang in ("ko", "en"):
-            self.assertRegex(text, r"\n    %s = @\{" % lang)
+
+    def test_every_text_has_all_languages(self):
+        """Each window/log text has a column per launcher language, and every text the script uses exists."""
+        text = read(PS1).decode("utf-8-sig").replace("\r\n", "\n")
+        langs = re.search(r"\$Langs = @\(([^)]*)\)", text).group(1)
+        self.assertEqual(re.findall(r"'(\w+)'", langs), ["en", "ko", "ja", "zh", "es", "fr", "ru", "de"])
+        rows = dict(re.findall(r"(?m)^    (\w+) = @\((.*)\)$", text))
+        self.assertGreater(len(rows), 60)
+        for key, cols in rows.items():
+            n = len(re.findall(r"'(?:[^']|'')*'|\"[^\"]*\"", cols))
+            self.assertEqual(n, 1 if key == "PyFound" else 8, key)
+        used = {k for k in re.findall(r"\bL '(\w+)'", text)}
+        self.assertEqual(used - set(rows), set())
+        self.assertIn("CurrentUICulture", text)               # follows the Windows display language
+        self.assertIn("$SetupVersion = 'v", text)              # the window shows the setup version
 
     def test_bat_relaunches_minimized_except_ci_and_updates(self):
         text = read(BAT).decode("utf-8")
