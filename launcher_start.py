@@ -66,9 +66,7 @@ def main() -> int:
             raise RuntimeError("Missing launcher components: " + ", ".join(missing))
         return 0
 
-    openlauncher.appicon.set_app_id()
-    openlauncher.OpenLauncher().mainloop()
-    return 0
+    return openlauncher.run()   # one launcher at a time: a second start says so and shows the open window
 
 
 if __name__ == "__main__":

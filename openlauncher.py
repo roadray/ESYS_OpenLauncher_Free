@@ -25,6 +25,7 @@ import appicon  # noqa: E402
 import ui_theme as ui  # noqa: E402
 import i18n  # noqa: E402
 import uninstall  # noqa: E402
+import single_instance  # noqa: E402
 
 i18n.set_language(config.load().get("ui_language", "ko"))
 i18n.install()  # language is selected in Settings and shared with E-Sys tools
@@ -1000,7 +1001,9 @@ class OpenLauncher(tk.Tk):
         threading.Thread(target=work, daemon=True).start()
 
     def restart(self):
-        subprocess.Popen([pythonw(), os.path.join(ROOT, "openlauncher.py")], cwd=ROOT)
+        # the new launcher waits for this one to close (one launcher at a time, single_instance.py)
+        env = dict(os.environ, **{single_instance.RESTART_ENV: "1"})
+        subprocess.Popen([pythonw(), os.path.join(ROOT, "openlauncher.py")], cwd=ROOT, env=env)
         self.after(200, self.destroy)
 
     def force_launcher_update(self):
@@ -1450,6 +1453,16 @@ def esys_running():
         return False
 
 
-if __name__ == "__main__":
+def run():
+    """Start the launcher window: the one entry for openlauncher.py, launcher_start.py (desktop shortcut) and the exe."""
     appicon.set_app_id()
+    if not single_instance.acquire():          # already running: say so, show that window, open no second one
+        single_instance.tell_already_running(i18n.tr)
+        return 0
+    os.environ.pop(single_instance.RESTART_ENV, None)
     OpenLauncher().mainloop()
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(run())

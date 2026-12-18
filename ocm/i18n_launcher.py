@@ -6,6 +6,15 @@ PATTERNS cover texts with a number or a name in them, FRAGMENTS pieces of longer
 LANGS = ("ko", "ja", "zh", "es", "fr", "ru", "de")
 
 TABLE = [
+    # second start while the launcher is open (single_instance.py) -------------------------------------------
+    ("ESYS_OpenLauncher_Free is already running.", "ESYS_OpenLauncher_Free가 이미 실행 중입니다.",
+     "ESYS_OpenLauncher_Free はすでに実行中です。", "ESYS_OpenLauncher_Free 已在运行。",
+     "ESYS_OpenLauncher_Free ya se está ejecutando.", "ESYS_OpenLauncher_Free est déjà en cours d’exécution.",
+     "ESYS_OpenLauncher_Free уже запущен.", "ESYS_OpenLauncher_Free läuft bereits."),
+    ("The window that is already open is brought to the front.", "이미 열려 있는 창을 앞으로 가져옵니다.",
+     "すでに開いているウィンドウを前面に表示します。", "将已打开的窗口显示到最前面。",
+     "Se traerá al frente la ventana que ya está abierta.", "La fenêtre déjà ouverte va passer au premier plan.",
+     "Уже открытое окно будет выведено на передний план.", "Das bereits geöffnete Fenster wird in den Vordergrund geholt."),
     # pages ---------------------------------------------------------------------------------------------------
     ("Home", "홈", "ホーム", "主页", "Inicio", "Accueil", "Главная", "Startseite"),
     ("Settings", "설정", "設定", "设置", "Configuración", "Paramètres", "Настройки", "Einstellungen"),
