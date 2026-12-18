@@ -1,7 +1,7 @@
 ﻿$ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
-# Installer script revision: v0.7.4
-$SetupVersion = 'v0.7.4'
+# Installer script revision: v0.7.5
+$SetupVersion = 'v0.7.5'
 # Shows a setup window (folder, shortcuts, versions, progress, log) in the Windows display language. Without a desktop
 # (CI) or with OCM_SETUP_NOGUI=1 it runs in the console. Environment: OCM_SETUP_DIR, OCM_SETUP_QUIET (update: no
 # questions), OCM_SETUP_ZIP, OCM_SETUP_TAG, OCM_SETUP_COMMIT + OCM_SETUP_BRANCH, OCM_SETUP_NO_SHORTCUTS,
@@ -35,7 +35,6 @@ $Texts = @{
     Cancelled = @('Setup was cancelled.', '설치를 취소했습니다.', 'セットアップをキャンセルしました。', '已取消安装。', 'Se canceló la instalación.', "L'installation a été annulée.", 'Установка отменена.', 'Die Installation wurde abgebrochen.')
     Downloaded = @('Downloading... {0:N1} MB', '다운로드 중... {0:N1} MB', 'ダウンロード中... {0:N1} MB', '正在下载... {0:N1} MB', 'Descargando... {0:N1} MB', 'Téléchargement... {0:N1} Mo', 'Загрузка... {0:N1} МБ', 'Download... {0:N1} MB')
     NeedFolder = @('Enter an install folder.', '설치 폴더를 입력하세요.', 'インストール先フォルダーを入力してください。', '请输入安装文件夹。', 'Indica una carpeta de instalación.', "Indiquez un dossier d'installation.", 'Укажите папку установки.', 'Bitte einen Installationsordner angeben.')
-    VerSetup = @('Setup {0}', '설치 프로그램 {0}', 'セットアップ {0}', '安装程序 {0}', 'Instalador {0}', "Programme d'installation {0}", 'Установщик {0}', 'Setup {0}')
     VerInstalled = @('Installed: {0}', '현재 설치: {0}', 'インストール済み: {0}', '已安装: {0}', 'Instalada: {0}', 'Installée : {0}', 'Установлена: {0}', 'Installiert: {0}')
     VerNew = @('New: {0}', '새 버전: {0}', '新しいバージョン: {0}', '新版本: {0}', 'Nueva: {0}', 'Nouvelle : {0}', 'Новая: {0}', 'Neu: {0}')
     VerNone = @('none', '없음', 'なし', '无', 'ninguna', 'aucune', 'нет', 'keine')
@@ -143,6 +142,12 @@ $RepoUrl = 'https://github.com/roadray/ESYS_OpenLauncher_Free'
 $ApiUrl = 'https://api.github.com/repos/roadray/ESYS_OpenLauncher_Free'
 $Quiet = $env:OCM_SETUP_QUIET -eq '1'
 $Keep = @('workspace', 'config.json', '.installed_at')
+# Not needed to run the launcher (development, docs pictures, build/release scripts): not copied into the install.
+# Must match SKIP in installer/build_release.py. An upgrade removes them from older installs (everything but $Keep is
+# replaced). docs\EXAMPLE_edits.tsv and docs\BC_EDITOR.md stay: the BimmerCode Backup Editor uses them.
+$SkipInstall = @('tests', '.github', 'installer', 'CONTRIBUTING.md', '.gitignore', '.gitattributes')
+$SkipInstallPaths = @('docs\images', 'docs\make_coverage_chart.py', 'assets\openlauncher.gif', 'assets\kofi-16.png',
+                      'assets\make_icon.py')
 $default = if ($env:OCM_SETUP_DIR) { $env:OCM_SETUP_DIR } else { Join-Path $env:LOCALAPPDATA 'ESYS_OpenLauncher_Free' }
 
 # ------------------------------------------------------------------ window or console
@@ -191,7 +196,8 @@ function Get-InstalledVersion([string]$dir) {
 function Format-VersionLine {
     $installed = if ($script:InstalledVersion) { $script:InstalledVersion } else { L 'VerNone' }
     $new = if ($script:NewVersion) { $script:NewVersion } else { L 'VerPending' }
-    return ((L 'VerSetup') -f $SetupVersion) + '      ' + ((L 'VerInstalled') -f $installed) + '   →   ' + ((L 'VerNew') -f $new)
+    # installed -> new only: the installer's own version is in the window title
+    return ((L 'VerInstalled') -f $installed) + '   →   ' + ((L 'VerNew') -f $new)
 }
 function Update-VersionLine {
     if ($script:VerLabel) { $script:VerLabel.Text = Format-VersionLine }
@@ -519,9 +525,13 @@ function Invoke-Setup([string]$dir, [bool]$MakeShortcuts) {
             New-Item -ItemType Directory $dir -Force | Out-Null
         }
         Set-Progress 75
-        Get-ChildItem $new -Force | Where-Object { $Keep -notcontains $_.Name } | ForEach-Object {
+        Get-ChildItem $new -Force | Where-Object { $Keep -notcontains $_.Name -and $SkipInstall -notcontains $_.Name } | ForEach-Object {
             Copy-Item -LiteralPath $_.FullName -Destination $dir -Recurse -Force
             Pump
+        }
+        foreach ($skip in $SkipInstallPaths) {
+            $skipPath = Join-Path $dir $skip
+            if (Test-Path -LiteralPath $skipPath) { Remove-Item -LiteralPath $skipPath -Recurse -Force }
         }
         Set-Progress 88
         # Also place the current installer scripts in the launcher install root for easy access.

@@ -2,7 +2,7 @@
 
 **ESYS_OpenLauncher_Free** is a free, open-source launcher for BMW E-Sys. It restores readable coding names in F- and G-chassis CAFDs using your own psdzdata and community-maintained definitions, and adds a set of useful tools directly inside E-Sys.
 
-**Version:** `v0.7.4` · **Source / latest updates:** [GitHub main branch](https://github.com/roadray/ESYS_OpenLauncher_Free/tree/main) · **Releases:** [GitHub Releases](https://github.com/roadray/ESYS_OpenLauncher_Free/releases)
+**Version:** `v0.7.5` · **Source / latest updates:** [GitHub main branch](https://github.com/roadray/ESYS_OpenLauncher_Free/tree/main) · **Releases:** [GitHub Releases](https://github.com/roadray/ESYS_OpenLauncher_Free/releases)
 
 **v0.1.4 maintenance update:** preserves Java 9+ module-access options from the installed `E-Sys.bat` when launching newer E-Sys / Java runtimes. The setup PowerShell script is saved with a UTF-8 BOM for Windows PowerShell 5.1 Korean text, and setup errors now return a non-zero exit code.
 
@@ -328,3 +328,5 @@ Code: MIT ([LICENSE](LICENSE)). Names in `names\`: CC0 ([names/LICENSE](names/LI
 **v0.7.3:** Cheat sheets without restarting E-Sys: the Cheat Sheet window reads the cheat sheet folder from the launcher's config.json, so a folder set or changed in the launcher's Settings is used by Refresh, and about every 5 s the window notices a changed folder or changed / added XML files and reads them again by itself.
 
 **v0.7.4:** Changing the language in Settings no longer restarts the launcher: the window is rebuilt in place in the new language (same page, log and update states kept), and E-Sys's Cheat Sheet window reads `ui_language` from config.json and switches within a few seconds, without restarting E-Sys.
+
+**v0.7.5:** Setup installs only what the launcher needs: tests, .github, installer\, CONTRIBUTING.md, docs\images and unused pictures/tools in assets\ are no longer copied (and an update removes them from older installs; config.json and workspace\ stay). The release zip leaves out the same files. The setup window's version line shows only installed -> new version (the installer's own version stays in the title).

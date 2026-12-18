@@ -104,4 +104,8 @@ jobs:
           if (-not (Test-Path (Join-Path $install "openlauncher.py"))) { throw "Installer did not install openlauncher.py" }
           if (-not (Test-Path (Join-Path $install ".source_commit"))) { throw "Installer did not record source commit" }
           if (-not (Test-Path (Join-Path $install "assets/openlauncher.ico"))) { throw "Installer did not generate ESYS icon" }
+          if (-not (Test-Path (Join-Path $install "docs/EXAMPLE_edits.tsv"))) { throw "Installer dropped docs/EXAMPLE_edits.tsv (Backup Editor needs it)" }
+          foreach ($skip in @("tests", ".github", "installer", "CONTRIBUTING.md", "docs/images", "assets/openlauncher.gif")) {
+            if (Test-Path (Join-Path $install $skip)) { throw "Installer copied $skip, which an install does not need" }
+          }
           Write-Host "Installer integration test passed: $install"
