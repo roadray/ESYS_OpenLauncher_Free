@@ -847,7 +847,11 @@
     var hdr = fp.getHeader();
     var mainSeries = (hdr && hdr.getMainSeries()) ? String(hdr.getMainSeries()) : SERIES;
     var fpFile = fpXmlFile(mainSeries);
-    var stateKey = fpFile ? String(fpFile.lastModified()) : "none";
+    var I18N = null;
+    try { I18N = System.getProperties().get("ocm.i18n"); } catch (eI) {}
+    function fpText(s) { try { return I18N && I18N.fpLabel ? String(I18N.fpLabel(s)) : s; } catch (eT) { return s; } }
+    // labelled again when the launcher's language changes
+    var stateKey = (fpFile ? String(fpFile.lastModified()) : "none") + "|" + (I18N && I18N.lang ? String(I18N.lang()) : "");
     if (!fpFile) requestFpDefinition(mainSeries);
 
     if (processedFps.containsKey(fp) && String(processedFps.get(fp)) === stateKey) {
@@ -878,8 +882,8 @@
       var cValStr = String(cat.getVal());
       var cDef = (fpDef && fpDef.categories[cValStr]) ? fpDef.categories[cValStr] : null;
       if (cDef && cDef.name) {
-        cat.setName(cDef.name);
-        cat.setNameEN(cDef.name);
+        cat.setName(fpText(cDef.name));
+        cat.setNameEN(fpText(cDef.name));
         catRenamed++;
       }
 
@@ -891,8 +895,8 @@
           var crValStr = String(crit.getVal());
           var crLabel = (cDef && cDef.crits[crValStr]) ? cDef.crits[crValStr] : null;
           if (crLabel) {
-            crit.setName(crLabel);
-            crit.setNameEN(crLabel);
+            crit.setName(fpText(crLabel));
+            crit.setNameEN(fpText(crLabel));
             critRenamed++;
           }
           sb.append('    <Crit val="' + crValStr + '" value="' + xmlEscape(crit.getValue()) + '" name="' + xmlEscape(crit.getName()) + '" nameEN="' + xmlEscape(crit.getNameEN()) + '" />\r\n');
@@ -1187,8 +1191,9 @@
   function isSaCodeNode(node) {
     try {
       var par = node.getParent(), puo = par ? uoOf(par) : null;
-      if (puo) return /\$SaCodes$/.test(String(puo.getClass().getName()));
-      return par ? /SALAPA/i.test(String(par)) : false;
+      // a code under SALAPA-Element, HO-Wort or E-Wort: all three have titles in the code table
+      if (puo) return /\$(Sa|Ho|E)Codes$/.test(String(puo.getClass().getName()));
+      return par ? /^(SALAPA|HO-?Wort|E-?Wort)/i.test(String(par)) : false;
     } catch (e) { return false; }
   }
   // "Options..." in the right-click menu of E-Sys's FA tree (its FalView's own addContextMenu): every option code,
@@ -1252,10 +1257,33 @@
     view.putClientProperty("ocm.faOptionsMenu", item);
     log("\"Options...\" added to the FA tree's right-click menu");
   }
+  var FA_TITLE_VERSION = "3";   // bump when the tree's titles change, so a hot reload puts the new renderer in
   function installFaTitleRenderer(tree) {
     try { addFaOptionsMenu(tree); } catch (eMenu) { log("FA options menu: " + eMenu); }
     var base = tree.getCellRenderer();
-    if (!base || base === tree.getClientProperty("ocm.faTitleRenderer")) return;
+    if (base && base === tree.getClientProperty("ocm.faTitleRenderer") &&
+        String(tree.getClientProperty("ocm.faTitleVersion") || "") !== FA_TITLE_VERSION) {
+      // ours, from an earlier agent.js: back to E-Sys's own renderer (an older one that didn't keep it stays
+      // underneath: its titles leave "code - title" rows alone)
+      base = tree.getClientProperty("ocm.faTitleBase") || base;
+      tree.putClientProperty("ocm.faTitleRenderer", null);
+    }
+    var lang = "";
+    try { var I18N = java.lang.System.getProperties().get("ocm.i18n"); lang = I18N && I18N.lang ? String(I18N.lang()) : ""; } catch (eL) {}
+    if (base && base === tree.getClientProperty("ocm.faTitleRenderer")) {
+      // titles in a new launcher language: rows measured for the old ones are measured again
+      if (String(tree.getClientProperty("ocm.faTitleLang") || "") !== lang) {
+        tree.putClientProperty("ocm.faTitleLang", lang);
+        try {
+          var m0 = tree.getModel();
+          if (typeof m0.nodeChanged === "function")
+            for (var r0 = 0; r0 < tree.getRowCount(); r0++) m0.nodeChanged(tree.getPathForRow(r0).getLastPathComponent());
+        } catch (eM0) {}
+      }
+      return;
+    }
+    if (!base) return;
+    tree.putClientProperty("ocm.faTitleLang", lang);
     var ourTip = null;   // the tooltip we put on the (shared) renderer label, taken off again on other rows
     var wrapper = new javax.swing.tree.TreeCellRenderer({
       getTreeCellRendererComponent: function (t, value, sel, exp, leaf, row, focus) {
@@ -1265,6 +1293,10 @@
           var code = lbl && leaf ? String(lbl.getText() || "").trim() : "";
           if (/^[0-9A-Z]{3,4}$/.test(code) && isSaCodeNode(value)) {
             var title = saTitles()[code];
+            try {   // in the launcher's language (esys/i18n.js), English if there's no translation
+              var I18N = java.lang.System.getProperties().get("ocm.i18n");
+              if (title && I18N && I18N.optTitle) title = String(I18N.optTitle(title));
+            } catch (eL) {}
             if (title) { lbl.setText(code + " - " + title); tip = code + " - " + title; }
           }
           // a long title runs past a narrow panel: the whole title shows when the mouse is on the row
@@ -1275,6 +1307,8 @@
       }
     });
     tree.putClientProperty("ocm.faTitleRenderer", wrapper);
+    tree.putClientProperty("ocm.faTitleBase", base);
+    tree.putClientProperty("ocm.faTitleVersion", FA_TITLE_VERSION);
     tree.setCellRenderer(wrapper);
     javax.swing.ToolTipManager.sharedInstance().registerComponent(tree);
     try {   // rows already shown keep the width measured for the bare code: measure them again for the title

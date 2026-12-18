@@ -29,7 +29,7 @@
     return c;
   }
   function tip(c, k) { if (I) return I.tip(c, k); c.setToolTipText(tr(k)); return c; }
-  function flagText(f) { return FLAG[f] ? tr(FLAG[f]) : f; }
+  function flagText(f, t) { return FLAG[f] ? (t || tr)(FLAG[f]) : f; }
   function applyOff() {
     return h.esysVersion !== undefined
       ? tr("Apply is off on E-Sys {0}: ESYS_OpenLauncher_Free wasn't tested with this version. Use Save FA as..., or tick \"Try anyway\" in ESYS_OpenLauncher_Free and restart E-Sys.", h.esysVersion || "?")
@@ -173,7 +173,7 @@
     Object.keys(byClass).forEach(function (k) {
       var b = byClass[k];
       if (b.codes.length < 2) return;
-      var names = b.codes.map(function (x) { return x + (d.codes[x] && d.codes[x].title ? " (" + d.codes[x].title + ")" : ""); });
+      var names = b.codes.map(function (x) { return x + (d.codes[x] && d.codes[x].title ? " (" + optT(d.codes[x].title) + ")" : ""); });
       items.push({ level: b.strict ? "bad" : "warn", text: tr("Conflict: only one {0} option at a time, but the FA has {1}.", k, names.join(", ")) });
       b.codes.forEach(function (x) { mark(x, b.strict ? "bad" : "warn", tr("conflicts with {0}", b.codes.filter(function (y) { return y !== x; }).join(", "))); });
     });
@@ -190,7 +190,7 @@
     ["ho", "e"].forEach(function (kind) {
       var list = st.series && d.series[st.series] ? d.series[st.series][kind === "ho" ? "HO" : "E"] || [] : [];
       Object.keys(st[kind]).forEach(function (w) {
-        if (list.length && list.indexOf(w) < 0 && !d.codes[w]) mark(w, "warn", tr(kind === "ho" ? "not a known HO-word for {0}" : "not a known E-word for {0}", st.series));
+        if (list.length && list.indexOf(w) < 0 && !d.codes[w]) mark(w, "warn", tr(kind === "ho" ? "not a known HO-Wort for {0}" : "not a known E-Wort for {0}", st.series));
       });
     });
     var bad = Object.keys(per).filter(function (k) { return per[k].level === "bad"; }).length;
@@ -326,7 +326,7 @@
     return (cafdIndex = idx);
   }
   function pad3(v) { var s = String(v); while (s.length < 3) s = "0" + s; return s; }
-  // target SVT for an FA id at an I-step: ECU:cafd -> {ecu, id, ver}
+  // target SVT for an FA id at an I-Step: ECU:cafd -> {ecu, id, ver}
   function targetCafds(id, iStep) {
     var pl = Java.type("com.bmw.esys.domain.psdz.PsdzLogic").getInstance(), out = {};
     var svt = pl.generateSvtTarget(id, iStep);
@@ -358,7 +358,7 @@
     }
     var S = { logic: null, list: null, id: null, base: null, st: null, result: null, onlyThis: true, iSteps: [] };
 
-    // --- top: source, type key, build date, I-step
+    // --- top: source, type key, build date, I-Step
     var top = new Sw.JPanel(new Awt.GridBagLayout());
     if (I) I.title(top, "FA / VO Helper (ESYS_OpenLauncher_Free)"); else top.setBorder(Sw.BorderFactory.createTitledBorder("FA / VO Helper (ESYS_OpenLauncher_Free)"));
     var src = say(new Sw.JLabel(), "No FA yet: read E-Sys's FA (Coding > Vehicle order) or open an FA file.");
@@ -371,7 +371,7 @@
     top.add(src, gbc(0, 0, 1, GBC.HORIZONTAL, 4)); top.add(bRead, gbc(4, 0, 0)); top.add(bOpen, gbc(5, 0, 0));
     top.add(say(new Sw.JLabel(), "Type key"), gbc(0, 1, 0)); top.add(tkBox, gbc(1, 1, 0.5, GBC.HORIZONTAL));
     top.add(say(new Sw.JLabel(), "Build date (MMYY)"), gbc(2, 1, 0)); top.add(dateField, gbc(3, 1, 0));
-    top.add(say(new Sw.JLabel(), "I-step"), gbc(4, 1, 0)); top.add(iStepBox, gbc(5, 1, 0));
+    top.add(say(new Sw.JLabel(), "I-Step"), gbc(4, 1, 0)); top.add(iStepBox, gbc(5, 1, 0));
     top.add(tkInfo, gbc(0, 2, 1, GBC.HORIZONTAL, 4)); top.add(only, gbc(4, 2, 0, GBC.NONE, 2));
     root.add(top, Awt.BorderLayout.NORTH);
 
@@ -432,7 +432,7 @@
       }));
       return col;
     }
-    var cSa = column("sa", "Options (SALAPA)"), cHo = column("ho", "HO-words"), cE = column("e", "E-words");
+    var cSa = column("sa", "Options (SALAPA)"), cHo = column("ho", "HO-Wort"), cE = column("e", "E-Wort");
     var lists = new Sw.JPanel(new Awt.GridLayout(1, 3, 6, 0));
     lists.add(cSa.panel); lists.add(cHo.panel); lists.add(cE.panel);
 
@@ -473,8 +473,8 @@
       var q = String(kind === "sa" ? cSa.search.getText() : kind === "ho" ? cHo.search.getText() : cE.search.getText()).trim().toLowerCase();
       function add(code, note, dim) {
         if (seen[code]) return;
-        var c = d.codes[code], title = c ? c.title : "";
-        if (q && code.toLowerCase().indexOf(q) < 0 && title.toLowerCase().indexOf(q) < 0) return;
+        var c = d.codes[code], title = c ? optT(c.title) : "", en = c ? c.title : "";
+        if (q && code.toLowerCase().indexOf(q) < 0 && title.toLowerCase().indexOf(q) < 0 && en.toLowerCase().indexOf(q) < 0) return;
         seen[code] = true;
         out.push({ code: code, title: title, note: note || "", dim: !!dim });
       }
@@ -500,7 +500,7 @@
       return rows.map(function (r) { return flagText(r.flag) + (r.from || r.to ? " " + fmtYm(r.from) + "–" + fmtYm(r.to) : ""); }).join("; ");
     }
     function counts() {
-      [[cSa, "Options (SALAPA)", "sa"], [cHo, "HO-words", "ho"], [cE, "E-words", "e"]].forEach(function (x) {
+      [[cSa, "Options (SALAPA)", "sa"], [cHo, "HO-Wort", "ho"], [cE, "E-Wort", "e"]].forEach(function (x) {
         var n = Object.keys(S.st[x[2]]).length;
         say(x[0].label, function () { return "<html><b>" + tr(x[1]) + "</b>  " + tr("{0} in this FA", n) + "</html>"; });
       });
@@ -543,11 +543,11 @@
       psdzHtml = function () { return ""; };
       loading = false;
       recheck();
-      // I-steps PsdZ offers for this FA (background: the first PsdZ call can take a moment)
+      // I-Steps PsdZ offers for this FA (background: the first PsdZ call can take a moment)
       iStepBox.setModel(new Sw.DefaultComboBoxModel(Java.to([tr("(working...)")], "java.lang.Object[]")));
       new java.lang.Thread(function () {
         var steps = [];
-        try { steps = possibleISteps(id); } catch (e) { log("FA Helper: I-steps: " + e); }
+        try { steps = possibleISteps(id); } catch (e) { log("FA Helper: I-Steps: " + e); }
         Sw.SwingUtilities.invokeLater(function () {
           iStepBox.setModel(new Sw.DefaultComboBoxModel(Java.to(steps.length ? steps : [tr("(none from PsdZ)")], "java.lang.Object[]")));
         });
@@ -622,7 +622,7 @@
       if (!S.st || !S.id) return;
       current();
       var iStep = String(iStepBox.getSelectedItem() || "");
-      if (!/^[A-Z0-9]{4}-\d\d-\d\d-\d{3}$/.test(iStep)) { say(status, "No I-step from PsdZ for this FA."); return; }
+      if (!/^[A-Z0-9]{4}-\d\d-\d\d-\d{3}$/.test(iStep)) { say(status, "No I-Step from PsdZ for this FA."); return; }
       bCafd.setEnabled(false); say(status, "Calculating the target SVT with PsdZ ({0})...", iStep);
       var st = JSON.parse(JSON.stringify(S.st)), base = S.base, list = S.list, pos = list.getId().indexOf(S.id);
       new java.lang.Thread(function () {
@@ -654,7 +654,7 @@
                      (cause[k] ? esc(tr(" (needed because of {0})", cause[k].join(", "))) : "") + ".</div>";
             });
             if (!miss.length) out += "<div style='color:#0b7a3e'>✓ " + esc(tr("Every CAFD this FA needs is in your psdzdata.")) + "</div>";
-            else out += "<div style='color:#555560'>• " + esc(tr("Usually an ECU your psdzdata doesn't carry for this I-step (e.g. coded with NCD 2.0 / newer data).")) + "</div>";
+            else out += "<div style='color:#555560'>• " + esc(tr("Usually an ECU your psdzdata doesn't carry for this I-Step (e.g. coded with NCD 2.0 / newer data).")) + "</div>";
             return out;
           };
           var nMiss = miss.length;
@@ -664,7 +664,7 @@
           var msg = String(e);
           html = function () {
             return "<div style='color:#b42318'>✗ " + esc(tr("PsdZ couldn't calculate a target SVT: {0}", msg.replace(/^.*Exception: /, "").substring(0, 300))) + "</div>" +
-                   (/C019/.test(msg) ? "<div style='color:#555560'>• " + esc(tr("C019 usually means your psdzdata doesn't know this type key at this I-step.")) + "</div>" : "");
+                   (/C019/.test(msg) ? "<div style='color:#555560'>• " + esc(tr("C019 usually means your psdzdata doesn't know this type key at this I-Step.")) + "</div>" : "");
           };
           note = function () { return tr("PsdZ check failed."); };
         }
@@ -750,10 +750,12 @@
     return st;
   }
   // the three code lists of an FA: which codes the tables have for each, and what to call it
+  // an option's title in the launcher's language, or in lang (the Options window's own choice)
+  function optT(en, lang) { return I && I.optTitle ? I.optTitle(en, lang) : (en || ""); }
   var KINDS = {
     sa: { name: "Options (SALAPA)", kinds: ["SA", ""], word: "options", onlyFor: "Only options for {0}", onlyFa: "Only options in the FA" },
-    ho: { name: "HO-Wort", kinds: ["HO"], word: "HO words", onlyFor: "Only HO words for {0}", onlyFa: "Only HO words in the FA" },
-    e:  { name: "E-Wort", kinds: ["E"], word: "E words", onlyFor: "Only E words for {0}", onlyFa: "Only E words in the FA" }
+    ho: { name: "HO-Wort", kinds: ["HO"], word: "HO-Wort", onlyFor: "Only HO-Wort for {0}", onlyFa: "Only HO-Wort in the FA" },
+    e:  { name: "E-Wort", kinds: ["E"], word: "E-Wort", onlyFor: "Only E-Wort for {0}", onlyFa: "Only E-Wort in the FA" }
   };
   function optionPicker(view, owner, key) {
     key = KINDS[key] ? key : "sa";
@@ -778,23 +780,27 @@
     var known = key === "sa" ? null : (st.series && d.series[st.series] ? d.series[st.series][key === "ho" ? "HO" : "E"] || [] : []);
     var forWhat = key === "sa" ? (st.tk || tr("the type key")) : (st.series || tr("the series"));
     var narrow = key === "sa" ? !!opts : !!(known && known.length);
+    var olang = I && I.lang ? I.lang() : "en";     // the window's language: the launcher's, or the one picked here
+    function tl() { return I && I.trL ? I.trL(olang) : tr; }
     function offer(c) {   // what the tables say about the code for this type key (series) and build date
-      if (key !== "sa") return known && known.indexOf(c) >= 0 ? tr("known for {0}", st.series) : (narrow ? "" : "?");
+      var t = tl();
+      if (key !== "sa") return known && known.indexOf(c) >= 0 ? t("known for {0}", st.series) : (narrow ? "" : "?");
       var rows = opts ? opts[c] : null;
       if (!rows) return opts ? "" : "?";
       var inTime = rows.filter(function (r) { return inWindow(r, st.ym); });
       var r = (inTime.length ? inTime : rows)[0];
-      return flagText(r.flag) + (inTime.length ? "" : tr(" (not in {0})", fmtYm(st.ym)));
+      return flagText(r.flag, t) + (inTime.length ? "" : t(" (not in {0})", fmtYm(st.ym)));
     }
+    function titleOf(c) { return d.codes[c] ? optT(d.codes[c].title, olang) : tl()("(not in the tables)"); }
     var data = codes.map(function (c) {
-      return Java.to([!!have[c], c, d.codes[c] ? d.codes[c].title : tr("(not in the tables)"), offer(c)], "java.lang.Object[]");
+      return Java.to([!!have[c], c, titleOf(c), offer(c)], "java.lang.Object[]");
     });
     var Model = Java.extend(Sw.table.DefaultTableModel, {
       getColumnClass: function (i) { return i === 0 ? java.lang.Boolean.class : java.lang.String.class; },
       isCellEditable: function (r, c) { return c === 0; }
     });
     var model = new Model(Java.to(data, "java.lang.Object[][]"),
-                          Java.to([tr("In FA"), tr("Code"), tr("Title"), tr("For {0}", forWhat)], "java.lang.Object[]"));
+                          Java.to(["FA", "Code", tr("Title"), tr("For {0}", forWhat)], "java.lang.Object[]"));
     var table = new Sw.JTable(model);
     table.setAutoCreateRowSorter(true);
     table.setRowHeight(Math.max(table.getRowHeight(), 22));
@@ -812,7 +818,8 @@
           if (onlyFa.isSelected() && !on) return false;
           if (onlyTk.isSelected() && !on && !String(e.getValue(3))) return false;
           if (!q) return true;
-          return (String(e.getValue(1)) + " " + String(e.getValue(2))).toLowerCase().indexOf(q) >= 0;
+          var code = String(e.getValue(1)), en = d.codes[code] ? d.codes[code].title : "";
+          return (code + " " + String(e.getValue(2)) + " " + en).toLowerCase().indexOf(q) >= 0;
         }
       }))());
     }
@@ -834,6 +841,25 @@
 
     var top = new Sw.JPanel(new Awt.FlowLayout(Awt.FlowLayout.LEFT, 8, 4));
     top.add(new Sw.JLabel(tr("Search:"))); top.add(search); top.add(onlyTk); top.add(onlyFa);
+    if (I && I.languages) {   // the titles in another of the launcher's languages, for this window only
+      var langs = I.languages(), lbox = new Sw.JComboBox(Java.to(langs.map(function (l) { return I.languageName(l); }), "java.lang.String[]"));
+      lbox.setSelectedIndex(Math.max(0, langs.indexOf(olang)));
+      lbox.addActionListener(function () {
+        var l = langs[lbox.getSelectedIndex()];
+        if (!l || l === olang) return;
+        olang = l;
+        for (var i = 0; i < model.getRowCount(); i++) {
+          var c = String(model.getValueAt(i, 1));
+          model.setValueAt(titleOf(c), i, 2);
+          model.setValueAt(offer(c), i, 3);
+        }
+        var cm2 = table.getColumnModel(), t = tl();   // the column names too
+        cm2.getColumn(0).setHeaderValue("FA"); cm2.getColumn(1).setHeaderValue("Code");
+        cm2.getColumn(2).setHeaderValue(t("Title")); cm2.getColumn(3).setHeaderValue(t("For {0}", forWhat));
+        table.getTableHeader().repaint();
+      });
+      top.add(new Sw.JLabel(tr("Title language:"))); top.add(lbox);
+    }
     var head = new Sw.JLabel("FA " + st.series + " " + st.tk + (t ? "  ·  " + describe(t) : "") + (st.ym ? "  ·  " + tr("built {0}", fmtYm(st.ym)) : "") +
                              "  (" + moduleName(lg) + ")");
     head.setBorder(Sw.BorderFactory.createEmptyBorder(6, 8, 2, 8));

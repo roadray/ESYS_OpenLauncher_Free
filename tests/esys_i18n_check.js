@@ -7,7 +7,17 @@ var logs = [];
 function log(s) { logs.push(String(s)); }
 function check(cond, what) { if (!cond) throw "check failed: " + what; }
 
-var I = load(new File(esys, "i18n.js").getPath())({ log: log, uiLanguage: "ko" });
+var I = load(new File(esys, "i18n.js").getPath())({ log: log, uiLanguage: "ko", dataDir: data });
+// option titles (data\fa\titles_i18n.tsv.gz): the launcher's language, or one asked for; English when not there
+check(I.optTitle("Steering-wheel heating") === "스티어링 휠 열선", "option title in Korean: " + I.optTitle("Steering-wheel heating"));
+check(I.optTitle("Steering-wheel heating", "de") === "Lenkradheizung", "option title in German");
+check(I.optTitle("Steering-wheel heating", "en") === "Steering-wheel heating", "option title in English");
+check(I.optTitle("no such option title") === "no such option title", "unknown title stays");
+check(I.fpLabel("Antrieb / Drive Type (ANTR)") === "Antrieb / 구동 방식 (ANTR)", "FP category: " + I.fpLabel("Antrieb / Drive Type (ANTR)"));
+check(I.fpLabel("SA248 Steering-wheel heating") === "SA248 스티어링 휠 열선", "FP option: " + I.fpLabel("SA248 Steering-wheel heating"));
+check(I.fpLabel("HO A105") === "HO A105", "other FP labels stay");
+check(I.trL("de")("known for {0}", "G030") !== I.tr("known for {0}", "G030"), "text in a language of its own");
+check(I.tr("Code") === "Code" && I.tr("I-Step") === "I-Step", "Code and I-Step stay English");
 check(I.tr("Read faults") === "고장 읽기", "Korean text: " + I.tr("Read faults"));
 check(I.tr("Reading {0} ({1} of {2})", "DME", 3, 9) === "DME 읽는 중 (9개 중 3)", "arguments: " + I.tr("Reading {0} ({1} of {2})", "DME", 3, 9));
 check(I.tr("not in the table at all") === "not in the table at all", "English for an unknown text");

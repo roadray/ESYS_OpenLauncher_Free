@@ -54,7 +54,6 @@
     "Search": ["검색", "検索", "搜索", "Buscar", "Rechercher", "Поиск", "Suchen"],
     "Search:": ["검색:", "検索:", "搜索：", "Buscar:", "Rechercher :", "Поиск:", "Suchen:"],
     "none": ["없음", "なし", "无", "ninguno", "aucun", "нет", "keine"],
-    "Code": ["코드", "コード", "代码", "Código", "Code", "Код", "Code"],
 
     // ---------------------------------------------------------------- Compare NCD
     "Compare Net Coding Data (ESYS_OpenLauncher_Free)": ["NCD(넷 코딩 데이터) 비교 (ESYS_OpenLauncher_Free)",
@@ -183,11 +182,9 @@
        "Options de cette clé de type seulement", "Только опции этого ключа типа", "Nur Optionen dieses Typschlüssels"],
     "Type key": ["형식키", "型式キー", "型号代码", "Clave de tipo", "Clé de type", "Ключ типа", "Typschlüssel"],
     "Build date (MMYY)": ["생산 날짜 (MMYY)", "製造年月 (MMYY)", "生产日期 (MMYY)", "Fecha de fabricación (MMAA)", "Date de production (MMAA)", "Дата выпуска (MMYY)", "Baudatum (MMJJ)"],
-    "I-step": ["I-스텝", "I ステップ", "I 级", "I-step", "I-step", "I-step", "I-Stufe"],
+    "I-Step": ["I-Step", "I-Step", "I-Step", "I-Step", "I-Step", "I-Step", "I-Step"],
     "Note": ["참고", "備考", "备注", "Nota", "Remarque", "Примечание", "Hinweis"],
     "Options (SALAPA)": ["옵션 (SALAPA)", "オプション (SALAPA)", "选装 (SALAPA)", "Opciones (SALAPA)", "Options (SALAPA)", "Опции (SALAPA)", "Optionen (SALAPA)"],
-    "HO-words": ["HO 워드", "HO ワード", "HO 字", "Palabras HO", "Mots HO", "Слова HO", "HO-Worte"],
-    "E-words": ["E 워드", "E ワード", "E 字", "Palabras E", "Mots E", "Слова E", "E-Worte"],
     "{0} in this FA": ["이 FA에 {0}개", "この FA に {0} 件", "此 FA 中 {0} 个", "{0} en este FA", "{0} dans ce FA", "в этом FA: {0}", "{0} in diesem FA"],
     "Check CAFDs (PsdZ)": ["CAFD 확인 (PsdZ)", "CAFD を確認 (PsdZ)", "检查 CAFD (PsdZ)", "Comprobar CAFD (PsdZ)", "Vérifier les CAFD (PsdZ)", "Проверить CAFD (PsdZ)", "CAFDs prüfen (PsdZ)"],
     "Apply to E-Sys FA": ["E-Sys FA에 적용", "E-Sys の FA に適用", "应用到 E-Sys FA", "Aplicar al FA de E-Sys", "Appliquer au FA d’E-Sys", "Применить к FA в E-Sys", "Auf E-Sys-FA anwenden"],
@@ -251,8 +248,8 @@
        "No se pudo leer el FA de E-Sys: {0}", "Impossible de lire le FA d’E-Sys : {0}", "Не удалось прочитать FA из E-Sys: {0}", "FA aus E-Sys konnte nicht gelesen werden: {0}"],
     "Back to the FA as read.": ["읽었을 때의 FA로 되돌렸습니다.", "読み取ったときの FA に戻しました。", "已恢复为读取时的 FA。", "Vuelta al FA tal como se leyó.",
        "Retour au FA tel qu’il a été lu.", "Возвращён FA в прочитанном виде.", "Zurück zum FA wie gelesen."],
-    "No I-step from PsdZ for this FA.": ["이 FA에 대한 PsdZ의 I-스텝이 없습니다.", "この FA に対する PsdZ の I ステップがありません。", "PsdZ 未提供此 FA 的 I 级。",
-       "PsdZ no da ningún I-step para este FA.", "PsdZ ne donne aucun I-step pour ce FA.", "PsdZ не дал I-step для этого FA.", "PsdZ liefert keine I-Stufe für dieses FA."],
+    "No I-Step from PsdZ for this FA.": ["이 FA에 대한 PsdZ의 I-Step이 없습니다.", "この FA に対する PsdZ の I-Stepがありません。", "PsdZ 未提供此 FA 的 I-Step。",
+       "PsdZ no da ningún I-Step para este FA.", "PsdZ ne donne aucun I-Step pour ce FA.", "PsdZ не дал I-Step для этого FA.", "PsdZ liefert keine I-Step für dieses FA."],
     "Calculating the target SVT with PsdZ ({0})...": ["PsdZ로 목표 SVT를 계산하는 중 ({0})...", "PsdZ で目標 SVT を計算中 ({0})...", "正在用 PsdZ 计算目标 SVT（{0}）...",
        "Calculando el SVT objetivo con PsdZ ({0})...", "Calcul du SVT cible avec PsdZ ({0})...", "Расчёт целевого SVT через PsdZ ({0})...", "Ziel-SVT wird mit PsdZ berechnet ({0})..."],
     "CAFD {0} isn't in your psdzdata": ["CAFD {0}이(가) psdzdata에 없습니다", "CAFD {0} が psdzdata にありません", "psdzdata 中没有 CAFD {0}",
@@ -268,23 +265,23 @@
     "Every CAFD this FA needs is in your psdzdata.": ["이 FA에 필요한 CAFD가 psdzdata에 모두 있습니다.", "この FA に必要な CAFD はすべて psdzdata にあります。",
        "此 FA 需要的 CAFD 都在 psdzdata 中。", "Todos los CAFD que necesita este FA están en su psdzdata.", "Tous les CAFD dont ce FA a besoin sont dans votre psdzdata.",
        "Все CAFD, нужные этому FA, есть в вашей psdzdata.", "Alle CAFDs, die dieses FA braucht, sind in Ihrer psdzdata."],
-    "Usually an ECU your psdzdata doesn't carry for this I-step (e.g. coded with NCD 2.0 / newer data).":
-      ["보통 이 I-스텝에서 psdzdata에 없는 ECU입니다 (예: NCD 2.0 / 더 새 데이터로 코딩된 경우).",
-       "通常はこの I ステップの psdzdata にない ECU です（例：NCD 2.0 / より新しいデータでコーディング）。",
-       "通常是 psdzdata 在此 I 级中没有的 ECU（例如用 NCD 2.0 / 更新的数据编码）。",
-       "Suele ser una ECU que su psdzdata no tiene para este I-step (p. ej. codificada con NCD 2.0 / datos más nuevos).",
-       "Souvent un ECU que votre psdzdata n’a pas pour cet I-step (p. ex. codé avec NCD 2.0 / des données plus récentes).",
-       "Обычно это блок, которого нет в вашей psdzdata для этого I-step (например, закодирован с NCD 2.0 / более новыми данными).",
-       "Meist ein Steuergerät, das Ihre psdzdata für diese I-Stufe nicht hat (z. B. mit NCD 2.0 / neueren Daten codiert)."],
+    "Usually an ECU your psdzdata doesn't carry for this I-Step (e.g. coded with NCD 2.0 / newer data).":
+      ["보통 이 I-Step에서 psdzdata에 없는 ECU입니다 (예: NCD 2.0 / 더 새 데이터로 코딩된 경우).",
+       "通常はこの I-Stepの psdzdata にない ECU です（例：NCD 2.0 / より新しいデータでコーディング）。",
+       "通常是 psdzdata 在此 I-Step中没有的 ECU（例如用 NCD 2.0 / 更新的数据编码）。",
+       "Suele ser una ECU que su psdzdata no tiene para este I-Step (p. ej. codificada con NCD 2.0 / datos más nuevos).",
+       "Souvent un ECU que votre psdzdata n’a pas pour cet I-Step (p. ex. codé avec NCD 2.0 / des données plus récentes).",
+       "Обычно это блок, которого нет в вашей psdzdata для этого I-Step (например, закодирован с NCD 2.0 / более новыми данными).",
+       "Meist ein Steuergerät, das Ihre psdzdata für diese I-Step nicht hat (z. B. mit NCD 2.0 / neueren Daten codiert)."],
     "{0} CAFD(s) missing from psdzdata.": ["psdzdata에 없는 CAFD {0}개.", "psdzdata にない CAFD {0} 件。", "psdzdata 中缺少 {0} 个 CAFD。",
        "Faltan {0} CAFD en psdzdata.", "{0} CAFD absent(s) de psdzdata.", "В psdzdata нет CAFD: {0}.", "{0} CAFD(s) fehlen in psdzdata."],
     "PsdZ couldn't calculate a target SVT: {0}": ["PsdZ가 목표 SVT를 계산하지 못했습니다: {0}", "PsdZ は目標 SVT を計算できませんでした: {0}", "PsdZ 无法计算目标 SVT：{0}",
        "PsdZ no pudo calcular un SVT objetivo: {0}", "PsdZ n’a pas pu calculer de SVT cible : {0}", "PsdZ не смог рассчитать целевой SVT: {0}",
        "PsdZ konnte kein Ziel-SVT berechnen: {0}"],
-    "C019 usually means your psdzdata doesn't know this type key at this I-step.": ["C019는 보통 psdzdata가 이 I-스텝에서 이 형식키를 모른다는 뜻입니다.",
-       "C019 は通常、psdzdata がこの I ステップでこの型式キーを知らないことを意味します。", "C019 通常表示 psdzdata 在此 I 级中不认识此型号代码。",
-       "C019 suele indicar que su psdzdata no conoce esta clave de tipo en este I-step.", "C019 signifie souvent que votre psdzdata ne connaît pas cette clé de type à cet I-step.",
-       "C019 обычно значит, что ваша psdzdata не знает этот ключ типа на этом I-step.", "C019 heißt meist, dass Ihre psdzdata diesen Typschlüssel bei dieser I-Stufe nicht kennt."],
+    "C019 usually means your psdzdata doesn't know this type key at this I-Step.": ["C019는 보통 psdzdata가 이 I-Step에서 이 형식키를 모른다는 뜻입니다.",
+       "C019 は通常、psdzdata がこの I-Stepでこの型式キーを知らないことを意味します。", "C019 通常表示 psdzdata 在此 I-Step中不认识此型号代码。",
+       "C019 suele indicar que su psdzdata no conoce esta clave de tipo en este I-Step.", "C019 signifie souvent que votre psdzdata ne connaît pas cette clé de type à cet I-Step.",
+       "C019 обычно значит, что ваша psdzdata не знает этот ключ типа на этом I-Step.", "C019 heißt meist, dass Ihre psdzdata diesen Typschlüssel bei dieser I-Step nicht kennt."],
     "PsdZ check failed.": ["PsdZ 확인에 실패했습니다.", "PsdZ の確認に失敗しました。", "PsdZ 检查失败。", "Falló la comprobación de PsdZ.", "Échec de la vérification PsdZ.",
        "Проверка PsdZ не удалась.", "PsdZ-Prüfung fehlgeschlagen."],
     "Apply is off on this E-Sys version.": ["이 E-Sys 버전에서는 적용이 꺼져 있습니다.", "この E-Sys バージョンでは適用はオフです。", "此 E-Sys 版本已关闭应用功能。",
@@ -363,10 +360,8 @@
        "Seulement des listes de classes KIS pour {0} : les options hors de ces classes ne peuvent pas être vérifiées par rapport à la clé de type.",
        "Для {0} есть только списки классов KIS: опции вне этих классов нельзя сверить с ключом типа.",
        "Nur KIS-Klassenlisten für {0}: Optionen außerhalb dieser Klassen lassen sich nicht gegen den Typschlüssel prüfen."],
-    "not a known HO-word for {0}": ["{0}에 없는 HO 워드", "{0} の既知の HO ワードではありません", "不是 {0} 的已知 HO 字", "no es una palabra HO conocida de {0}",
-       "pas un mot HO connu de {0}", "неизвестное слово HO для {0}", "kein bekanntes HO-Wort für {0}"],
-    "not a known E-word for {0}": ["{0}에 없는 E 워드", "{0} の既知の E ワードではありません", "不是 {0} 的已知 E 字", "no es una palabra E conocida de {0}",
-       "pas un mot E connu de {0}", "неизвестное слово E для {0}", "kein bekanntes E-Wort für {0}"],
+    "not a known HO-Wort for {0}": ["{0}에 없는 HO-Wort", "{0} の既知の HO-Wort ではありません", "不是 {0} 的已知 HO-Wort", "no es un HO-Wort conocido de {0}", "pas un HO-Wort connu de {0}", "неизвестный HO-Wort для {0}", "kein bekanntes HO-Wort für {0}"],
+    "not a known E-Wort for {0}": ["{0}에 없는 E-Wort", "{0} の既知の E-Wort ではありません", "不是 {0} 的已知 E-Wort", "no es un E-Wort conocido de {0}", "pas un E-Wort connu de {0}", "неизвестный E-Wort для {0}", "kein bekanntes E-Wort für {0}"],
     "{0} problem(s), {1} warning(s) in the codes (marked in the lists).": ["코드에 문제 {0}개, 경고 {1}개 (목록에 표시).", "コードに問題 {0} 件、警告 {1} 件（一覧に表示）。",
        "代码中有 {0} 个问题、{1} 个警告（已在列表中标出）。", "{0} problema(s) y {1} aviso(s) en los códigos (marcados en las listas).",
        "{0} problème(s), {1} avertissement(s) dans les codes (marqués dans les listes).", "Проблем: {0}, предупреждений: {1} в кодах (отмечены в списках).",
@@ -394,15 +389,14 @@
     "known for {0}": ["{0}에 있음", "{0} にあり", "{0} 已知", "conocido para {0}", "connu pour {0}", "есть для {0}", "bekannt für {0}"],
     " (not in {0})": [" ({0}에는 없음)", "（{0} にはなし）", "（{0} 中没有）", " (no en {0})", " (pas en {0})", " (нет в {0})", " (nicht in {0})"],
     "(not in the tables)": ["(표에 없음)", "（表にない）", "（表格中没有）", "(no está en las tablas)", "(absent des tables)", "(нет в таблицах)", "(nicht in den Tabellen)"],
-    "In FA": ["FA에", "FA に", "在 FA 中", "En FA", "Dans FA", "В FA", "Im FA"],
-    "Title": ["이름", "名称", "名称", "Título", "Titre", "Название", "Titel"],
+    "Title": ["설명", "説明", "说明", "Descripción", "Description", "Описание", "Beschreibung"],
     "For {0}": ["{0} 기준", "{0} の場合", "适用于 {0}", "Para {0}", "Pour {0}", "Для {0}", "Für {0}"],
     "Only options for {0}": ["{0}의 옵션만", "{0} のオプションのみ", "仅 {0} 的选装", "Solo opciones para {0}", "Options pour {0} seulement", "Только опции для {0}", "Nur Optionen für {0}"],
-    "Only HO words for {0}": ["{0}의 HO 워드만", "{0} の HO ワードのみ", "仅 {0} 的 HO 字", "Solo palabras HO para {0}", "Mots HO pour {0} seulement", "Только слова HO для {0}", "Nur HO-Worte für {0}"],
-    "Only E words for {0}": ["{0}의 E 워드만", "{0} の E ワードのみ", "仅 {0} 的 E 字", "Solo palabras E para {0}", "Mots E pour {0} seulement", "Только слова E для {0}", "Nur E-Worte für {0}"],
+    "Only HO-Wort for {0}": ["{0}의 HO-Wort만", "{0} の HO-Wort のみ", "仅 {0} 的 HO-Wort", "Solo HO-Wort para {0}", "HO-Wort pour {0} seulement", "Только HO-Wort для {0}", "Nur HO-Wort für {0}"],
+    "Only E-Wort for {0}": ["{0}의 E-Wort만", "{0} の E-Wort のみ", "仅 {0} 的 E-Wort", "Solo E-Wort para {0}", "E-Wort pour {0} seulement", "Только E-Wort для {0}", "Nur E-Wort für {0}"],
     "Only options in the FA": ["FA에 있는 옵션만", "FA にあるオプションのみ", "仅 FA 中的选装", "Solo opciones del FA", "Options du FA seulement", "Только опции из FA", "Nur Optionen im FA"],
-    "Only HO words in the FA": ["FA에 있는 HO 워드만", "FA にある HO ワードのみ", "仅 FA 中的 HO 字", "Solo palabras HO del FA", "Mots HO du FA seulement", "Только слова HO из FA", "Nur HO-Worte im FA"],
-    "Only E words in the FA": ["FA에 있는 E 워드만", "FA にある E ワードのみ", "仅 FA 中的 E 字", "Solo palabras E del FA", "Mots E du FA seulement", "Только слова E из FA", "Nur E-Worte im FA"],
+    "Only HO-Wort in the FA": ["FA에 있는 HO-Wort만", "FA にある HO-Wort のみ", "仅 FA 中的 HO-Wort", "Solo HO-Wort del FA", "HO-Wort du FA seulement", "Только HO-Wort из FA", "Nur HO-Wort im FA"],
+    "Only E-Wort in the FA": ["FA에 있는 E-Wort만", "FA にある E-Wort のみ", "仅 FA 中的 E-Wort", "Solo E-Wort del FA", "E-Wort du FA seulement", "Только E-Wort из FA", "Nur E-Wort im FA"],
     "{0} in the FA   ·   to add: {1}   ·   to remove: {2}": ["FA에 {0}개   ·   추가: {1}   ·   삭제: {2}", "FA に {0} 件   ·   追加: {1}   ·   削除: {2}",
        "FA 中 {0} 个   ·   添加：{1}   ·   移除：{2}", "{0} en el FA   ·   añadir: {1}   ·   quitar: {2}", "{0} dans le FA   ·   à ajouter : {1}   ·   à retirer : {2}",
        "в FA: {0}   ·   добавить: {1}   ·   удалить: {2}", "{0} im FA   ·   hinzufügen: {1}   ·   entfernen: {2}"],
@@ -420,6 +414,34 @@
        "Mettre cette liste {0} dans le FA d’E-Sys ? E-Sys le marque modifié ; enregistrez-le ou écrivez-le dans E-Sys comme d’habitude.",
        "Записать этот список {0} в FA E-Sys? E-Sys отметит его изменённым; сохраните или запишите его в E-Sys как обычно.",
        "Diese {0}-Liste ins FA von E-Sys übernehmen? E-Sys markiert es geändert; wie gewohnt in E-Sys speichern oder schreiben."],
+    // ---------------------------------------------------------------- Vehicle Profile categories (data\fp_categories.tsv, English half)
+    "Drive Type": ["구동 방식", "駆動方式", "驱动方式", "Tipo de tracción", "Type de transmission", "Тип привода", "Antriebsart"],
+    "Dev Series": ["개발 시리즈", "開発シリーズ", "开发系列", "Serie de desarrollo", "Série de développement", "Серия разработки", "Entwicklungsbaureihe"],
+    "Battery Capacity": ["배터리 용량", "バッテリー容量", "蓄电池容量", "Capacidad de la batería", "Capacité de la batterie", "Ёмкость АКБ", "Batteriekapazität"],
+    "Body Style": ["차체 형태", "ボディ形状", "车身形式", "Tipo de carrocería", "Type de carrosserie", "Тип кузова", "Karosserieform"],
+    "Service & Retrofit Words": ["서비스·개조 워드", "サービス・後付けワード", "服务与加装字", "Palabras de servicio y reequipamiento", "Mots service et post-équipement", "Сервисные слова и дооснащение", "Service- und Nachrüstworte"],
+    "Country Package": ["국가 패키지", "国別パッケージ", "国家套件", "Paquete de país", "Pack pays", "Пакет страны", "Länderpaket"],
+    "Steering Side": ["핸들 위치", "ハンドル位置", "转向位置", "Lado de la dirección", "Côté de direction", "Сторона руля", "Lenkungsseite"],
+    "Development Words": ["개발 워드", "開発ワード", "开发字", "Palabras de desarrollo", "Mots de développement", "Слова разработки", "Entwicklungsworte"],
+    "Factory SA Options": ["공장 SA 옵션", "工場 SA オプション", "工厂 SA 选装", "Opciones SA de fábrica", "Options SA d'usine", "Заводские опции SA", "Werks-SA-Optionen"],
+    "Fuel & Powertrain Type": ["연료·파워트레인 종류", "燃料・パワートレイン種類", "燃料与动力总成类型", "Tipo de combustible y propulsión", "Type de carburant et de motorisation", "Тип топлива и силовой установки", "Kraftstoff- und Antriebsart"],
+    "Engine Power Class": ["엔진 출력 등급", "エンジン出力クラス", "发动机功率等级", "Clase de potencia del motor", "Classe de puissance moteur", "Класс мощности двигателя", "Motorleistungsklasse"],
+    "Engine Family & Code": ["엔진 계열·코드", "エンジン系列・コード", "发动机系列与代码", "Familia y código del motor", "Famille et code moteur", "Семейство и код двигателя", "Motorfamilie und -code"],
+    "Market Region": ["시장 지역", "市場地域", "市场区域", "Región de mercado", "Région de marché", "Регион рынка", "Marktregion"],
+    "Wheelbase Variant": ["휠베이스 사양", "ホイールベース仕様", "轴距版本", "Variante de batalla", "Variante d'empattement", "Вариант колёсной базы", "Radstandvariante"],
+    "Platform Architecture": ["플랫폼 구조", "プラットフォーム構成", "平台架构", "Arquitectura de plataforma", "Architecture de plateforme", "Архитектура платформы", "Plattformarchitektur"],
+    "Hybridization Type": ["하이브리드 방식", "ハイブリッド方式", "混合动力类型", "Tipo de hibridación", "Type d'hybridation", "Тип гибридизации", "Hybridisierungsart"],
+    "Vehicle Diff": ["차량 추가 구분", "車両追加区分", "车辆附加区分", "Diferenciación del vehículo", "Différenciation du véhicule", "Доп. различие автомобиля", "Fahrzeugzusatzdifferenzierung"],
+    "Assembly Plant Country": ["조립 공장 국가", "組立工場の国", "装配工厂国家", "País de la planta de montaje", "Pays de l'usine d'assemblage", "Страна сборочного завода", "Montageland"],
+    "Maintenance & Special SA": ["정비·특수 SA", "整備・特別 SA", "保养与特殊 SA", "Mantenimiento y SA especial", "Entretien et SA spéciale", "Обслуживание и спец. SA", "Wartung und Sonder-SA"],
+    "Electric Range Class": ["전기 주행거리 등급", "電動航続距離クラス", "电动续航等级", "Clase de autonomía eléctrica", "Classe d'autonomie électrique", "Класс запаса хода на электричестве", "Elektrische Reichweitenklasse"],
+    "Engine Tech Update": ["엔진 기술 개선", "エンジン技術改良", "发动机技术更新", "Actualización técnica del motor", "Mise à jour technique moteur", "Техническое обновление двигателя", "Motorüberarbeitung"],
+    "Lifecycle Impulse Status": ["모델 개선 단계", "モデルライフサイクル段階", "车型生命周期阶段", "Estado del ciclo de vida", "Statut du cycle de vie", "Этап жизненного цикла модели", "Modellpflegestand"],
+    "M Division Classification": ["M 디비전 분류", "M ディビジョン分類", "M 部门分类", "Clasificación M Division", "Classification M Division", "Классификация M Division", "M-Division-Einstufung"],
+    "Cylinder Count": ["실린더 수", "気筒数", "气缸数", "Número de cilindros", "Nombre de cylindres", "Число цилиндров", "Zylinderzahl"],
+    "Engine Displacement": ["배기량", "排気量", "排量", "Cilindrada", "Cylindrée", "Рабочий объём", "Hubraum"],
+    "Production Build Date": ["생산 날짜", "生産日", "生产日期", "Fecha de producción", "Date de production", "Дата производства", "Produktionsdatum"],
+    "Title language:": ["설명 언어:", "タイトルの言語:", "标题语言：", "Idioma del título:", "Langue du titre :", "Язык названий:", "Sprache der Titel:"],
     "Apply options": ["옵션 적용", "オプションを適用", "应用选装", "Aplicar opciones", "Appliquer les options", "Применить опции", "Optionen anwenden"],
     "Applied to E-Sys's FA ({0} codes). Save it or write it in E-Sys as usual.": ["E-Sys의 FA에 적용했습니다 (코드 {0}개). 평소처럼 E-Sys에서 저장하거나 쓰세요.",
        "E-Sys の FA に適用しました（コード {0} 件）。いつも通り E-Sys で保存または書き込みしてください。", "已应用到 E-Sys 的 FA（{0} 个代码）。请照常在 E-Sys 中保存或写入。",
@@ -451,11 +473,14 @@
        "Die FA-Tabellen sind nicht geladen (data\\fa): in ESYS_OpenLauncher_Free nach Updates suchen."]
   };
 
-  function tr(key) {
-    var row = TEXT[key], i = LANGS.indexOf(LANG), t = row && i >= 0 && row[i] ? row[i] : String(key);
-    for (var a = 1; a < arguments.length; a++) t = t.split("{" + (a - 1) + "}").join(String(arguments[a]));
+  function trIn(lang, key, args) {
+    var row = TEXT[key], i = LANGS.indexOf(String(lang || "").toLowerCase()), t = row && i >= 0 && row[i] ? row[i] : String(key);
+    for (var a = 0; a < (args || []).length; a++) t = t.split("{" + a + "}").join(String(args[a]));
     return t;
   }
+  function tr(key) { return trIn(LANG, key, Array.prototype.slice.call(arguments, 1)); }
+  // tr in a language of its own (the Options window's title language): trL("de")("Key {0}", x)
+  function trL(lang) { return function (key) { return trIn(lang, key, Array.prototype.slice.call(arguments, 1)); }; }
 
   // ---------------------------------------------------------------- put up again on a language change
   var bound = [];   // { c: component, slot, f }: one per component and slot, the latest text wins
@@ -518,11 +543,61 @@
     });
     return true;
   }
+  // ---------------------------------------------------------------- option titles (data\fa\titles_i18n.tsv.gz)
+  // English title -> the same title in the 7 languages (translated for ESYS_OpenLauncher_Free; ISTA's own translations
+  // are in its encrypted database). A title missing from the table stays English.
+  var NAMES = { en: "English", ko: "한국어", ja: "日本語", zh: "中文", es: "Español", fr: "Français", ru: "Русский", de: "Deutsch" };
+  var OPT = null;
+  function dataDir() {
+    if (api.dataDir) return new File(String(api.dataDir));
+    var a = System.getProperty("ocm.agent");          // <launcher>\esys\agent.js -> <launcher>\data
+    return a ? new File(new File(String(a)).getParentFile().getParentFile(), "data") : null;
+  }
+  function optTable() {
+    if (OPT) return OPT;
+    OPT = {};
+    var d = dataDir(), f = d ? new File(new File(d, "fa"), "titles_i18n.tsv.gz") : null, r = null, n = 0;
+    if (!f || !f.isFile()) { log("Option titles: no translations (" + f + ")"); return OPT; }
+    try {
+      r = new java.io.BufferedReader(new java.io.InputStreamReader(
+            new java.util.zip.GZIPInputStream(new java.io.FileInputStream(f), 65536), "UTF-8"), 65536);
+      var line;
+      while ((line = r.readLine()) !== null) {
+        var c = String(line).split("\t");
+        if (c.length < 8 || c[0] === "en") continue;
+        OPT[c[0]] = c.slice(1, 8); n++;
+      }
+      log("Option titles: " + n + " translated");
+    } catch (e) { log("Option titles: " + e); }
+    finally { try { if (r) r.close(); } catch (eC) {} }
+    return OPT;
+  }
+  // the title in lang (default: the launcher's language)
+  function optTitle(en, lang) {
+    en = en == null ? "" : String(en);
+    lang = String(lang || LANG).toLowerCase();
+    if (!en || lang === "en") return en;
+    var row = optTable()[en], i = LANGS.indexOf(lang);
+    return row && i >= 0 && row[i] ? row[i] : en;
+  }
+
+  // a Vehicle Profile label in the launcher's language: "Antrieb / Drive Type (ANTR)" -> "Antrieb / 구동 방식 (ANTR)",
+  // "SA248 Steering-wheel heating" -> "SA248 스티어링 휠 열선"; anything else as it is
+  function fpLabel(s) {
+    s = s == null ? "" : String(s);
+    var m = /^(.+?) \/ (.+?) \(([^()]+)\)$/.exec(s);
+    if (m && TEXT[m[2]]) return m[1] + " / " + tr(m[2]) + " (" + m[3] + ")";
+    m = /^(SA[0-9A-Z]{3}) (.+)$/.exec(s);
+    if (m) return m[1] + " " + optTitle(m[2]);
+    return s;
+  }
+
   var ticks = 0;
   function tick() { if (++ticks % 3 === 0) setLanguage(launcherLanguage()); }
 
   var I = { tr: tr, text: text, tip: tip, title: title, headers: headers, live: live, tick: tick,
-            setLanguage: setLanguage, lang: function () { return LANG; }, has: function (k) { return !!TEXT[k]; }, _text: TEXT };
+            setLanguage: setLanguage, lang: function () { return LANG; }, has: function (k) { return !!TEXT[k]; }, _text: TEXT,
+            optTitle: optTitle, fpLabel: fpLabel, trL: trL, languages: function () { return ["en"].concat(LANGS); }, languageName: function (l) { return NAMES[l] || l; } };
   System.getProperties().put("ocm.i18n", I);     // agent.js (FA tree right-click item) asks for its text here
   return I;
 });
