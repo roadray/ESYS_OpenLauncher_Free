@@ -293,3 +293,5 @@ Code: MIT ([LICENSE](LICENSE)). Names in `names\`: CC0 ([names/LICENSE](names/LI
 **v0.5.3:** Setup fixes: the console window behind the setup window is hidden right away (it stayed open on Windows 11), and the window really follows the Windows display language: it asks Windows for it, because after the setup BAT switches the console to UTF-8 PowerShell reported English on a Korean Windows.
 
 **v0.5.4:** Storage info in the FDL editor like E-Sys 3.x: E-Sys 26.x no longer shows the "SpeicherInfo" branch under a function (Start / Ende / Groesse / Maske), so the launcher adds it from E-Sys's own tree nodes (caf1, caf2 and caf3 CAFDs; read-only, the CAF data is not changed). A "Storage Info" check box in the editor's Filter group shows or hides it. The `[B.. M:..]` tags remain only as a fallback.
+
+**v0.5.5:** The Cheat Sheet pane next to the FDL editor fits the window: it no longer asked for more height than the screen has, which made E-Sys scroll the whole editor so the Go to / Apply buttons were only reachable by scrolling.

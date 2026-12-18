@@ -357,6 +357,10 @@
     var p = new Sw.JPanel(new Awt.BorderLayout(0, 4));
     p.setBorder(Sw.BorderFactory.createEmptyBorder(4, 4, 4, 4));
     p.setMinimumSize(new Awt.Dimension(320, 100));
+    // Ask for little space: E-Sys puts its module view in a scroll pane, so a tall preferred size (the tables' default
+    // ~400 px each) made the whole FDL editor taller than the window and the Go to / Apply buttons were only reachable
+    // by scrolling. With this the pane takes the height and width the window leaves it, at any resolution.
+    p.setPreferredSize(new Awt.Dimension(320, 100));
 
     var head = new Sw.JPanel(new Awt.GridBagLayout());
     head.setBorder(Sw.BorderFactory.createTitledBorder(tr("Cheat sheets (Open CAFD Map)")));
