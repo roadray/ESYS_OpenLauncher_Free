@@ -390,16 +390,19 @@ def launcher_update(cfg=None, out=print, version=None):
     bat = os.path.join(tmp, "ESYS_OpenLauncher_Free-Setup.bat")
     with open(bat, "wb") as f:
         f.write(data)
-    env = dict(os.environ, OCM_SETUP_DIR=config.ROOT, OCM_SETUP_QUIET="1", OCM_SETUP_NO_SHORTCUTS="1", OCM_SETUP_NO_PAUSE="1")
-    for k in ("OCM_SETUP_ZIP", "OCM_SETUP_NO_LAUNCH", "OCM_SETUP_TAG", "OCM_SETUP_COMMIT", "OCM_SETUP_BRANCH"):
+    # OCM_SETUP_MIN: setup runs without a console window and shows its own progress window instead.
+    env = dict(os.environ, OCM_SETUP_DIR=config.ROOT, OCM_SETUP_QUIET="1", OCM_SETUP_NO_SHORTCUTS="1", OCM_SETUP_NO_PAUSE="1",
+               OCM_SETUP_MIN="1")
+    for k in ("OCM_SETUP_ZIP", "OCM_SETUP_NO_LAUNCH", "OCM_SETUP_TAG", "OCM_SETUP_COMMIT", "OCM_SETUP_BRANCH",
+              "OCM_SETUP_NOGUI", "OCM_SETUP_PYTHON", "OCM_SETUP_SNAPSHOT"):
         env.pop(k, None)
     if commit:
         env["OCM_SETUP_COMMIT"] = commit
         env["OCM_SETUP_BRANCH"] = branch
     elif tag:
         env["OCM_SETUP_TAG"] = tag
-    cmd = f'cmd /s /c "ping -n 3 127.0.0.1 >nul & call "{bat}" || pause"'
-    subprocess.Popen(cmd, env=env, cwd=tmp, creationflags=subprocess.CREATE_NEW_CONSOLE)
+    cmd = f'cmd /d /s /c "ping -n 3 127.0.0.1 >nul & call "{bat}""'
+    subprocess.Popen(cmd, env=env, cwd=tmp, creationflags=subprocess.CREATE_NO_WINDOW | subprocess.CREATE_NEW_PROCESS_GROUP)
     target = f"{branch}@{commit[:8]}" if commit else tag
     out(f"Installing ESYS_OpenLauncher_Free {target} in {config.ROOT}; it restarts when setup is done.")
 

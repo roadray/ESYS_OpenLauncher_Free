@@ -5,6 +5,17 @@ rem Use UTF-8 for Korean console output and input.
 chcp 65001 >nul
 title ESYS Open Launcher Setup
 
+rem Setup shows its own window. Run this script again minimized so no console window is in the way.
+rem CI, OCM_SETUP_NOGUI=1 (console setup) and the launcher's update (OCM_SETUP_MIN=1, no console) skip this.
+if /i "%OCM_SETUP_NOGUI%"=="1" goto CONSOLE_READY
+if /i "%GITHUB_ACTIONS%"=="true" goto CONSOLE_READY
+if /i "%CI%"=="true" goto CONSOLE_READY
+if "%OCM_SETUP_MIN%"=="1" goto CONSOLE_READY
+set "OCM_SETUP_MIN=1"
+start "ESYS Open Launcher Setup" /min cmd /d /c ""%~f0" %*"
+exit /b 0
+:CONSOLE_READY
+
 set "LOG=%TEMP%\ESYS_OpenLauncher_Free-Setup.log"
 set "SCRIPT=%TEMP%\ESYS_OpenLauncher_Free-Setup.ps1"
 set "RC=1"
@@ -15,7 +26,7 @@ set "REPO_API=https://api.github.com/repos/roadray/ESYS_OpenLauncher_Free/conten
 >>"%LOG%" echo Checking Windows tools
 
 echo ESYS Open Launcher Setup
-echo Version: v0.5.0
+echo Version: v0.5.1
 echo Log: "%LOG%"
 echo.
 
@@ -23,7 +34,7 @@ where powershell.exe >nul 2>&1
 if errorlevel 1 goto POWERSHELL_MISSING
 
 echo Checking latest installer script on GitHub...
->>"%LOG%" echo Installer version: v0.5.0
+>>"%LOG%" echo Installer version: v0.5.1
 >>"%LOG%" echo Checking GitHub main branch for the latest PS1
 
 del "%SCRIPT%" >nul 2>&1
@@ -34,11 +45,12 @@ if not exist "%SCRIPT%" goto DOWNLOAD_FAILED
 for %%F in ("%SCRIPT%") do if %%~zF LSS 1000 goto DOWNLOAD_FAILED
 
 echo Latest GitHub PS1 downloaded and verified.
-echo Installer version: v0.5.0
+echo Installer version: v0.5.1
 >>"%LOG%" echo Latest GitHub PS1 downloaded and Git blob SHA-1 verified.
 echo Starting PowerShell installer...
 >>"%LOG%" echo Starting PowerShell installer
 set "OCM_SETUP_LOG_CAPTURE=1"
+set "PS1_STARTED=1"
 powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File "%SCRIPT%" >>"%LOG%" 2>&1
 set "RC=%ERRORLEVEL%"
 set "OCM_SETUP_LOG_CAPTURE="
@@ -62,6 +74,14 @@ set "RC=1"
 goto FAILED
 
 :FAILED
+rem Without a visible console, say so in a message box. Errors inside the setup window were already shown there.
+if not "%OCM_SETUP_MIN%"=="1" goto FAILED_CONSOLE
+if "%PS1_STARTED%"=="1" exit /b 1
+powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -Command "Add-Type -AssemblyName System.Windows.Forms; [void][System.Windows.Forms.MessageBox]::Show('Setup could not download the installer from GitHub. Check the internet connection and try again.' + [char]10 + [char]10 + 'Log: ' + $env:LOG, 'ESYS_OpenLauncher_Free Setup', 'OK', 'Error')"
+if exist "%LOG%" start "" notepad.exe "%LOG%"
+exit /b 1
+
+:FAILED_CONSOLE
 echo.
 echo Setup failed. Exit code: %RC%
 echo Log: "%LOG%"

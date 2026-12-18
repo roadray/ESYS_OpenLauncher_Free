@@ -74,6 +74,10 @@ class LiveBranchUpdates(unittest.TestCase):
         self.assertEqual(env["OCM_SETUP_COMMIT"], SHA_B)
         self.assertEqual(env["OCM_SETUP_BRANCH"], "main")
         self.assertNotIn("OCM_SETUP_TAG", env)
+        # setup shows its own window: no console window for the update
+        self.assertEqual(env["OCM_SETUP_MIN"], "1")
+        self.assertTrue(popen.call_args.kwargs["creationflags"] & U.subprocess.CREATE_NO_WINDOW)
+        self.assertFalse(popen.call_args.kwargs["creationflags"] & U.subprocess.CREATE_NEW_CONSOLE)
 
     def test_setup_script_source_is_the_official_repo(self):
         self.assertIn("roadray/ESYS_OpenLauncher_Free", U.SETUP_URL)
