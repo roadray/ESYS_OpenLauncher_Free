@@ -211,6 +211,10 @@ _SCROLLERS = []   # (canvas, inner) of every scrollable page, for the mouse whee
 def _wheel(event):
     """Mouse wheel anywhere on a scrollable page scrolls that page (when it's taller than the window)."""
     w = str(event.widget)
+    if ".popdown" in w:
+        # the wheel over an open dropdown's list scrolls that list; the page under it stays where it is (the list is
+        # a child of the combobox, so it would otherwise move the page and leave the open list floating elsewhere)
+        return None
     for canvas, inner in _SCROLLERS:
         if (w == str(canvas) or w.startswith(str(inner))) and canvas.winfo_ismapped():
             if inner.winfo_reqheight() > canvas.winfo_height():

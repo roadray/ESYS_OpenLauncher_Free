@@ -1,7 +1,7 @@
 ﻿$ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
-# Installer script revision: v0.7.5
-$SetupVersion = 'v0.7.5'
+# Installer script revision: v0.7.6
+$SetupVersion = 'v0.7.6'
 # Shows a setup window (folder, shortcuts, versions, progress, log) in the Windows display language. Without a desktop
 # (CI) or with OCM_SETUP_NOGUI=1 it runs in the console. Environment: OCM_SETUP_DIR, OCM_SETUP_QUIET (update: no
 # questions), OCM_SETUP_ZIP, OCM_SETUP_TAG, OCM_SETUP_COMMIT + OCM_SETUP_BRANCH, OCM_SETUP_NO_SHORTCUTS,
@@ -35,7 +35,7 @@ $Texts = @{
     Cancelled = @('Setup was cancelled.', '설치를 취소했습니다.', 'セットアップをキャンセルしました。', '已取消安装。', 'Se canceló la instalación.', "L'installation a été annulée.", 'Установка отменена.', 'Die Installation wurde abgebrochen.')
     Downloaded = @('Downloading... {0:N1} MB', '다운로드 중... {0:N1} MB', 'ダウンロード中... {0:N1} MB', '正在下载... {0:N1} MB', 'Descargando... {0:N1} MB', 'Téléchargement... {0:N1} Mo', 'Загрузка... {0:N1} МБ', 'Download... {0:N1} MB')
     NeedFolder = @('Enter an install folder.', '설치 폴더를 입력하세요.', 'インストール先フォルダーを入力してください。', '请输入安装文件夹。', 'Indica una carpeta de instalación.', "Indiquez un dossier d'installation.", 'Укажите папку установки.', 'Bitte einen Installationsordner angeben.')
-    VerInstalled = @('Installed: {0}', '현재 설치: {0}', 'インストール済み: {0}', '已安装: {0}', 'Instalada: {0}', 'Installée : {0}', 'Установлена: {0}', 'Installiert: {0}')
+    VerInstalled = @('Current: {0}', '현재 버전: {0}', '現在のバージョン: {0}', '当前版本: {0}', 'Actual: {0}', 'Actuelle : {0}', 'Текущая: {0}', 'Aktuell: {0}')
     VerNew = @('New: {0}', '새 버전: {0}', '新しいバージョン: {0}', '新版本: {0}', 'Nueva: {0}', 'Nouvelle : {0}', 'Новая: {0}', 'Neu: {0}')
     VerNone = @('none', '없음', 'なし', '无', 'ninguna', 'aucune', 'нет', 'keine')
     VerPending = @('checking...', '확인 중...', '確認中...', '检查中...', 'comprobando...', 'vérification...', 'проверка...', 'wird geprüft...')

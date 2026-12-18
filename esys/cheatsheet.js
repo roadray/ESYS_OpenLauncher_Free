@@ -554,6 +554,17 @@
     bottom.add(buttons, Awt.BorderLayout.SOUTH);
     p.add(bottom, Awt.BorderLayout.SOUTH);
 
+    // natural, case-insensitive order: "G20" < "G21" < "RR4" < "RR11", "Code 2" < "Code 10"
+    function natCompare(a, b) {
+      var x = String(a || "").toLowerCase().match(/\d+|\D+/g) || [], y = String(b || "").toLowerCase().match(/\d+|\D+/g) || [];
+      for (var i = 0; i < x.length && i < y.length; i++) {
+        if (x[i] === y[i]) continue;
+        var dx = /^\d/.test(x[i]), dy = /^\d/.test(y[i]);
+        if (dx && dy) { var n = parseInt(x[i], 10) - parseInt(y[i], 10); if (n) return n < 0 ? -1 : 1; return x[i].length - y[i].length; }
+        return x[i] < y[i] ? -1 : 1;
+      }
+      return x.length - y.length;
+    }
     function seriesOf(x) {
       return String(x.code.series || "").split(/[,;\/]+/).map(function (s) { return s.trim().toUpperCase(); }).filter(Boolean);
     }
@@ -574,7 +585,7 @@
     }
     function fillBox(box, values) {
       var cur = box.getSelectedItem();
-      var items = [ALL].concat(values.sort());
+      var items = [ALL].concat(values.sort(natCompare));
       box.setModel(new Sw.DefaultComboBoxModel(Java.to(items, "java.lang.Object[]")));
       if (cur && items.indexOf(String(cur)) >= 0) box.setSelectedItem(cur);
     }
@@ -583,8 +594,8 @@
       if (!state.ix) return;
       state.ix = indexCaf(state.tree);
       state.codes = (sheetsByCafd[state.ix.cid] || []).map(function (code) { return checkCode(state.ix, code); });
-      var order = { ok: 0, custom: 1, partial: 2, set: 3, bad: 4 };
-      state.codes.sort(function (a, b) { return (order[a.status] - order[b.status]) || (a.code.desc < b.code.desc ? -1 : 1); });
+      // by name, A-Z with numbers in number order (2 before 10), whatever the status: applying a code keeps its place
+      state.codes.sort(function (a, b) { return natCompare(a.code.desc, b.code.desc) || natCompare(a.code.sheet, b.code.sheet); });
       var fit = state.codes.filter(function (x) { return x.status !== "bad"; });
       var series = [], authors = [];
       fit.forEach(function (x) {
