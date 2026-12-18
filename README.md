@@ -2,7 +2,7 @@
 
 **ESYS_OpenLauncher_Free** is a free, open-source launcher for BMW E-Sys. It restores readable coding names in F- and G-chassis CAFDs using your own psdzdata and community-maintained definitions, and adds a set of useful tools directly inside E-Sys.
 
-**Version:** `v0.6.2` · **Source / latest updates:** [GitHub main branch](https://github.com/roadray/ESYS_OpenLauncher_Free/tree/main) · **Releases:** [GitHub Releases](https://github.com/roadray/ESYS_OpenLauncher_Free/releases)
+**Version:** `v0.6.3` · **Source / latest updates:** [GitHub main branch](https://github.com/roadray/ESYS_OpenLauncher_Free/tree/main) · **Releases:** [GitHub Releases](https://github.com/roadray/ESYS_OpenLauncher_Free/releases)
 
 **v0.1.4 maintenance update:** preserves Java 9+ module-access options from the installed `E-Sys.bat` when launching newer E-Sys / Java runtimes. The setup PowerShell script is saved with a UTF-8 BOM for Windows PowerShell 5.1 Korean text, and setup errors now return a non-zero exit code.
 
@@ -307,3 +307,5 @@ Code: MIT ([LICENSE](LICENSE)). Names in `names\`: CC0 ([names/LICENSE](names/LI
 **v0.6.1:** The rest of the old name is gone: Help → Documentation opens this README instead of the upstream project's docs site, the screenshots in `docs/images` show ESYS_OpenLauncher_Free, and the version line at the top of this README is current. The Nashorn download for Java 15+ E-Sys still comes from the upstream repository (a fixed commit, every file checked by SHA-256).
 
 **v0.6.2:** The Cheat Sheet pane is laid out as "Available Cheat Codes": a Select / Description list (status shown by the text colour and tooltip; a click on Select ticks all shown, a double click goes to the function), Filter, By Series and By Author (from the sheets' `series` and `author`), a message area, and Refresh / Apply / Review / Auto Fetch Codes. Review lists what the ticked codes would change without changing anything; with Auto Fetch Codes off a newly opened CAFD waits for Refresh.
+
+**v0.6.3:** Fixed: after unticking **Storage Info** in the FDL editor's Filter, ticking it again didn't bring SpeicherInfo back. The branch is now taken out of both of E-Sys's child lists of a function (the shown one and the full one its filters rebuild from), so it is added again when ticked. Also in E-Sys's own FDL-Editor (Editors & Viewers): a failure there no longer switched the SpeicherInfo branch off for the rest of the session (that CAFD alone falls back to the `[B.. M:..]` tags), the tags follow the Storage Info check box, sit only on the function's own row (not on Anlieferungswert / wert_.. below it) and disappear once the branch is in use.

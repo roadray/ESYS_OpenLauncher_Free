@@ -1101,6 +1101,10 @@
     var uo = null;
     try { uo = node.getUserObjectNoWrapper(); } catch (e) { try { uo = node.getUserObject(); } catch (e2) {} }
     if (!uo) return null;
+    try {   // the rows under a function (Anlieferungswert, wert_01, ...) carry the same object: tag the function only
+      var par = node.getParent();
+      if (par && (par.getUserObjectNoWrapper ? par.getUserObjectNoWrapper() : par.getUserObject()) === uo) return null;
+    } catch (eP) {}
     var si = null;
     try { si = uo.getStorageInfo(); } catch (e3) { return null; }   // not a function node
     if (!si) return null;
@@ -1121,12 +1125,22 @@
   function installStorageInfoRenderer(tree) {
     if (!STORAGE_INFO) return;
     var base = tree.getCellRenderer();
-    if (!base || base === tree.getClientProperty("ocm.storageInfoRenderer")) return;   // already ours
+    var tagState = siShown() ? "1" : "0";
+    if (base && base === tree.getClientProperty("ocm.storageInfoRenderer")) {          // already ours
+      if (tree.getClientProperty("ocm.siTagState") !== tagState) {                       // Storage Info ticked / unticked
+        tree.putClientProperty("ocm.siTagState", tagState);
+        tree.treeDidChange(); tree.revalidate(); tree.repaint();
+      }
+      return;
+    }
+    tree.putClientProperty("ocm.siTagState", tagState);
+    if (!base) return;
     var wrapper = new javax.swing.tree.TreeCellRenderer({
       getTreeCellRendererComponent: function (t, value, sel, exp, leaf, row, focus) {
         var c = base.getTreeCellRendererComponent(t, value, sel, exp, leaf, row, focus);
         try {
-          var tag = storageInfoTag(value), lbl = tag ? firstLabel(c) : null;
+          var nodesInUse = t.getClientProperty("ocm.siRoot") === t.getModel().getRoot();   // SpeicherInfo branch shown instead
+          var tag = siShown() && !nodesInUse ? storageInfoTag(value) : null, lbl = tag ? firstLabel(c) : null;
           if (lbl) {
             var txt = String(lbl.getText() || "");
             if (/<\/html>\s*$/i.test(txt)) lbl.setText(txt.replace(/<\/html>\s*$/i, "&nbsp;&nbsp;" + tag + "</html>"));
@@ -1166,6 +1180,27 @@
   function siOf(uo) {
     if (!uo) return null;
     try { return typeof uo.getStorageInfo === "function" ? uo.getStorageInfo() : null; } catch (e) { return null; }
+  }
+  // E-Sys's tree nodes keep two child lists: the shown (filtered) one, which DefaultMutableTreeNode.remove works on, and
+  // the full one its filters (Default Values, Parameter) rebuild the shown list from. A SpeicherInfo branch removed
+  // only from the shown list stayed in the full one: ticking Storage Info again then found it "already there" and added
+  // nothing, so it never came back. This takes it out of every child list of the node.
+  function detachEverywhere(parent, child) {
+    var gone = false;
+    try { if (parent.getIndex(child) >= 0) { parent.remove(child); gone = true; } } catch (eR) {}
+    for (var c = parent.getClass(); c !== null && !/^javax?\./.test(String(c.getName())); c = c.getSuperclass()) {
+      var fs = c.getDeclaredFields();
+      for (var i = 0; i < fs.length; i++) {
+        try {
+          if (java.lang.reflect.Modifier.isStatic(fs[i].getModifiers())) continue;
+          fs[i].setAccessible(true);
+          var v = fs[i].get(parent);
+          if (v instanceof java.util.Collection) while (v.remove(child)) gone = true;
+        } catch (eF) {}
+      }
+    }
+    try { child.setParent(null); } catch (eP) {}
+    return gone;
   }
   function siNodeOf(fnNode) {
     var kids = kidsOf(fnNode);
@@ -1232,6 +1267,10 @@
       // a function's own node: property rows under it (Comment, DefVal, ...) carry the same user object
       if (si && uo !== parentUo && propOf(n) !== SI_PROP) {
         var have = siNodeOf(n);
+        if (show && have && n.getIndex(have) < 0) {     // left over in the full child list only (see detachEverywhere)
+          detachEverywhere(n, have);
+          have = null;
+        }
         if (show && !have) {
           var made = buildSiNode(n, si);
           var idx = n.getIndex(made);
@@ -1239,7 +1278,7 @@
           changed++;
         } else if (!show && have) {
           var at = n.getIndex(have);
-          n.remove(have);
+          detachEverywhere(n, have);
           if (at >= 0 && typeof model.nodesWereRemoved === "function") model.nodesWereRemoved(n, Java.to([at], "int[]"), Java.to([have], "java.lang.Object[]"));
           changed++;
         }
@@ -1252,6 +1291,7 @@
   }
   function installStorageInfoNodes(tree, root) {
     if (!SI_NODES) return false;
+    if (tree.getClientProperty("ocm.siFailedRoot") === root) return false;      // this CAFD: [B.. M:..] tags
     var state = siShown() ? "1" : "0";
     if (tree.getClientProperty("ocm.siRoot") === root && tree.getClientProperty("ocm.siState") === state) return true;
     try {
@@ -1262,8 +1302,9 @@
       if (n) log("Storage info: SpeicherInfo " + (state === "1" ? "added to " : "removed from ") + n + " functions in the FDL tree");
       return true;
     } catch (eSi) {
-      log("Storage info nodes failed, showing [B.. M:..] tags instead: " + eSi);
-      SI_NODES = false;
+      log("Storage info nodes failed for this CAFD, showing [B.. M:..] tags instead: " + eSi);
+      tree.putClientProperty("ocm.siFailedRoot", root);
+      tree.putClientProperty("ocm.siRoot", null);
       return false;
     }
   }

@@ -84,6 +84,18 @@ class CheatSheetLocalization(unittest.TestCase):
         self.assertIn("entries.forEach(function (entry)", cheat)
         self.assertIn("entry.results.forEach(function (r)", cheat)
 
+    def test_storage_info_branch_leaves_every_child_list_when_hidden(self):
+        root = Path(__file__).resolve().parents[1]
+        agent = (root / "esys" / "agent.js").read_text(encoding="utf-8")
+        self.assertIn("function detachEverywhere(parent, child)", agent)
+        self.assertIn("detachEverywhere(n, have);", agent)
+        self.assertIn("if (show && have && n.getIndex(have) < 0)", agent)
+        # a failure falls back for that CAFD only; the tags follow the check box and sit on the function's row only
+        self.assertIn('tree.putClientProperty("ocm.siFailedRoot", root);', agent)
+        self.assertNotIn("SI_NODES = false;", agent)
+        self.assertIn('var tag = siShown() && !nodesInUse ? storageInfoTag(value) : null', agent)
+        self.assertIn('tree.getClientProperty("ocm.siTagState") !== tagState', agent)
+
     def test_cheat_sheet_layout_matches_available_cheat_codes_panel(self):
         root = Path(__file__).resolve().parents[1]
         cheat = (root / "esys" / "cheatsheet.js").read_text(encoding="utf-8")
