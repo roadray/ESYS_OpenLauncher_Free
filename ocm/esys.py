@@ -595,6 +595,7 @@ def launch_command(cfg, spec=None):
         f"-Docm.cafdir={os.path.join(home, 'CAF')}",          # Compare NCD default
         f"-Docm.datadir={home}",                              # FA/SVT backups (FA\FABak, SVT\SVTBak)
         f"-Docm.cheatdir={cfg.get('cheat_sheets_dir') or ''}",  # your local cheat sheets (Cheat Sheet window)
+        f"-Docm.config={config.CONFIG_FILE}",                  # re-read by the Cheat Sheet window: folder changed later
         f"-Docm.main={spec['main']}",                         # E-Sys's main class (from E-Sys.bat)
         f"-Docm.esysVersion={esys_version(d)}",
         f"-Docm.testedEsys={','.join(TESTED_ESYS)}",

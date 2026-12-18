@@ -509,6 +509,7 @@
       uiLanguage: String(System.getProperty("ocm.uiLanguage") || "ko"),
       contribDir: CONTRIB,   // every FDL cheat sheet under definitions\ (community-cheatsheets and contributed ones)
       localDir: System.getProperty("ocm.cheatdir") ? String(System.getProperty("ocm.cheatdir")) : null,
+      configFile: System.getProperty("ocm.config") ? String(System.getProperty("ocm.config")) : null,   // launcher settings
       applyEnabled: TESTED || TRY,
       applyOffReason: "Apply is off on E-Sys " + (ESYS_VER || "(unknown version)") + ": ESYS_OpenLauncher_Free wasn't tested with " +
                       "this version. Tick \"Try anyway\" in ESYS_OpenLauncher_Free and restart E-Sys to use it."

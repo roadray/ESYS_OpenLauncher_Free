@@ -78,15 +78,39 @@
     return out;
   }
 
+  // Your cheat sheet folder as the launcher has it now: read from its config.json, so a folder set (or changed) in the
+  // launcher's Settings after E-Sys started is used without restarting E-Sys. Falls back to the folder E-Sys started with.
+  function cheatDir() {
+    if (h.configFile) {
+      try {
+        var f = new File(h.configFile);
+        if (f.isFile()) {
+          var cfg = JSON.parse(String(new java.lang.String(java.nio.file.Files.readAllBytes(f.toPath()), "UTF-8")));
+          if (cfg && cfg.hasOwnProperty("cheat_sheets_dir")) return cfg.cheat_sheets_dir ? String(cfg.cheat_sheets_dir) : null;
+        }
+      } catch (eC) {}
+    }
+    return h.localDir;
+  }
+  // What the sheets were read from: the folder and each XML's name, size and time. Changes -> read them again.
+  function sheetsSignature(dir) {
+    var sig = String(dir || "");
+    if (dir) xmlFiles(dir).forEach(function (f) { sig += "|" + f.getName() + ":" + f.length() + ":" + f.lastModified(); });
+    return sig;
+  }
+  var loadedSig = null;
+
   function loadSheets() {
     sheetsByCafd = {};
+    var localDir = cheatDir();
+    loadedSig = sheetsSignature(localDir);
     sheetCount = 0;
     var sources = [];
     if (h.contribDir) allXml(h.contribDir).forEach(function (f) {
       var community = String(f.getParentFile().getName()) === "community-cheatsheets";
       sources.push({ f: f, kind: community ? "community (GPL-3.0)" : "contributed" });
     });
-    if (h.localDir) xmlFiles(h.localDir).forEach(function (f) { sources.push({ f: f, kind: "local" }); });
+    if (localDir) xmlFiles(localDir).forEach(function (f) { sources.push({ f: f, kind: "local" }); });
     var dbf = javax.xml.parsers.DocumentBuilderFactory.newInstance();
     for (var i = 0; i < sources.length; i++) {
       try {
@@ -129,7 +153,8 @@
         log("Cheat Sheet: skipped " + sources[i].f.getName() + ": " + e);
       }
     }
-    log("Cheat Sheet: " + sheetCount + " sheets loaded (" + Object.keys(sheetsByCafd).length + " CAFD ids)");
+    log("Cheat Sheet: " + sheetCount + " sheets loaded (" + Object.keys(sheetsByCafd).length + " CAFD ids)" +
+        (localDir ? " from " + localDir : ", no cheat sheet folder set"));
   }
 
   // ------------------------------------------------------------------ the CAFD open in the FDL editor
@@ -618,7 +643,8 @@
       if (h.autoFetch) ui.reload(true);
       else clearCodes(tr("Auto Fetch Codes is off: no codes are read. Tick it (or press Refresh) to read them."));
     });
-    refresh.addActionListener(function () { if (sheetsByCafd !== null) loadSheets(); ui.reload(true); });
+    // Refresh: the launcher's cheat sheet folder and its files are read again (no E-Sys restart)
+    refresh.addActionListener(function () { loadSheets(); ui.reload(true); });
     bReview.addActionListener(function () { review(); });
     bApply.addActionListener(function () {
       var entries = state.selected && state.selected.length ? state.selected.slice(0) : (state.sel ? [state.sel] : []);
@@ -765,6 +791,16 @@
   function tick() {
     ticks++;
     try { autoDock(); } catch (eD) {}   // never stops the Cheat Sheet window itself
+    // every ~5 s: the cheat sheet folder set in the launcher, or its files, changed -> read the sheets again
+    if (ticks % 5 === 0 && sheetsByCafd !== null && ui) {
+      try {
+        if (sheetsSignature(cheatDir()) !== loadedSig) {
+          log("Cheat Sheet: cheat sheet folder or files changed, reading them again");
+          loadSheets();
+          if (h.autoFetch !== false) ui.reload(true);
+        }
+      } catch (eW) {}
+    }
     if (!split || !split.isShowing() || !ui) return;
     var tree = findTree(split.getLeftComponent());
     var caf = tree ? uoOf(tree.getModel().getRoot()) : null;
@@ -789,5 +825,6 @@
   return { open: open, tick: tick, view: function () { return split; },   // view: for the section's selection mark
            // for tests (esys/test_apply.js): Apply's own steps on whatever CAFD the FDL editor shows
            test: { findTree: findTree, indexCaf: indexCaf, applyStep: applyStep, applyCustom: applyCustom,
-                   fdlController: fdlController, tvalueHex: tvalueHex, buildPane: buildPane } };
+                   fdlController: fdlController, tvalueHex: tvalueHex, buildPane: buildPane,
+                   loadSheets: loadSheets, cheatDir: cheatDir, sheetCount: function () { return sheetCount; } } };
 });

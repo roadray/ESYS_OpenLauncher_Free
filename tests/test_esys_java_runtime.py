@@ -109,6 +109,15 @@ class CheatSheetLocalization(unittest.TestCase):
         self.assertIn('panel.putClientProperty("ocm.siFilter", cb);', (root / "esys" / "agent.js").read_text(encoding="utf-8"))
         self.assertIn("    try { autoDock(); } catch (eD) {}", cheat)
 
+    def test_cheat_sheet_folder_is_read_again_without_restarting_e_sys(self):
+        root = Path(__file__).resolve().parents[1]
+        cheat = (root / "esys" / "cheatsheet.js").read_text(encoding="utf-8")
+        self.assertIn('"-Docm.config={config.CONFIG_FILE}"', (root / "ocm" / "esys.py").read_text(encoding="utf-8"))
+        self.assertIn('configFile: System.getProperty("ocm.config")', (root / "esys" / "tools.js").read_text(encoding="utf-8"))
+        self.assertIn('if (cfg && cfg.hasOwnProperty("cheat_sheets_dir"))', cheat)
+        self.assertIn("refresh.addActionListener(function () { loadSheets(); ui.reload(true); });", cheat)
+        self.assertIn("if (sheetsSignature(cheatDir()) !== loadedSig) {", cheat)
+
     def test_cheat_sheet_uses_no_shorthand_it_does_not_declare(self):
         # cheatsheet.js is load()ed into its own scope: Java shorthands declared in tools.js / agent.js (var System =
         # java.lang.System, ...) don't exist there. Using one makes the file fail to load, and then the Cheat Sheet button
