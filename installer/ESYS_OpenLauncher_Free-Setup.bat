@@ -25,7 +25,7 @@ set "REPO_API=https://api.github.com/repos/roadray/ESYS_OpenLauncher_Free/conten
 >>"%LOG%" echo Checking Windows tools
 
 echo ESYS Open Launcher Setup
-echo Version: v0.8.7
+echo Version: v0.8.8
 echo Log: "%LOG%"
 echo.
 
@@ -33,19 +33,19 @@ where powershell.exe >nul 2>&1
 if errorlevel 1 goto POWERSHELL_MISSING
 
 echo Checking latest installer script on GitHub...
->>"%LOG%" echo Installer version: v0.8.7
+>>"%LOG%" echo Installer version: v0.8.8
 >>"%LOG%" echo Checking GitHub main branch for the latest PS1
 
 del "%SCRIPT%" >nul 2>&1
-powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -Command "$ErrorActionPreference='Stop'; try { $api='%REPO_API%'; $r=Invoke-RestMethod -Uri $api -Headers @{ 'User-Agent'='ESYS_OpenLauncher_Free-Setup'; 'Accept'='application/vnd.github+json' } -TimeoutSec 30; if (-not $r.content -or -not $r.sha) { throw 'GitHub API did not return PS1 content and blob SHA.' }; $bytes=[Convert]::FromBase64String(($r.content -replace '\s','')); $header=[Text.Encoding]::ASCII.GetBytes(('blob ' + $bytes.Length + [char]0)); $all=New-Object byte[] ($header.Length + $bytes.Length); [Array]::Copy($header,0,$all,0,$header.Length); [Array]::Copy($bytes,0,$all,$header.Length,$bytes.Length); $sha=[BitConverter]::ToString(([Security.Cryptography.SHA1]::Create()).ComputeHash($all)).Replace('-','').ToLowerInvariant(); if ($sha -ne $r.sha) { throw ('Git blob SHA-1 mismatch. Expected ' + $r.sha + ', got ' + $sha) }; [IO.File]::WriteAllBytes('%SCRIPT%', $bytes); Write-Output ('GitHub PS1 verified. Blob SHA: ' + $sha); Write-Output ('GitHub file URL: ' + $r.html_url); exit 0 } catch { Write-Error $_; exit 1 }" >>"%LOG%" 2>&1
+powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -Command "$ErrorActionPreference='Stop'; $ua=@{ 'User-Agent'='ESYS_OpenLauncher_Free-Setup' }; try { $api='%REPO_API%'; $r=Invoke-RestMethod -Uri $api -Headers @{ 'User-Agent'='ESYS_OpenLauncher_Free-Setup'; 'Accept'='application/vnd.github+json' } -TimeoutSec 30; if (-not $r.content -or -not $r.sha) { throw 'GitHub API did not return PS1 content and blob SHA.' }; $bytes=[Convert]::FromBase64String(($r.content -replace '\s','')); $header=[Text.Encoding]::ASCII.GetBytes(('blob ' + $bytes.Length + [char]0)); $all=New-Object byte[] ($header.Length + $bytes.Length); [Array]::Copy($header,0,$all,0,$header.Length); [Array]::Copy($bytes,0,$all,$header.Length,$bytes.Length); $sha=[BitConverter]::ToString(([Security.Cryptography.SHA1]::Create()).ComputeHash($all)).Replace('-','').ToLowerInvariant(); if ($sha -ne $r.sha) { throw ('Git blob SHA-1 mismatch. Expected ' + $r.sha + ', got ' + $sha) }; [IO.File]::WriteAllBytes('%SCRIPT%', $bytes); Write-Output ('GitHub PS1 verified. Blob SHA: ' + $sha); Write-Output ('GitHub file URL: ' + $r.html_url); exit 0 } catch { if ($_.Exception.Message -like '*mismatch*') { Write-Error $_; exit 1 }; Write-Output ('GitHub API not usable now (' + $_.Exception.Message + '): downloading the PS1 of the main commit without the API.') }; try { $w=Invoke-WebRequest -UseBasicParsing -Uri 'https://github.com/roadray/ESYS_OpenLauncher_Free.git/info/refs?service=git-upload-pack' -Headers $ua -TimeoutSec 30; $c=$w.Content; if ($c -is [byte[]]) { $c=[Text.Encoding]::ASCII.GetString($c) }; $m=[regex]::Match([string]$c,'([0-9a-f]{40}) refs/heads/main'); if (-not $m.Success) { throw 'main branch not found on GitHub' }; $commit=$m.Groups[1].Value; Invoke-WebRequest -UseBasicParsing -Uri ('https://raw.githubusercontent.com/roadray/ESYS_OpenLauncher_Free/' + $commit + '/installer/ESYS_OpenLauncher_Free-Setup.ps1') -Headers $ua -TimeoutSec 60 -OutFile '%SCRIPT%'; Write-Output ('GitHub PS1 downloaded from main commit ' + $commit + ' (no API).'); exit 0 } catch { Write-Error $_; exit 1 }" >>"%LOG%" 2>&1
 set "RC=%ERRORLEVEL%"
 if not "%RC%"=="0" goto DOWNLOAD_FAILED
 if not exist "%SCRIPT%" goto DOWNLOAD_FAILED
 for %%F in ("%SCRIPT%") do if %%~zF LSS 1000 goto DOWNLOAD_FAILED
 
-echo Latest GitHub PS1 downloaded and verified.
-echo Installer version: v0.8.7
->>"%LOG%" echo Latest GitHub PS1 downloaded and Git blob SHA-1 verified.
+echo Latest GitHub PS1 downloaded.
+echo Installer version: v0.8.8
+>>"%LOG%" echo Latest GitHub PS1 downloaded ^(Git blob SHA-1 verified when the GitHub API was used^).
 echo Starting PowerShell installer...
 >>"%LOG%" echo Starting PowerShell installer
 set "OCM_SETUP_LOG_CAPTURE=1"

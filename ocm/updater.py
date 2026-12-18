@@ -268,9 +268,46 @@ def launcher_blocker(cfg=None):
     return None
 
 
+# GitHub's REST API answers 60 anonymous requests an hour per internet address (an office network shares one). When
+# it refuses, the launcher reads the same facts from the repository's git refs (the smart-HTTP ref list git itself
+# reads), which has no such limit: the commit of a branch, and the release tags (v0.x.y; a "-" marks a preview).
+GIT_REFS_URL = f"https://github.com/{UPDATE_REPO}.git/info/refs?service=git-upload-pack"
+REF_RE = re.compile(r"([0-9a-f]{40}) (refs/[^\s\x00]+)")
+
+
+def git_refs():
+    """{ref: sha} of the update repository, e.g. {'refs/heads/main': '…', 'refs/tags/v0.8.7': '…'}. An annotated tag
+    also has 'refs/tags/v0.8.7^{}', the commit it points at. Anonymous: the repository is public."""
+    req = urllib.request.Request(GIT_REFS_URL, headers=dict(UA))
+    try:
+        with urllib.request.urlopen(req, timeout=30) as r:
+            data = r.read(8 * 1024 * 1024 + 1)
+    except urllib.error.HTTPError as e:
+        raise UpdateError(f"{GIT_REFS_URL}: HTTP {e.code}") from e
+    except (urllib.error.URLError, TimeoutError, OSError) as e:
+        raise UpdateError(f"can't reach GitHub ({e})") from e
+    refs = {ref: sha for sha, ref in REF_RE.findall(data.decode("ascii", "replace"))}
+    if not refs:
+        raise UpdateError("GitHub's git refs were not understood")
+    return refs
+
+
+def ref_commit(ref, refs=None):
+    """The commit a ref points at (an annotated tag: the commit, not the tag object), or None."""
+    refs = git_refs() if refs is None else refs
+    return refs.get(ref + "^{}") or refs.get(ref)
+
+
 def releases():
     """[(tag, pre-release?)] of the repository's published releases (newest 100) with a valid tag."""
-    raw = _get(f"https://api.github.com/repos/{UPDATE_REPO}/releases?per_page=100", 8 * 1024 * 1024)
+    try:
+        raw = _get(f"https://api.github.com/repos/{UPDATE_REPO}/releases?per_page=100", 8 * 1024 * 1024)
+    except UpdateError as api_error:
+        try:                                    # API limit (or down): the release tags from git refs instead
+            tags = {ref[len("refs/tags/"):].removesuffix("^{}") for ref in git_refs() if ref.startswith("refs/tags/")}
+        except UpdateError:
+            raise api_error
+        return [(t, "-" in t) for t in sorted(tags, key=vtuple, reverse=True) if TAG_RE.match(t)]
     try:
         data = json.loads(raw)
         if not isinstance(data, list):          # e.g. {"message": "API rate limit exceeded ..."}
@@ -313,9 +350,16 @@ def is_preview():
 def latest_branch_commit(branch=None):
     """Return the full commit SHA currently published on the install's GitHub update branch."""
     branch = branch or (PREVIEW_BRANCH if is_preview() else GIT_BRANCH)
-    raw = _get(f"https://api.github.com/repos/{UPDATE_REPO}/commits/{branch}", 1024 * 1024)
     try:
+        raw = _get(f"https://api.github.com/repos/{UPDATE_REPO}/commits/{branch}", 1024 * 1024)
         sha = json.loads(raw)["sha"]
+    except UpdateError as api_error:
+        try:                                    # API limit (or down): the branch's commit from git refs instead
+            sha = ref_commit("refs/heads/" + branch)
+        except UpdateError:
+            raise api_error
+        if not sha:
+            raise api_error
     except (ValueError, KeyError, TypeError) as e:
         raise UpdateError("GitHub did not return a valid latest commit SHA") from e
     if not isinstance(sha, str) or not COMMIT_RE.fullmatch(sha):

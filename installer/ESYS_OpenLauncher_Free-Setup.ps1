@@ -1,7 +1,7 @@
 ﻿$ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
-# Installer script revision: v0.8.7
-$SetupVersion = 'v0.8.7'
+# Installer script revision: v0.8.8
+$SetupVersion = 'v0.8.8'
 # Shows a setup window (folder, shortcuts, versions, progress, log) in the Windows display language. Without a desktop
 # (CI) or with OCM_SETUP_NOGUI=1 it runs in the console. Environment: OCM_SETUP_DIR, OCM_SETUP_QUIET (update: no
 # questions), OCM_SETUP_ZIP, OCM_SETUP_TAG, OCM_SETUP_COMMIT + OCM_SETUP_BRANCH, OCM_SETUP_NO_SHORTCUTS,
@@ -55,6 +55,7 @@ $Texts = @{
     ErrPyExit = @('The Python 3.15.3 installer returned exit code {0}.', 'Python 3.15.3 설치 프로그램이 종료 코드 {0}를 반환했습니다.', 'Python 3.15.3 インストーラーが終了コード {0} を返しました。', 'Python 3.15.3 安装程序返回退出代码 {0}。', 'El instalador de Python 3.15.3 devolvió el código {0}.', "Le programme d'installation de Python 3.15.3 a renvoyé le code {0}.", 'Установщик Python 3.15.3 вернул код {0}.', 'Das Python-3.15.3-Installationsprogramm meldete Code {0}.')
     ErrPyAuto = @('Python 3.15 could not be installed automatically: {0}', 'Python 3.15을 자동으로 설치하지 못했습니다: {0}', 'Python 3.15 を自動でインストールできませんでした: {0}', '无法自动安装 Python 3.15: {0}', 'No se pudo instalar Python 3.15 automáticamente: {0}', "Impossible d'installer Python 3.15 automatiquement : {0}", 'Не удалось автоматически установить Python 3.15: {0}', 'Python 3.15 konnte nicht automatisch installiert werden: {0}')
     ErrPyRequired = @('Python 3.15 with tkinter is required, but it could not be found.', 'tkinter가 포함된 Python 3.15가 필요하지만 찾지 못했습니다.', 'tkinter を含む Python 3.15 が必要ですが、見つかりませんでした。', '需要带 tkinter 的 Python 3.15，但未找到。', 'Se necesita Python 3.15 con tkinter, pero no se encontró.', 'Python 3.15 avec tkinter est requis, mais il est introuvable.', 'Нужен Python 3.15 с tkinter, но он не найден.', 'Python 3.15 mit tkinter wird benötigt, wurde aber nicht gefunden.')
+    ApiLimit = @("GitHub's API limit for this network is used up for now: downloading without the API.", 'GitHub API 사용 한도가 이 네트워크에서 소진되어, API 없이 다운로드합니다.', 'このネットワークの GitHub API 制限に達したため、API を使わずにダウンロードします。', '此网络的 GitHub API 限额已用完，改为不经 API 下载。', 'Se agotó el límite de la API de GitHub para esta red: se descarga sin la API.', "La limite de l'API GitHub est atteinte pour ce réseau : téléchargement sans l'API.", 'Лимит GitHub API для этой сети исчерпан: загрузка без API.', 'Das GitHub-API-Limit für dieses Netzwerk ist aufgebraucht: Download ohne API.')
     GhCheck = @('Checking the GitHub repository...', 'GitHub 저장소 확인 중...', 'GitHub リポジトリを確認しています...', '正在检查 GitHub 仓库...', 'Comprobando el repositorio de GitHub...', 'Vérification du dépôt GitHub...', 'Проверка репозитория GitHub...', 'GitHub-Repository wird geprüft...')
     Err401 = @('GitHub refused the request (authentication error). Try again later.', 'GitHub API 요청이 인증 오류로 거부되었습니다. 잠시 후 다시 시도하세요.', 'GitHub が認証エラーで要求を拒否しました。しばらくしてから再試行してください。', 'GitHub 因身份验证错误拒绝了请求。请稍后重试。', 'GitHub rechazó la solicitud (error de autenticación). Inténtalo más tarde.', "GitHub a refusé la requête (erreur d'authentification). Réessayez plus tard.", 'GitHub отклонил запрос (ошибка аутентификации). Повторите попытку позже.', 'GitHub hat die Anfrage abgelehnt (Authentifizierungsfehler). Bitte später erneut versuchen.')
     Err403 = @('GitHub access is limited right now. Try again later or check the network connection.', 'GitHub API 접근이 제한되었습니다. 잠시 후 다시 시도하거나 네트워크 연결을 확인하세요.', 'GitHub へのアクセスが制限されています。しばらくしてから再試行するか、ネットワーク接続を確認してください。', 'GitHub 访问受限。请稍后重试或检查网络连接。', 'El acceso a GitHub está limitado. Inténtalo más tarde o revisa la conexión de red.', "L'accès à GitHub est limité. Réessayez plus tard ou vérifiez la connexion réseau.", 'Доступ к GitHub ограничен. Повторите позже или проверьте подключение к сети.', 'Der Zugriff auf GitHub ist begrenzt. Später erneut versuchen oder Netzwerkverbindung prüfen.')
@@ -140,6 +141,12 @@ $OutputEncoding = $utf8
 $Repo = 'roadray/ESYS_OpenLauncher_Free'
 $RepoUrl = 'https://github.com/roadray/ESYS_OpenLauncher_Free'
 $ApiUrl = 'https://api.github.com/repos/roadray/ESYS_OpenLauncher_Free'
+# GitHub's REST API answers 60 anonymous requests an hour per internet address, and an office network shares one.
+# When it refuses (rate limit), or with OCM_SETUP_NO_API=1, setup uses GitHub's git and download hosts instead,
+# which have no such limit: the commit of a branch or tag from the repository's git refs, the source zip from codeload.
+$GitUrl = 'https://github.com/roadray/ESYS_OpenLauncher_Free.git'
+$ZipUrl = 'https://codeload.github.com/roadray/ESYS_OpenLauncher_Free/zip/'
+$script:NoApi = $env:OCM_SETUP_NO_API -eq '1'
 $Quiet = $env:OCM_SETUP_QUIET -eq '1'
 $Keep = @('workspace', 'config.json', '.installed_at')
 # Not needed to run the launcher (development, docs pictures, build/release scripts): not copied into the install.
@@ -273,6 +280,45 @@ function Get-GitHubHeaders {
         'Accept' = 'application/vnd.github+json'
         'X-GitHub-Api-Version' = '2022-11-28'
     }
+}
+
+# The commit a ref points at ('refs/heads/main', 'refs/tags/v0.8.7'), read from the repository's git refs (the
+# smart-HTTP ref list git itself reads, no API). An annotated tag gives the commit it points at.
+function Get-RefSha([string]$Ref) {
+    $w = Invoke-WebRequest -Uri "$GitUrl/info/refs?service=git-upload-pack" -UseBasicParsing -TimeoutSec 30 `
+        -Headers @{ 'User-Agent' = 'ESYS_OpenLauncher_Free-Setup' }
+    $c = $w.Content
+    if ($c -is [byte[]]) { $c = [Text.Encoding]::ASCII.GetString($c) }
+    $refs = @{}
+    foreach ($m in [regex]::Matches([string]$c, '([0-9a-f]{40}) (refs/[^\s\x00]+)')) { $refs[$m.Groups[2].Value] = $m.Groups[1].Value }
+    $sha = if ($refs.ContainsKey("$Ref^{}")) { $refs["$Ref^{}"] } else { $refs[$Ref] }
+    if (-not $sha) { throw "$Ref was not found on GitHub" }
+    return $sha
+}
+# True when GitHub's REST API refused because the hourly limit is used up (403 / 429).
+function Test-ApiLimit($err) {
+    try {
+        $resp = $err.Exception.Response
+        $code = [int]$resp.StatusCode
+        if ($code -eq 429) { return $true }
+        if ($code -ne 403) { return $false }
+        $left = $null
+        try { $left = $resp.Headers['X-RateLimit-Remaining'] } catch { }
+        if (-not $left) { try { $left = ($resp.Headers.GetValues('X-RateLimit-Remaining') | Select-Object -First 1) } catch { } }
+        if ("$left" -eq '0') { return $true }
+        return ("$($err.Exception.Message) $($err.ErrorDetails.Message)" -match 'rate limit')
+    } catch { return $false }
+}
+function Use-NoApi {
+    if (-not $script:NoApi) { $script:NoApi = $true; Say (L 'ApiLimit') 'Yellow' }
+}
+# The source zip of a commit: the API's zipball, or codeload when the API can't be used.
+function Save-Source([string]$Sha, [string]$OutFile, $Headers) {
+    if (-not $script:NoApi) {
+        try { Save-Url "$ApiUrl/zipball/$Sha" $OutFile $Headers; return }
+        catch { if (-not (Test-ApiLimit $_)) { throw }; Use-NoApi }
+    }
+    Save-Url "$ZipUrl$Sha" $OutFile @{ 'User-Agent' = 'ESYS_OpenLauncher_Free-Setup' }
 }
 
 function Test-Python315 {
@@ -443,12 +489,18 @@ function Invoke-Setup([string]$dir, [bool]$MakeShortcuts) {
 
         if (-not $env:OCM_SETUP_ZIP) {
             Say (L 'GhCheck')
-            try {
+            if ($script:NoApi) {
+                Say (L 'ApiLimit') 'Yellow'
+                try { $null = Get-RefSha 'refs/heads/main' } catch { Fail ((L 'ErrRepo') -f $_.Exception.Message) }
+            } else { try {
                 $null = Invoke-RestMethod -Uri $ApiUrl -Headers $GitHubHeaders -UseBasicParsing
             } catch {
                 $statusCode = 0
                 try { $statusCode = [int]$_.Exception.Response.StatusCode } catch { }
-                if ($statusCode -eq 401) {
+                if (Test-ApiLimit $_) {
+                    Use-NoApi
+                    try { $null = Get-RefSha 'refs/heads/main' } catch { Fail ((L 'ErrRepo') -f $_.Exception.Message) }
+                } elseif ($statusCode -eq 401) {
                     Fail (L 'Err401')
                 } elseif ($statusCode -eq 403) {
                     Fail (L 'Err403')
@@ -457,7 +509,7 @@ function Invoke-Setup([string]$dir, [bool]$MakeShortcuts) {
                 } else {
                     Fail ((L 'ErrRepo') -f $_.Exception.Message)
                 }
-            }
+            } }
         }
         Set-Progress 20
 
@@ -468,31 +520,44 @@ function Invoke-Setup([string]$dir, [bool]$MakeShortcuts) {
             if ($env:OCM_SETUP_BRANCH -notin @('main', 'v0-testing')) { Fail (L 'ErrBranch') }
             if ($sourceCommit -notmatch '^[0-9a-fA-F]{40}$') { Fail (L 'ErrSha') }
             Say ((L 'DlCommit') -f $sourceCommit.Substring(0, 8))
-            Save-Url "$ApiUrl/zipball/$sourceCommit" $zip $GitHubHeaders
+            Save-Source $sourceCommit $zip $GitHubHeaders
             if ((Get-Item -LiteralPath $zip).Length -lt 1024) { Fail (L 'ErrSmall') }
         } elseif ($tag) {
             if ($tag -notmatch '^v0\.\d+\.\d+(-[0-9A-Za-z]+(\.[0-9A-Za-z]+)*)?$') {
                 Fail ((L 'ErrTag') -f $tag)
             }
             Say ((L 'DlTag') -f $tag)
-            try {
-                $tagResponse = Invoke-RestMethod -Uri "$ApiUrl/commits/$tag" -Headers $GitHubHeaders -UseBasicParsing
-                $sourceCommit = $tagResponse.sha
-            } catch {
-                Fail ((L 'ErrTagAccess') -f $_.Exception.Message)
+            if (-not $script:NoApi) {
+                try {
+                    $tagResponse = Invoke-RestMethod -Uri "$ApiUrl/commits/$tag" -Headers $GitHubHeaders -UseBasicParsing
+                    $sourceCommit = $tagResponse.sha
+                } catch {
+                    if (-not (Test-ApiLimit $_)) { Fail ((L 'ErrTagAccess') -f $_.Exception.Message) }
+                    Use-NoApi
+                }
             }
-            Save-Url "$ApiUrl/zipball/$tag" $zip $GitHubHeaders
+            if ($script:NoApi) {
+                try { $sourceCommit = Get-RefSha "refs/tags/$tag" } catch { Fail ((L 'ErrTagAccess') -f $_.Exception.Message) }
+            }
+            if ($sourceCommit -notmatch '^[0-9a-fA-F]{40}$') { Fail ((L 'ErrTagAccess') -f $tag) }
+            Save-Source $sourceCommit $zip $GitHubHeaders
             if ((Get-Item -LiteralPath $zip).Length -lt 1024) { Fail (L 'ErrSmall') }
         } else {
             Say (L 'DlMain')
-            try {
-                $commitResponse = Invoke-RestMethod -Uri "$ApiUrl/commits/main" -Headers $GitHubHeaders -UseBasicParsing
-                $sourceCommit = $commitResponse.sha
-            } catch {
-                Fail ((L 'ErrMain') -f $_.Exception.Message)
+            if (-not $script:NoApi) {
+                try {
+                    $commitResponse = Invoke-RestMethod -Uri "$ApiUrl/commits/main" -Headers $GitHubHeaders -UseBasicParsing
+                    $sourceCommit = $commitResponse.sha
+                } catch {
+                    if (-not (Test-ApiLimit $_)) { Fail ((L 'ErrMain') -f $_.Exception.Message) }
+                    Use-NoApi
+                }
+            }
+            if ($script:NoApi) {
+                try { $sourceCommit = Get-RefSha 'refs/heads/main' } catch { Fail ((L 'ErrMain') -f $_.Exception.Message) }
             }
             if ($sourceCommit -notmatch '^[0-9a-fA-F]{40}$') { Fail (L 'ErrMainSha') }
-            Save-Url "$ApiUrl/zipball/$sourceCommit" $zip $GitHubHeaders
+            Save-Source $sourceCommit $zip $GitHubHeaders
             if ((Get-Item -LiteralPath $zip).Length -lt 1024) { Fail (L 'ErrSmall') }
         }
         Say ((L 'DlDone') -f ((Get-Item -LiteralPath $zip).Length / 1MB))
