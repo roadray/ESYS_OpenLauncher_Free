@@ -279,3 +279,5 @@ Code: MIT ([LICENSE](LICENSE)). Names in `names\`: CC0 ([names/LICENSE](names/LI
 **v0.4.0:** Removed the launcher-side TargetSelector lookup and its formatter. Expanded shared UI translations for Korean, English, Japanese, Chinese, Spanish, French, Russian, and German. The E-Sys TargetSelector window itself has not yet been modified by this release.
 
 **v0.4.7:** The E-Sys FDL tree now shows each function's storage info next to its name, e.g. `[B9 M:0F]` (byte 9, mask 00001111b) or `[B12-15 M:FF]`. Display only: names and coding data are unchanged. Turn it off with the launch option `-Docm.feature.storageinfo=0`.
+
+**v0.4.8:** E-Sys's own storage info (SpeicherInfo in the CAF / FDL tree) works again on E-Sys versions whose E-Sys.bat no longer loads `psdz-wizard.jar` (3.34, 3.36, ...): the launcher finds the jar in `%SP%\environment` / `lib\environment` and adds it to the classpath itself (E-Sys.bat is not changed). Turn on *Options > Settings > Options > Show function's memory layout in CafView* once in E-Sys. When the jar is loaded, the v0.4.7 `[B.. M:..]` tags are left off.

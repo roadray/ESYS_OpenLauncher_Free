@@ -1147,7 +1147,11 @@
   // Launch options (ESYS_OpenLauncher_Free > Launch options): -Docm.feature.<name>=0 switches a feature off. Default: on.
   function feature(name) { return String(System.getProperty("ocm.feature." + name, "1")) !== "0"; }
   var LABELS = feature("labels");
-  var STORAGE_INFO = feature("storageinfo");
+  // When the launcher put psdz-wizard.jar on the classpath (-Docm.speicherInfo=1), E-Sys shows SpeicherInfo itself
+  // (Options > Settings > Options > "Show function's memory layout in CafView"): our tags would only repeat it.
+  var NATIVE_SPEICHERINFO = String(System.getProperty("ocm.speicherInfo", "0")) === "1";
+  var STORAGE_INFO = feature("storageinfo") && !NATIVE_SPEICHERINFO;
+  if (NATIVE_SPEICHERINFO) log("Storage info: E-Sys's own SpeicherInfo (psdz-wizard.jar) is used; [B.. M:..] tags off");
   var off = ["labels", "tools", "backup", "storageinfo"].filter(function (n) { return !feature(n); });
   if (off.length) log("Launch options: off for this session: " + off.join(", "));
 

@@ -329,9 +329,51 @@ def parse_bat(esys_dir):
                 return None
             if splash:
                 splash = os.path.normpath(splash)
+            sp = env.get("SP") or None              # E-Sys's lib folder in many E-Sys.bat files (%SP%\environment)
+            if sp:
+                sp = os.path.normpath(sp if os.path.isabs(sp) else os.path.join(esys_dir, sp))
             return {"source": "E-Sys.bat", "classpath": cp, "cwd": cwd, "vm_options": opts, "main": main,
-                    "splash": splash, "dropped": dropped}
+                    "splash": splash, "dropped": dropped, "sp": sp}
     return None
+
+
+# E-Sys's own storage info (SpeicherInfo in the FDL / CAF tree) needs psdz-wizard.jar on the classpath. E-Sys 3.31's
+# E-Sys.bat had it; newer ones (3.34, 3.36, ...) dropped it although the jar still ships in lib\environment.
+WIZARD_JAR = re.compile(r"^psdz-wizard.*\.jar$", re.I)
+
+
+def _on_classpath(jar, classpath):
+    """True if the classpath already loads this jar: the jar itself, or a dir\\* wildcard of its folder."""
+    key = os.path.normcase(os.path.normpath(jar))
+    folder = os.path.dirname(key)
+    for entry in classpath:
+        e = os.path.normcase(os.path.normpath(entry))
+        if e == key or (e.endswith("*") and os.path.normpath(e[:-1]) == folder):
+            return True
+    return False
+
+
+def wizard_classpath(esys_dir, spec):
+    """(jars to add, found) for E-Sys's storage info: psdz-wizard.jar from %SP%\\environment or E-Sys's lib folder.
+    found is True when E-Sys will load one (already on its classpath, or added here)."""
+    roots = []
+    if spec.get("sp"):
+        roots += [os.path.join(spec["sp"], "environment"), spec["sp"]]
+    roots.append(os.path.join(esys_dir, "lib"))
+    jars = []
+    for root in roots:
+        if not os.path.isdir(root):
+            continue
+        for current, dirs, files in os.walk(root):
+            dirs[:] = [n for n in dirs if n.lower() not in ("jre", "data", "workspace", "logs")]
+            jars += [os.path.join(current, n) for n in sorted(files) if WIZARD_JAR.match(n)]
+        if jars:
+            break
+    if not jars:
+        return [], False
+    if any(_on_classpath(j, spec["classpath"]) for j in jars):
+        return [], True
+    return [jars[0]], True
 
 
 def builtin_spec(esys_dir):
@@ -344,7 +386,7 @@ def builtin_spec(esys_dir):
             "-Dsun.java2d.uiScale.enabled=true", f"-Dsun.java2d.uiScale={props.get('UI.Scale', 'auto')}"]
     return {"source": "built-in (E-Sys 25.10 layout)", "classpath": builtin_classpath(esys_dir),
             "cwd": os.path.join(esys_dir, "lib", "environment"), "vm_options": opts, "main": MAIN_CLASS,
-            "splash": None, "dropped": []}
+            "splash": None, "dropped": [], "sp": None}
 
 
 def launch_spec(esys_dir):
@@ -556,10 +598,16 @@ def launch_command(cfg, spec=None):
     shell, extra_cp = script_runner(d, cfg)
     swt_cp = swt_classpath(d)
     props.append(f"-Docm.swtClasspathCount={len(swt_cp)}")
+    # E-Sys's own storage info: put psdz-wizard.jar back on the classpath (E-Sys.bat itself is never changed).
+    # With it, E-Sys shows SpeicherInfo itself and the agent leaves its own [B.. M:..] tags off.
+    wizard_cp, wizard = wizard_classpath(d, spec)
+    if wizard_cp:
+        print(f"NOTE storage info: added {wizard_cp[0]} to E-Sys's classpath")
+    props.append(f"-Docm.speicherInfo={'1' if wizard else '0'}")
     splash = splash_image(spec, d)
     splash_args = [f"-splash:{splash}"] if splash else []
     return [javaw] + vm_options(cfg, spec) + props + [
-        "-cp", ";".join(extra_cp + swt_cp + spec["classpath"])] + splash_args + [
+        "-cp", ";".join(extra_cp + swt_cp + spec["classpath"] + wizard_cp)] + splash_args + [
         shell, os.path.join(config.ESYS_SCRIPTS, "bootstrap.js")]
 
 
