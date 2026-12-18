@@ -1097,8 +1097,171 @@
     log("Storage info shown in FDL tree (renderer " + base.getClass().getName() + ")");
   }
 
+  // SpeicherInfo in E-Sys's FDL tree. E-Sys 26.x no longer adds the "SpeicherInfo" branch under a function (older
+  // versions did with psdz-wizard.jar), although its labels (SpeicherInfo / Start / Ende / Groesse / Maske) are still
+  // there. We add that branch ourselves, built from E-Sys's own tree nodes, so it looks exactly like E-Sys 3.x:
+  //   AIRBAG_FAHRER_1 > SpeicherInfo > Start=0, Ende=0, Groesse=less than unit, Maske=00000001b
+  // A "Storage Info" check box in the FDL editor's Filter shows/hides it. Display only: the CAF data is not touched,
+  // the nodes are read-only. Launch option -Docm.feature.storageinfo=0 turns it off.
+  var SI_PROP = "StorageInfo";
+  var DVTN = null;
+  try { DVTN = Java.type("com.bmw.esys.gui.component.DefaultValidatingTreeNode"); } catch (eDv) {}
+  function siFormat(kind) {
+    try { return new (Java.type("com.bmw.esys.commons.format." + kind))(); } catch (eF) { return null; }
+  }
+  function siShown() { return String(System.getProperty("ocm.storageInfo.show", "1")) !== "0"; }
+  function kidsOf(n) {   // every child, also those E-Sys's own filters hide right now
+    var out = [];
+    var all = typeof n.getUnfilteredChildCount === "function";
+    var cnt = all ? n.getUnfilteredChildCount() : n.getChildCount();
+    for (var i = 0; i < cnt; i++) out.push(all ? n.getUnfilteredChildAt(i) : n.getChildAt(i));
+    return out;
+  }
+  function propOf(n) { try { return String(n.getUserObjectPropertyName()); } catch (e) { return ""; } }
+  function uoOf(n) { try { return n.getUserObjectNoWrapper(); } catch (e) { return null; } }
+  function siOf(uo) {
+    if (!uo) return null;
+    try { return typeof uo.getStorageInfo === "function" ? uo.getStorageInfo() : null; } catch (e) { return null; }
+  }
+  function siNodeOf(fnNode) {
+    var kids = kidsOf(fnNode);
+    for (var i = 0; i < kids.length; i++) if (propOf(kids[i]) === SI_PROP) return kids[i];
+    return null;
+  }
+  function buildSiNode(fnNode, si) {
+    var node = new DVTN(si, SI_PROP);
+    fnNode.add(node);                                  // the label lookup needs the parent
+    var big = siFormat("BigIntegerFormat"), str = siFormat("StringFormat");
+    ["Start", "End", "Size", "Mask"].forEach(function (p) {
+      if (typeof si["get" + p] !== "function") return;   // caf2/caf3 have no Size
+      var v = si["get" + p]();
+      if (v === null || v === undefined) return;
+      var child;
+      if (p === "Mask" && typeof v.getValue === "function") child = node.createPropertyTreeNode(v, "Value", str);  // caf1
+      else child = node.createPropertyTreeNode(si, p, v instanceof java.math.BigInteger ? big : str);
+      child.setEditable(false);
+      node.add(child);
+    });
+    node.setEditable(false);
+    return node;
+  }
+  // E-Sys only has SpeicherInfo labels for caf1. For caf2/caf3 CAFDs the same rows would read
+  // "<...caf3.TStorageInfo-Start+Label>", so E-Sys's label bundle is wrapped: a missing caf2/caf3 storage-info key
+  // is answered with its caf1 twin (same words, same language). Every other label is E-Sys's own.
+  var SI_LABEL_TWIN = { StorageInfo: "TFunction-StorageInfo", Start: "TStorageInfo-Start", End: "TStorageInfo-End",
+                        Size: "TStorageInfo-Size", Mask: "TStorageInfo$Mask-Value" };
+  function ensureCaf23Labels() {
+    try {
+      var Msgs = Java.type("com.bmw.esys.gui.Messages");
+      var fld = Msgs.class.getDeclaredField("bundleLabel");
+      fld.setAccessible(true);
+      var orig = fld.get(null);
+      if (!orig) {                                       // E-Sys loads its label bundle on first use
+        try { Msgs.getLabel("com.bmw.esys.domain.jaxb.caf1.TFunction-StorageInfo"); } catch (eInit) {}
+        orig = fld.get(null);
+      }
+      if (!orig || orig.containsKey("ocm.storageInfo.wrapped")) return;
+      var RB = Java.extend(java.util.ResourceBundle, {
+        handleGetObject: function (key) {
+          if (key === "ocm.storageInfo.wrapped") return "1";
+          if (orig.containsKey(key)) return orig.getObject(key);
+          var m = /^com\.bmw\.esys\.domain\.jaxb\.caf[23]\.[A-Za-z$]+-(StorageInfo|Start|End|Size|Mask)\+Label$/.exec(String(key));
+          if (m) {
+            var twin = "com.bmw.esys.domain.jaxb.caf1." + SI_LABEL_TWIN[m[1]] + "+Label";
+            if (orig.containsKey(twin)) return orig.getObject(twin);
+          }
+          return null;
+        },
+        getKeys: function () { return orig.getKeys(); },
+        getLocale: function () { return orig.getLocale(); }   // E-Sys reads it for a missing key's "<key>" text
+      });
+      fld.set(null, new RB());
+    } catch (eLbl) {
+      log("Storage info: caf2/caf3 labels not added: " + eLbl);
+    }
+  }
+  // Adds (shown) or removes (hidden) the SpeicherInfo branch of every function in this tree. Returns the count changed.
+  function syncStorageInfo(tree, root) {
+    var model = tree.getModel(), show = siShown(), changed = 0;
+    (function walk(n, parentUo) {
+      var uo = uoOf(n), si = siOf(uo);
+      // a function's own node: property rows under it (Comment, DefVal, ...) carry the same user object
+      if (si && uo !== parentUo && propOf(n) !== SI_PROP) {
+        var have = siNodeOf(n);
+        if (show && !have) {
+          var made = buildSiNode(n, si);
+          var idx = n.getIndex(made);
+          if (idx >= 0 && typeof model.nodesWereInserted === "function") model.nodesWereInserted(n, Java.to([idx], "int[]"));
+          changed++;
+        } else if (!show && have) {
+          var at = n.getIndex(have);
+          n.remove(have);
+          if (at >= 0 && typeof model.nodesWereRemoved === "function") model.nodesWereRemoved(n, Java.to([at], "int[]"), Java.to([have], "java.lang.Object[]"));
+          changed++;
+        }
+        return;                                       // nothing below a function needs a branch
+      }
+      var kids = kidsOf(n);
+      for (var i = 0; i < kids.length; i++) walk(kids[i], uo);
+    })(root, null);
+    return changed;
+  }
+  function installStorageInfoNodes(tree, root) {
+    if (!SI_NODES) return false;
+    var state = siShown() ? "1" : "0";
+    if (tree.getClientProperty("ocm.siRoot") === root && tree.getClientProperty("ocm.siState") === state) return true;
+    try {
+      if (!/\.caf1\./.test(String(uoOf(root).getClass().getName()))) ensureCaf23Labels();
+      var n = syncStorageInfo(tree, root);
+      tree.putClientProperty("ocm.siRoot", root);
+      tree.putClientProperty("ocm.siState", state);
+      if (n) log("Storage info: SpeicherInfo " + (state === "1" ? "added to " : "removed from ") + n + " functions in the FDL tree");
+      return true;
+    } catch (eSi) {
+      log("Storage info nodes failed, showing [B.. M:..] tags instead: " + eSi);
+      SI_NODES = false;
+      return false;
+    }
+  }
+  // "Storage Info" check box in front of "Default Values" in the FDL editor's Filter group (E-Sys 3.x had one).
+  function siCheckBoxText(like) {
+    try {   // E-Sys's own text for it (messages_en: "Storage Info"), in the language E-Sys runs in
+      var rb = java.util.ResourceBundle.getBundle("com.bmw.esys.gui.messages", java.util.Locale.getDefault(),
+                                                  like.getClass().getClassLoader());
+      var t = String(rb.getString("CafFileNamePanel.SpeicherInfo.name"));
+      if (t) return t;
+    } catch (eRb) {}
+    return "Storage Info";
+  }
+  function installStorageInfoFilter(panel) {
+    if (!SI_NODES || panel.getClientProperty("ocm.siFilter")) return;
+    var dv = null;
+    try { dv = panel.getCheckBoxDeliveryValue(); } catch (eDv2) { return; }
+    var box = dv ? dv.getParent() : null;
+    if (!box) return;
+    var cb = new javax.swing.JCheckBox(siCheckBoxText(panel), siShown());
+    cb.setName("ocm.storageInfo");
+    cb.setOpaque(dv.isOpaque());
+    cb.setFont(dv.getFont());
+    cb.addActionListener(function () {
+      System.setProperty("ocm.storageInfo.show", cb.isSelected() ? "1" : "0");
+      var r = System.getProperties().get("ocm.tick");
+      if (r) r.run();                                 // apply now instead of on the next tick
+    });
+    var at = 0, kids = box.getComponents();
+    for (var i = 0; i < kids.length; i++) if (kids[i] === dv) at = i;
+    box.add(cb, at);
+    box.revalidate();
+    box.repaint();
+    panel.putClientProperty("ocm.siFilter", cb);
+    log("Storage info: 'Storage Info' check box added to the FDL editor's Filter");
+  }
+
   function scanContainer(comp) {
     if (!comp) return;
+    if (SI_NODES && comp.getClass().getName() === "com.bmw.esys.gui.caf.view.CafViewerOperationPanel") {
+      try { installStorageInfoFilter(comp); } catch (eSf) { log("Storage info filter: " + eSf); }
+    }
     if (comp instanceof JTree) {
       try {
         var model = comp.getModel();
@@ -1107,7 +1270,9 @@
           var uo = root.getUserObjectNoWrapper();
           if (uo) {
             var clsName = uo.getClass().getName();
-            if (clsName === "com.bmw.esys.domain.jaxb.caf1.Caf1" || isLegacyCaf(uo)) installStorageInfoRenderer(comp);
+            if (/^com\.bmw\.esys\.domain\.jaxb\.caf[123]\.Caf[123]$/.test(clsName)) {
+              if (!installStorageInfoNodes(comp, root)) installStorageInfoRenderer(comp);
+            } else if (isLegacyCaf(uo)) installStorageInfoRenderer(comp);
             if (clsName === "com.bmw.esys.domain.jaxb.caf1.Caf1") {
               if (applyAndDumpCaf(uo)) {
                 refreshTreeNodesRecursively(model, root);
@@ -1151,6 +1316,8 @@
   // (Options > Settings > Options > "Show function's memory layout in CafView"): our tags would only repeat it.
   var NATIVE_SPEICHERINFO = String(System.getProperty("ocm.speicherInfo", "0")) === "1";
   var STORAGE_INFO = feature("storageinfo") && !NATIVE_SPEICHERINFO;
+  // E-Sys's own SpeicherInfo nodes (see installStorageInfoNodes); the [B.. M:..] tags remain the fallback.
+  var SI_NODES = feature("storageinfo") && DVTN !== null;
   if (NATIVE_SPEICHERINFO) log("Storage info: E-Sys's own SpeicherInfo (psdz-wizard.jar) is used; [B.. M:..] tags off");
   var off = ["labels", "tools", "backup", "storageinfo"].filter(function (n) { return !feature(n); });
   if (off.length) log("Launch options: off for this session: " + off.join(", "));
@@ -1219,6 +1386,8 @@
   System.getProperties().put("ocm.tick", tickFn);
   // Test hook (used by tools\test_agent.js to run the mapping headlessly on a JAXB Caf1).
   System.getProperties().put("ocm.applyCaf", function (caf) { return applyAndDumpCaf(caf); });
+  System.getProperties().put("ocm.storageInfoSync", function (tree, root) { ensureCaf23Labels(); return syncStorageInfo(tree, root); });
+  System.getProperties().put("ocm.storageInfoFilter", function (panel) { installStorageInfoFilter(panel); });
   System.getProperties().put("ocm.lastModified", java.lang.Long.valueOf(SCRIPT_FILE.lastModified()));
   log("OpenCAFDMap script loaded (timestamp=" + SCRIPT_FILE.lastModified() + ")");
 
