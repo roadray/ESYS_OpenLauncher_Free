@@ -2,7 +2,7 @@
 
 **ESYS_OpenLauncher_Free** is a free, open-source launcher for BMW E-Sys. It restores readable coding names in F- and G-chassis CAFDs using your own psdzdata and community-maintained definitions, and adds a set of useful tools directly inside E-Sys.
 
-**Version:** `v0.7.7` · **Source / latest updates:** [GitHub main branch](https://github.com/roadray/ESYS_OpenLauncher_Free/tree/main) · **Releases:** [GitHub Releases](https://github.com/roadray/ESYS_OpenLauncher_Free/releases)
+**Version:** `v0.7.8` · **Source / latest updates:** [GitHub main branch](https://github.com/roadray/ESYS_OpenLauncher_Free/tree/main) · **Releases:** [GitHub Releases](https://github.com/roadray/ESYS_OpenLauncher_Free/releases)
 
 **v0.1.4 maintenance update:** preserves Java 9+ module-access options from the installed `E-Sys.bat` when launching newer E-Sys / Java runtimes. The setup PowerShell script is saved with a UTF-8 BOM for Windows PowerShell 5.1 Korean text, and setup errors now return a non-zero exit code.
 
@@ -334,3 +334,5 @@ Code: MIT ([LICENSE](LICENSE)). Names in `names\`: CC0 ([names/LICENSE](names/LI
 **v0.7.6:** Setup window says "Current version" instead of "Installed". An open dropdown in Settings no longer moves the page when the mouse wheel turns over its list. The Cheat Sheet list is sorted by name (A-Z, numbers in number order) and a code keeps its place after it is applied; the Series and Author filters use the same order.
 
 **v0.7.7:** Nine more launcher color themes (Forest, Violet, Rose, Sunset, Nord, High contrast, Sky, Mint, Sand). New Settings > E-Sys color theme: E-Sys 26.x's own window (FlatLaf) in Light, Dark, IntelliJ, Darcula, macOS Light/Dark or Dark/Light with a red, blue, green, orange or purple accent, applied to the open E-Sys within a few seconds (esys/theme.js); "E-Sys default" puts E-Sys's own look back. Settings > Main series shows the vehicle series like E-Sys's Open Connection list (F001 // F01, F02, F03, F04, F07, RR4, RR5, RR6), lists every main series in psdzdata's tables, and fills in the series for a code typed in.
+
+**v0.7.8:** A simpler, cleaner look: new default theme "Carbon" (charcoal with an orange accent), a sidebar with an accent bar on the open page and no dotted focus box, and a new app icon (an orange "E" on a dark rounded square) for the window, taskbar, shortcuts and splash screen; installed icons are redrawn once. The launcher no longer shows GitHub addresses: the sidebar link, Help > GitHub repository / Release notes and the address in About are gone, and Help > Documentation opens the README in the install folder. Updates still come from the same place.

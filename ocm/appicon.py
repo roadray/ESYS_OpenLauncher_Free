@@ -19,53 +19,60 @@ PNG = os.path.join(ASSETS, "openlauncher.png")
 SMALL_PNG = os.path.join(ASSETS, "openlauncher-40.png")
 
 
-def _inside_circle(x, y, cx, cy, radius):
-    return (x - cx) ** 2 + (y - cy) ** 2 <= radius ** 2
+ICON_STYLE = "2"   # bump when the mark below changes: installed assets are redrawn once
+
+
+def _mix(a, b, t):
+    return tuple(int(round(a[i] + (b[i] - a[i]) * t)) for i in range(len(a)))
+
+
+def _round_rect(u, v, x0, y0, x1, y1, r):
+    """Is (u, v) inside the rounded rectangle (unit coordinates)?"""
+    if not (x0 <= u <= x1 and y0 <= v <= y1):
+        return False
+    cx = min(max(u, x0 + r), x1 - r)
+    cy = min(max(v, y0 + r), y1 - r)
+    return (u - cx) ** 2 + (v - cy) ** 2 <= r * r
+
+
+def _mark(u, v):
+    """The "E" mark: a spine and three bars whose right ends lean forward. -> True inside."""
+    if 0.28 <= u <= 0.41 and 0.25 <= v <= 0.75:
+        return True
+    for top, bottom, right in ((0.25, 0.37, 0.74), (0.445, 0.555, 0.64), (0.63, 0.75, 0.74)):
+        if top <= v <= bottom and 0.28 <= u <= right - (v - top) * 0.45:
+            return True
+    return False
 
 
 def _monogram(size):
-    """Draw a distinctive ESYS launcher mark with a dark navy field and cyan lettering."""
+    """Charcoal rounded square with an orange "E" (2x2 supersampled for smooth edges)."""
     pixels = bytearray(size * size * 4)
-    center = (size - 1) / 2
-    outer, ring, inner = (0.485, 0.445, 0.405)
+    top_bg, bottom_bg, edge = (38, 38, 40), (14, 14, 15), (58, 58, 62)
+    top_mark, bottom_mark = (255, 160, 80), (255, 106, 0)
+    inset, radius = 0.035, 0.22
+    offs = (0.25, 0.75)
     for y in range(size):
         for x in range(size):
-            dx, dy = (x - center) / size, (y - center) / size
-            radius = math.hypot(dx, dy)
-            rgba = (0, 0, 0, 0)
-            if radius <= outer:
-                if radius > ring:
-                    rgba = (166, 190, 211, 255)
-                elif radius > inner:
-                    rgba = (26, 53, 77, 255)
-                else:
-                    rgba = (5, 18, 34, 255)
+            acc = [0, 0, 0, 0]
+            for oy in offs:
+                for ox in offs:
+                    u, v = (x + ox) / size, (y + oy) / size
+                    if not _round_rect(u, v, inset, inset, 1 - inset, 1 - inset, radius):
+                        continue
+                    if not _round_rect(u, v, inset + 0.018, inset + 0.018, 1 - inset - 0.018, 1 - inset - 0.018,
+                                       radius - 0.018):
+                        c = edge
+                    elif _mark(u, v):
+                        c = _mix(top_mark, bottom_mark, (v - 0.25) / 0.5)
+                    else:
+                        c = _mix(top_bg, bottom_bg, v)
+                    acc[0] += c[0]; acc[1] += c[1]; acc[2] += c[2]; acc[3] += 255
+            n = len(offs) ** 2
+            a = acc[3] // n
+            rgba = (acc[0] * 255 // acc[3], acc[1] * 255 // acc[3], acc[2] * 255 // acc[3], a) if acc[3] else (0, 0, 0, 0)
             k = (y * size + x) * 4
-            pixels[k:k + 4] = bytes(rgba)
-
-    # ESYS monogram, rasterized from a compact 5x7 vector-like font.
-    glyphs = {
-        "E": ("11111", "10000", "10000", "11110", "10000", "10000", "11111"),
-        "S": ("01111", "10000", "10000", "01110", "00001", "00001", "11110"),
-        "Y": ("10001", "10001", "01010", "00100", "00100", "00100", "00100"),
-    }
-    unit = max(1, size // 48)
-    letters = "ESYS" if size >= 32 else "E"
-    gap = max(1, unit // 2)
-    total = len(letters) * 5 * unit + (len(letters) - 1) * gap
-    x0 = int(center - total / 2)
-    y0 = int(center - 3.5 * unit)
-    for letter in letters:
-        for gy, row in enumerate(glyphs[letter]):
-            for gx, bit in enumerate(row):
-                if bit == "1":
-                    for yy in range(unit):
-                        for xx in range(unit):
-                            px, py = x0 + gx * unit + xx, y0 + gy * unit + yy
-                            if 0 <= px < size and 0 <= py < size:
-                                k = (py * size + px) * 4
-                                pixels[k:k + 4] = bytes((75, 190, 255, 255))
-        x0 += 5 * unit + gap
+            pixels[k:k + 4] = bytes(min(255, c) for c in rgba)
     return pixels
 
 def _png(size):
@@ -96,6 +103,12 @@ def _ico():
 def ensure_esys_assets():
     """Create PNG/ICO assets from vector-like geometry using only the standard library."""
     os.makedirs(ASSETS, exist_ok=True)
+    stamp = os.path.join(ASSETS, "icon_style.txt")
+    try:
+        if all(os.path.exists(p) for p in (PNG, SMALL_PNG, ICO)) and open(stamp).read().strip() == ICON_STYLE:
+            return True                                   # already drawn in this style
+    except OSError:
+        pass
     try:
         with open(PNG, "wb") as f:
             f.write(_png(256))
@@ -103,6 +116,8 @@ def ensure_esys_assets():
             f.write(_png(40))
         with open(ICO, "wb") as f:
             f.write(_ico())
+        with open(stamp, "w") as f:
+            f.write(ICON_STYLE + "\n")
         return True
     except OSError:
         return False
@@ -138,50 +153,50 @@ def show_splash(root, duration=2100):
 
     splash = tk.Toplevel(root)
     splash.overrideredirect(True)
-    splash.configure(bg="#071323")
+    splash.configure(bg="#121212")
     width, height = 620, 350
     x = max(0, (splash.winfo_screenwidth() - width) // 2)
     y = max(0, (splash.winfo_screenheight() - height) // 2)
     splash.geometry(f"{width}x{height}+{x}+{y}")
     splash.attributes("-topmost", True)
-    canvas = tk.Canvas(splash, width=width, height=height, bg="#071323",
-                       highlightthickness=1, highlightbackground="#1d4770")
+    canvas = tk.Canvas(splash, width=width, height=height, bg="#121212",
+                       highlightthickness=1, highlightbackground="#2b2b2b")
     canvas.pack(fill="both", expand=True)
     logo = tk.PhotoImage(file=PNG)
     canvas.create_image(width // 2, 75, image=logo)
     splash._esys_logo = logo
-    canvas.create_text(width // 2, 145, text="ESYS", fill="#f4f7fb",
+    canvas.create_text(width // 2, 145, text="ESYS", fill="#f2f2f2",
                        font=("Segoe UI", 17, "bold"))
     canvas.create_text(width // 2, 176, text="ESYS_OpenLauncher_Free",
-                       fill="#8db9df", font=("Segoe UI", 14, "bold"))
+                       fill="#ff9a4d", font=("Segoe UI", 14, "bold"))
     canvas.create_text(width // 2, 200, text="E-Sys 코딩 · 진단 런처",
-                       fill="#c4d7e9", font=("Malgun Gothic", 10))
+                       fill="#a6a6a6", font=("Malgun Gothic", 10))
     # Sedan side profile and glass.
     canvas.create_polygon(122, 260, 145, 229, 196, 218, 236, 190, 365, 190,
                           408, 224, 477, 235, 500, 258, 492, 281, 132, 281,
-                          fill="#155b91", outline="#70bce9", width=2)
+                          fill="#1f1f1f", outline="#ff7a1a", width=2)
     canvas.create_polygon(211, 220, 245, 194, 356, 194, 389, 222,
-                          fill="#10263c", outline="#6eaed6", width=2)
-    canvas.create_line(300, 195, 300, 221, fill="#477b9e", width=2)
+                          fill="#2a2a2a", outline="#8a8a8a", width=2)
+    canvas.create_line(300, 195, 300, 221, fill="#555555", width=2)
     # Front grille and headlights.
-    canvas.create_rectangle(475, 244, 483, 265, fill="#071323", outline="#a9d8f5", width=2)
-    canvas.create_rectangle(484, 244, 492, 265, fill="#071323", outline="#a9d8f5", width=2)
+    canvas.create_rectangle(475, 244, 483, 265, fill="#121212", outline="#ff9a4d", width=2)
+    canvas.create_rectangle(484, 244, 492, 265, fill="#121212", outline="#ff9a4d", width=2)
     canvas.create_polygon(137, 241, 164, 234, 171, 243, 141, 251,
-                          fill="#d9efff", outline="#ffffff")
+                          fill="#ffd2a8", outline="#ffffff")
     wheels = []
     for cx in (218, 410):
-        canvas.create_oval(cx - 31, 250, cx + 31, 312, fill="#050a11",
-                            outline="#9bb6ca", width=3)
-        canvas.create_oval(cx - 19, 262, cx + 19, 300, fill="#8ea5b8",
-                            outline="#dce8f1", width=2)
-        hub = canvas.create_oval(cx - 6, 275, cx + 6, 287, fill="#173d5b", outline="#e7f2fa")
-        spokes = [canvas.create_line(cx, 281, cx, 265, fill="#e6f0f7", width=2) for _ in range(5)]
+        canvas.create_oval(cx - 31, 250, cx + 31, 312, fill="#0b0b0b",
+                            outline="#6e6e6e", width=3)
+        canvas.create_oval(cx - 19, 262, cx + 19, 300, fill="#3a3a3a",
+                            outline="#a6a6a6", width=2)
+        hub = canvas.create_oval(cx - 6, 275, cx + 6, 287, fill="#ff7a1a", outline="#ffd2a8")
+        spokes = [canvas.create_line(cx, 281, cx, 265, fill="#d0d0d0", width=2) for _ in range(5)]
         wheels.append((cx, spokes))
-    road = canvas.create_line(70, 319, 550, 319, fill="#2b4b68", width=2)
-    dashes = [canvas.create_line(i, 333, i + 42, 333, fill="#4d789b", width=3)
+    road = canvas.create_line(70, 319, 550, 319, fill="#2b2b2b", width=2)
+    dashes = [canvas.create_line(i, 333, i + 42, 333, fill="#ff7a1a", width=3)
               for i in range(40, 620, 100)]
     status = canvas.create_text(width // 2, 338, text="ESYS 초기화 중",
-                                fill="#6f9ec5", font=("Malgun Gothic", 8, "bold"))
+                                fill="#a6a6a6", font=("Malgun Gothic", 8, "bold"))
     state = {"frame": 0, "closed": False}
 
     def animate():

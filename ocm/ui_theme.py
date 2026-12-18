@@ -6,6 +6,12 @@ from tkinter import font as tkfont
 from tkinter import ttk
 
 PALETTES = {
+    # default: charcoal with an orange accent, flat and simple
+    "carbon": {
+        "bg":"#121212","side":"#0b0b0b","card":"#1a1a1a","card2":"#242424","border":"#2b2b2b",
+        "text":"#f2f2f2","muted":"#a6a6a6","faint":"#6e6e6e","accent":"#ff7a1a","accent_hi":"#ff9a4d",
+        "accent_lo":"#a8500f","ok":"#3ccf8e","warn":"#f5b94a","bad":"#ff5f5f","log":"#0e0e0e",
+    },
     "dark": {
         "bg":"#111318","side":"#0b0d12","card":"#191d25","card2":"#222936","border":"#303847",
         "text":"#edf1f7","muted":"#a3adbc","faint":"#697586","accent":"#e63946","accent_hi":"#ff5964",
@@ -78,7 +84,7 @@ PALETTES = {
     },
 }
 THEME_NAMES = {
-    "system":"System default", "light":"Light", "dark":"Dark", "midnight":"Midnight",
+    "carbon":"Carbon", "system":"System default", "light":"Light", "dark":"Dark", "midnight":"Midnight",
     "graphite":"Graphite", "ocean":"Ocean", "forest":"Forest", "violet":"Violet", "rose":"Rose",
     "sunset":"Sunset", "nord":"Nord", "contrast":"High contrast", "sky":"Sky (light)", "mint":"Mint (light)",
     "sand":"Sand (light)",
@@ -121,7 +127,7 @@ def dark_titlebar(win):
     try:
         win.update_idletasks()
         hwnd = ctypes.windll.user32.GetParent(win.winfo_id())
-        dark = C["bg"] not in ("#f3f5f9", "#ffffff")
+        dark = resolve_theme(ACTIVE_THEME) not in ("light", "sky", "mint", "sand")
         on = ctypes.c_int(1 if dark else 0)
         for attr in (20,19):
             if ctypes.windll.dwmapi.DwmSetWindowAttribute(hwnd,attr,ctypes.byref(on),ctypes.sizeof(on)) == 0:
@@ -197,7 +203,8 @@ def apply(root, theme="dark"):
         ("Title.TLabel",C["bg"],C["text"],f["title"]),("Side.TLabel",C["side"],C["text"],f["brand"]),
         ("SideMuted.TLabel",C["side"],C["faint"],f["small"]),("SideBold.TLabel",C["side"],C["muted"],f["bold"]),
         ("SideLink.TLabel",C["side"],C["muted"],f["small"]),("SideLinkHover.TLabel",C["side"],C["accent_hi"],f["small"]),
-        ("SideNote.TLabel",C["side"],C["faint"],(f["small"][0],8)),("Card.TLabel",C["card"],C["text"],f["body"]),
+        ("SideNote.TLabel",C["side"],C["faint"],(f["small"][0],8)),
+        ("SideSection.TLabel",C["side"],C["faint"],(f["small"][0],8,"bold")),("Card.TLabel",C["card"],C["text"],f["body"]),
         ("CardBold.TLabel",C["card"],C["text"],f["bold"]),("CardH.TLabel",C["card"],C["text"],f["h2"]),
         ("CardMuted.TLabel",C["card"],C["muted"],f["small"]),("Stat.TLabel",C["card"],C["text"],f["stat"]),
         ("StatOk.TLabel",C["card"],C["ok"],f["small"]),("StatWarn.TLabel",C["card"],C["warn"],f["small"]),
@@ -214,10 +221,12 @@ def apply(root, theme="dark"):
     st.configure("Ghost.TButton",background=C["card"],foreground=C["muted"],padding=(12,7))
     st.map("Ghost.TButton",background=[("active",C["card2"]),("pressed",C["border"])],
            foreground=[("active",C["text"]),("disabled",C["faint"])])
-    st.configure("Nav.TButton",background=C["side"],foreground=C["muted"],anchor="w",padding=(18,11),font=f["body"])
+    st.configure("Nav.TButton",background=C["side"],foreground=C["muted"],anchor="w",padding=(14,10),font=f["body"],
+                 focusthickness=0,focuscolor=C["side"])
     st.map("Nav.TButton",background=[("active",C["card"])],foreground=[("active",C["text"])])
-    st.configure("NavOn.TButton",background=C["card"],foreground=C["text"],anchor="w",padding=(18,11),font=f["bold"])
-    st.map("NavOn.TButton",background=[("active",C["card"])])
+    st.configure("NavOn.TButton",background=C["card"],foreground=C["accent_hi"],anchor="w",padding=(14,10),
+                 font=f["bold"],focusthickness=0,focuscolor=C["card"])
+    st.map("NavOn.TButton",background=[("active",C["card2"])])
     st.configure("TEntry",fieldbackground=C["card2"],foreground=C["text"],bordercolor=C["border"],
                  lightcolor=C["card2"],darkcolor=C["card2"],padding=(8,7))
     st.map("TEntry",bordercolor=[("focus",C["accent"])],lightcolor=[("focus",C["accent"])])

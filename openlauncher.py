@@ -74,7 +74,7 @@ def series_choices():
     return list(SERIES_CHASSIS) or list(MAIN_SERIES)
 
 
-DOCS_URL = "https://github.com/roadray/ESYS_OpenLauncher_Free#readme"
+DOCS_FILE = os.path.join(ROOT, "README.md")   # Help > Documentation opens the copy in the install folder
 
 PAGES = {  # key: (nav button, title, subtitle)
     "home": ("⌂   Home", "Home", "Start E-Sys, build definitions, stay up to date"),
@@ -109,7 +109,7 @@ class OpenLauncher(tk.Tk):
         self.geometry(f"{min(1120, sw - 40)}x{min(780, sh - 90)}")
         self.minsize(min(980, sw - 40), min(480, sh - 90))
         self.cfg = config.load()
-        self.f = ui.apply(self, self.cfg.get("ui_theme", "dark"))
+        self.f = ui.apply(self, self.cfg.get("ui_theme", "carbon"))
         self.vars = {}
         self.busy = False
         self.q = queue.Queue()
@@ -161,41 +161,25 @@ class OpenLauncher(tk.Tk):
         bt.pack(side="left")
         ttk.Label(bt, text="ESYS_OpenLauncher_Free", style="Side.TLabel").pack(anchor="w")
         ttk.Label(bt, text=(VERSION or "source checkout"), style="SideMuted.TLabel").pack(anchor="w")
-        self.nav = {}
+        ttk.Label(side, text="MENU", style="SideSection.TLabel").pack(anchor="w", padx=22, pady=(6, 6))
+        self.nav, self.nav_bar = {}, {}
         for key, (text, _, _) in PAGES.items():
-            b = ttk.Button(side, text=text, style="Nav.TButton", command=lambda k=key: self.show_page(k))
-            b.pack(fill="x", padx=10, pady=1)
-            self.nav[key] = b
-        foot = ttk.Frame(side, style="Side.TFrame", padding=(18, 14))
+            item = tk.Frame(side, bg=C["side"])
+            item.pack(fill="x", padx=(0, 12), pady=1)
+            bar = tk.Frame(item, bg=C["side"], width=3)      # accent bar on the page that is shown
+            bar.pack(side="left", fill="y")
+            b = ttk.Button(item, text=text, style="Nav.TButton", takefocus=False,
+                           command=lambda k=key: self.show_page(k))
+            b.pack(side="left", fill="x", expand=True, padx=(9, 0))
+            self.nav[key], self.nav_bar[key] = b, bar
+        foot = ttk.Frame(side, style="Side.TFrame", padding=(22, 14))
         foot.pack(side="bottom", fill="x")
+        tk.Frame(side, bg=C["border"], height=1).pack(side="bottom", fill="x", padx=18)
         ttk.Label(foot, text="ESYS_OpenLauncher_Free", style="SideBold.TLabel").pack(anchor="w")
-        ttk.Label(foot, text="ESYS_OpenLauncher_Free", style="SideMuted.TLabel").pack(anchor="w")
-        self._side_icons = []
-
-        def side_link(icon, text, url, pady):
-            """A small icon + text link in the sidebar footer (red on hover)."""
-            link = ttk.Frame(foot, style="Side.TFrame", cursor="hand2")
-            link.pack(anchor="w", pady=pady)
-            try:
-                img = tk.PhotoImage(file=os.path.join(ROOT, "assets", icon))
-                self._side_icons.append(img)
-                ic = tk.Label(link, image=img, bg=C["side"], bd=0, cursor="hand2")
-                ic.pack(side="left", padx=(0, 6))
-            except tk.TclError:
-                ic = None
-            lt = ttk.Label(link, text=text, style="SideLink.TLabel", cursor="hand2")
-            lt.pack(side="left")
-            for w in filter(None, (link, ic, lt)):
-                w.bind("<Button-1>", lambda e: webbrowser.open(url))
-                w.bind("<Enter>", lambda e: lt.configure(style="SideLinkHover.TLabel"))
-                w.bind("<Leave>", lambda e: lt.configure(style="SideLink.TLabel"))
-
-        side_link("github-16.png", updater.UPDATE_REPO, f"https://github.com/{updater.UPDATE_REPO}", (6, 4))
-        note = ttk.Label(foot, text="ESYS_OpenLauncher_Free is free. If you paid for it, ask for a refund and download "
-                                    "the verified release from GitHub.", style="SideNote.TLabel", wraplength=196,
-                         justify="left")
-        note.pack(anchor="w")
-        # The sidebar is a fixed width; make it wide enough for the full name and the GitHub link (not cut off)
+        note = ttk.Label(foot, text="Free software. If you paid for it, ask for a refund.", style="SideNote.TLabel",
+                         wraplength=196, justify="left")
+        note.pack(anchor="w", pady=(2, 0))
+        # The sidebar is a fixed width; make it wide enough for the full name (not cut off)
         side.update_idletasks()
         need = max(236, brand.winfo_reqwidth(), foot.winfo_reqwidth())
         side.configure(width=need)
@@ -257,10 +241,7 @@ class OpenLauncher(tk.Tk):
             m.add_command(label=PAGES[key][1], command=lambda k=key: self.show_page(k))
         bar.add_cascade(label="View", menu=m)
         m = tk.Menu(bar, tearoff=False)
-        m.add_command(label="Documentation", command=lambda: webbrowser.open(DOCS_URL))
-        m.add_command(label="GitHub repository", command=lambda: webbrowser.open(f"https://github.com/{updater.UPDATE_REPO}"))
-        m.add_command(label="Release notes",
-                      command=lambda: webbrowser.open(f"https://github.com/{updater.UPDATE_REPO}/releases"))
+        m.add_command(label="Documentation", command=lambda: self.open_dir(DOCS_FILE))
         m.add_separator()
         m.add_command(label="Uninstall ESYS_OpenLauncher_Free...", command=self.uninstall_clicked)
         m.add_separator()
@@ -273,8 +254,7 @@ class OpenLauncher(tk.Tk):
         t = i18n.tr
         messagebox.showinfo(t("About ESYS_OpenLauncher_Free"),
                             f"ESYS_OpenLauncher_Free\n{t('Free, open-source launcher for BMW E-Sys.')}\n\n"
-                            f"{t('Version')}: {VERSION or t('source checkout')}\n{t('Install folder')}: {ROOT}\n\n"
-                            f"https://github.com/{updater.UPDATE_REPO}")
+                            f"{t('Version')}: {VERSION or t('source checkout')}\n{t('Install folder')}: {ROOT}")
 
     def uninstall_clicked(self):
         """Help > Uninstall: after the user confirms, ESYS_OpenLauncher_Free closes and a helper deletes the install
@@ -320,6 +300,7 @@ class OpenLauncher(tk.Tk):
         for k, p in self.pages.items():
             p.pack_forget()
             self.nav[k].configure(style="NavOn.TButton" if k == key else "Nav.TButton")
+            self.nav_bar[k].configure(bg=ui.C["accent"] if k == key else ui.C["side"])
         self.pages[key].pack(fill="both", expand=True)
         _, title, sub = PAGES[key]
         self.page_title.set(title)
@@ -615,7 +596,7 @@ class OpenLauncher(tk.Tk):
         theme_row = ttk.Frame(o, style="Card.TFrame")
         theme_row.pack(fill="x", pady=(0, 12))
         ttk.Label(theme_row, text="Color theme", style="CardBold.TLabel").pack(side="left")
-        self.theme_var = tk.StringVar(value=ui.THEME_NAMES.get(self.cfg.get("ui_theme", "dark"), "Dark"))
+        self.theme_var = tk.StringVar(value=ui.THEME_NAMES.get(self.cfg.get("ui_theme", "carbon"), "Carbon"))
         theme_box = ttk.Combobox(theme_row, textvariable=self.theme_var, state="readonly", width=18,
                                  values=list(ui.THEME_NAMES.values()))
         theme_box.pack(side="left", padx=(14, 8))

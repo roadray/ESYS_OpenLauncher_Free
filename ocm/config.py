@@ -31,7 +31,7 @@ DEFAULTS = {
     "cheat_sheets_dir": "",      # optional: folder of FDL cheat-sheet XMLs to import (kept local, never committed)
     "ista_db": "",               # optional: decrypted ISTA DiagDocDb sqlite (SA option titles in labels)
     "bimmercode_backups_dir": "",  # optional: folder with BimmerCode .cod / .dat backups
-    "ui_theme": "dark",          # system, light, dark, midnight, graphite, ocean
+    "ui_theme": "carbon",        # carbon (default), system, light, dark, ... (THEME_NAMES in ocm/ui_theme.py)
     "ui_language": "ko",          # shared launcher + E-Sys Cheat Sheet language: ko, en, ja, zh, es, fr, ru, de
 }
 

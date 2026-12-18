@@ -11,7 +11,7 @@ class ThemeTests(unittest.TestCase):
     def test_all_themes_have_complete_palette(self):
         required = {"bg", "side", "card", "card2", "border", "text", "muted", "faint",
                     "accent", "accent_hi", "accent_lo", "ok", "warn", "bad", "log"}
-        self.assertEqual(set(ui_theme.THEME_NAMES), {"system", "light", "dark", "midnight", "graphite", "ocean", "forest",
+        self.assertEqual(set(ui_theme.THEME_NAMES), {"carbon", "system", "light", "dark", "midnight", "graphite", "ocean", "forest",
                                                      "violet", "rose", "sunset", "nord", "contrast", "sky", "mint", "sand"})
         self.assertEqual(set(ui_theme.THEME_NAMES) - {"system"}, set(ui_theme.PALETTES))
         for name in ("light", "dark", "midnight", "graphite", "ocean"):
