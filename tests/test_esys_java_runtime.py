@@ -227,6 +227,53 @@ class ESys2610Compatibility(unittest.TestCase):
         self.assertIn('var line = fdlGroup(r) + " > " + fdlName(r) + " |> " + r.step.value;', cheat)
         self.assertIn('shown.push({ text: "Done.", bold: true });', cheat)
 
+class SvtOfflineLoad(unittest.TestCase):
+    def read(self, name):
+        with open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "esys", name),
+                  encoding="utf-8") as f:
+            return f.read()
+
+    def test_agent_loads_it_as_an_optional_feature(self):
+        agent = self.read("agent.js")
+        self.assertIn('new File(SCRIPT_FILE.getParentFile(), "svt_offline.js")', agent)
+        self.assertIn('feature("svtoffline")', agent)
+        self.assertIn("if (svtOffline) svtOffline.tick();", agent)
+
+    def test_only_the_vehicle_update_is_skipped_and_only_without_a_vehicle(self):
+        js = self.read("svt_offline.js")
+        # E-Sys's own Load whenever a vehicle is connected or the controller isn't an SVT compare controller
+        self.assertIn("if (!ctl || !C.svtFh.isInstance(ctl) || online) { action.actionPerformed(ev); return; }", js)
+        # a file with complete ECU information goes through E-Sys's own open
+        self.assertIn("if (!call(M.infoMissing, logic)) { ctl.open(file); return; }", js)
+        # E-Sys's other checks stay: bit5/bit6 entries and smart actuators
+        for step in ("call(M.bit5, null, [file, frame]);", "call(M.bit6, null, [file, frame]);",
+                     "if (!call(M.smac, null, [logic, frame])) return;"):
+            self.assertIn(step, js)
+        # E-Sys's controller is put back after the Load action, whatever happens
+        self.assertIn("finally { F.controller.set(support, ctl); }", js)
+        self.assertNotIn("M.fill", js)          # never calls E-Sys's vehicle update itself
+
+    def test_button_keeps_e_sys_action_text_and_state(self):
+        js = self.read("svt_offline.js")
+        # removeActionListener(action) would do setAction(null): the Load button lost its text and E-Sys's
+        # action logging failed (Runtime-Error C027)
+        self.assertNotIn("b.removeActionListener(", js)
+        self.assertIn("b.setAction(mirror(action));", js)
+        for delegated in ("getValue: function (k) { return action.getValue(k); }",
+                          "isEnabled: function () { return action.isEnabled(); }",
+                          "addPropertyChangeListener: function (l) { action.addPropertyChangeListener(l); }"):
+            self.assertIn(delegated, js)
+
+    def test_stand_in_passes_methods_without_arguments(self):
+        # Method.invoke(obj, null) from Nashorn passes [null]: "wrong number of arguments" (Runtime-Error C027)
+        self.assertIn('m.invoke(ctl, args || Java.to([], "java.lang.Object[]"))', self.read("svt_offline.js"))
+
+    def test_missing_e_sys_internals_leave_e_sys_alone(self):
+        js = self.read("svt_offline.js")
+        self.assertIn('log("SVT offline load off: this E-Sys "', js)
+        self.assertIn("return { tick: function () {} };", js)
+
+
 class ESysStartupSplash(unittest.TestCase):
     def test_parse_bat_preserves_e_sys_native_splash_argument(self):
         with tempfile.TemporaryDirectory() as folder:

@@ -1500,8 +1500,23 @@
     log("FA/SVT backup not loaded: " + eBackup);
   }
 
+  // SVT Actual / SVT Target "Load" opens an SVT file without a vehicle (esys/svt_offline.js). Optional like the tools.
+  var svtOffline = null;
+  try {
+    var svtOfflineFile = new File(SCRIPT_FILE.getParentFile(), "svt_offline.js");
+    if (svtOfflineFile.exists() && feature("svtoffline")) svtOffline = load(svtOfflineFile.getPath())({ log: log });
+  } catch (eSvtOffline) {
+    log("SVT offline load not loaded: " + eSvtOffline);
+  }
+
   var tickFn = new java.lang.Runnable({
     run: function() {
+      try {
+        if (svtOffline) svtOffline.tick();
+      } catch (eS) {
+        log("SVT offline load error: " + eS);
+        svtOffline = null;
+      }
       try {
         if (tools) tools.tick();
       } catch (eT) {
