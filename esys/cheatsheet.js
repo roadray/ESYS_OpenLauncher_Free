@@ -549,8 +549,7 @@
       fillBox(seriesBox, series);
       fillBox(authorBox, authors);
       filling = false;
-      listPanel.setBorder(Sw.BorderFactory.createTitledBorder(tr("Available Cheat Codes") + "  —  " + state.ix.ecu +
-                          "  CAFD_" + state.ix.cid + "_" + state.ix.ver + "  (" + fit.length + "/" + state.codes.length + ")"));
+      listPanel.setBorder(Sw.BorderFactory.createTitledBorder(tr("Available Cheat Codes")));   // title only, no CAFD / counts
       filterView();
       if (!keepSel) say(HINT);
     }
