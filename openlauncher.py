@@ -64,7 +64,7 @@ def series_code(text):
     return (text or "").strip().split(" ")[0].upper()
 
 
-DOCS_URL = "https://shamair28.github.io/OpenCAFDMap-docs/"
+DOCS_URL = "https://github.com/roadray/ESYS_OpenLauncher_Free#readme"
 
 PAGES = {  # key: (nav button, title, subtitle)
     "home": ("⌂   Home", "Home", "Start E-Sys, build definitions, stay up to date"),
