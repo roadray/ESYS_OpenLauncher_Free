@@ -221,6 +221,9 @@ def apply(root, theme="dark"):
     st.configure("Ghost.TButton",background=C["card"],foreground=C["muted"],padding=(12,7))
     st.map("Ghost.TButton",background=[("active",C["card2"]),("pressed",C["border"])],
            foreground=[("active",C["text"]),("disabled",C["faint"])])
+    st.configure("TileVer.TLabel", background=C["card"], foreground=C["text"], font=(f["title"][0], 22, "bold"))
+    st.configure("TileName.TLabel", background=C["card"], foreground=C["text"], font=(f["title"][0], 18, "bold"))
+    st.configure("TileTag.TLabel", background=C["card"], foreground=C["accent_hi"], font=f["bold"])
     st.configure("Nav.TButton",background=C["side"],foreground=C["muted"],anchor="w",padding=(14,10),font=f["body"],
                  focusthickness=0,focuscolor=C["side"])
     st.map("Nav.TButton",background=[("active",C["card"])],foreground=[("active",C["text"])])
@@ -264,6 +267,15 @@ def apply(root, theme="dark"):
 _SCROLLERS = []   # (canvas, inner) of every scrollable page, for the mouse wheel
 
 
+def _dropdown_open(widget):
+    """Is any combobox's drop-down list showing? (its popdown toplevel is mapped)"""
+    try:
+        tops = widget.tk.splitlist(widget.tk.call("wm", "stackorder", "."))
+        return any(".popdown" in str(t) and widget.tk.call("winfo", "ismapped", str(t)) for t in tops)
+    except tk.TclError:
+        return False
+
+
 def _wheel(event):
     """Mouse wheel anywhere on a scrollable page scrolls that page (when it's taller than the window)."""
     w = str(event.widget)
@@ -271,6 +283,8 @@ def _wheel(event):
         # the wheel over an open dropdown's list scrolls that list; the page under it stays where it is (the list is
         # a child of the combobox, so it would otherwise move the page and leave the open list floating elsewhere)
         return None
+    if _dropdown_open(event.widget):
+        return "break"      # a dropdown is open: the page stays still under it, wherever the pointer is
     for canvas, inner in _SCROLLERS:
         if (w == str(canvas) or w.startswith(str(inner))) and canvas.winfo_ismapped():
             if inner.winfo_reqheight() > canvas.winfo_height():

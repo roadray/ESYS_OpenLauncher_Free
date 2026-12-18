@@ -84,6 +84,27 @@ PAGES = {  # key: (nav button, title, subtitle)
 VERSION = "v" + config.app_version() if config.app_version() else ""   # '' for a source checkout
 pythonw = esys.pythonw
 
+# Segoe Fluent Icons (Windows 11) / Segoe MDL2 Assets (Windows 10) glyphs; plain symbols if neither font is there
+_ICON_GLYPHS = {"home": "\uE80F", "settings": "\uE713", "activity": "\uE81C", "download": "\uE896",
+                "refresh": "\uE72C", "help": "\uE897", "folder": "\uE838", "play": "\uE768", "edit": "\uE70F"}
+_ICON_PLAIN = {"home": "\u2302", "settings": "\u2699", "activity": "\u2261", "download": "\u2193",
+               "refresh": "\u21bb", "help": "?", "folder": "\u25a4", "play": "\u25b6", "edit": "\u270e"}
+ICON_FONT = None
+ICONS = dict(_ICON_PLAIN)
+
+
+def _pick_icon_font(root):
+    global ICON_FONT, ICONS
+    try:
+        fams = set(tkfont.families(root))
+    except tk.TclError:
+        fams = set()
+    for name in ("Segoe Fluent Icons", "Segoe MDL2 Assets"):
+        if name in fams:
+            ICON_FONT, ICONS = name, dict(_ICON_GLYPHS)
+            return
+    ICON_FONT, ICONS = None, dict(_ICON_PLAIN)
+
 
 def installed_date(root=ROOT):
     """Return the install date recorded by the installer, or a clear fallback."""
@@ -110,6 +131,7 @@ class OpenLauncher(tk.Tk):
         self.minsize(min(980, sw - 40), min(480, sh - 90))
         self.cfg = config.load()
         self.f = ui.apply(self, self.cfg.get("ui_theme", "carbon"))
+        _pick_icon_font(self)
         self.vars = {}
         self.busy = False
         self.q = queue.Queue()
@@ -133,7 +155,7 @@ class OpenLauncher(tk.Tk):
             canvas = [c for c in outer.winfo_children() if c.winfo_class() == "Canvas"][0]
             inner = canvas.winfo_children()[0]
             # everything around the page (title, progress slot, paddings) + what the page itself needs
-            around = outer.master.winfo_reqheight() - outer.winfo_reqheight()
+            around = self.winfo_reqheight() - outer.winfo_reqheight()   # menu strip, title, paddings
             need = around + inner.winfo_reqheight() + 8
             sw, sh = self.winfo_screenwidth(), self.winfo_screenheight()
             top = sh - 90                                   # the start size's limit (taskbar + title bar)
@@ -145,52 +167,34 @@ class OpenLauncher(tk.Tk):
     def _build(self):
         C = ui.C
         self._build_menu()
-        # sidebar ---------------------------------------------------------------
-        side = ttk.Frame(self, style="Side.TFrame", width=236)
-        side.pack(side="left", fill="y")
-        side.pack_propagate(False)
-        brand = ttk.Frame(side, style="Side.TFrame", padding=(18, 22, 18, 18))
-        brand.pack(fill="x")
+        # icon rail ---------------------------------------------------------------
+        rail = tk.Frame(self, bg=C["side"], width=68)
+        rail.pack(side="left", fill="y")
+        rail.pack_propagate(False)
         try:
             small = appicon.SMALL_PNG
             self._logo = tk.PhotoImage(file=small) if os.path.exists(small) else tk.PhotoImage(file=appicon.PNG).subsample(8)
-            tk.Label(brand, image=self._logo, bg=C["side"], bd=0).pack(side="left", padx=(0, 10))
+            logo = tk.Label(rail, image=self._logo, bg=C["side"], bd=0)
+            logo.pack(pady=(16, 18))
+            ui.tooltip(logo, f"ESYS_OpenLauncher_Free {VERSION}".strip())
         except tk.TclError:
             pass
-        bt = ttk.Frame(brand, style="Side.TFrame")
-        bt.pack(side="left")
-        ttk.Label(bt, text="ESYS_OpenLauncher_Free", style="Side.TLabel").pack(anchor="w")
-        ttk.Label(bt, text=(VERSION or "source checkout"), style="SideMuted.TLabel").pack(anchor="w")
-        ttk.Label(side, text="MENU", style="SideSection.TLabel").pack(anchor="w", padx=22, pady=(6, 6))
         self.nav, self.nav_bar = {}, {}
         for key, (text, _, _) in PAGES.items():
-            item = tk.Frame(side, bg=C["side"])
-            item.pack(fill="x", padx=(0, 12), pady=1)
+            item = tk.Frame(rail, bg=C["side"])
+            item.pack(fill="x", pady=2)
             bar = tk.Frame(item, bg=C["side"], width=3)      # accent bar on the page that is shown
             bar.pack(side="left", fill="y")
-            b = ttk.Button(item, text=text, style="Nav.TButton", takefocus=False,
-                           command=lambda k=key: self.show_page(k))
-            b.pack(side="left", fill="x", expand=True, padx=(9, 0))
+            b = self._icon_button(item, ICONS[key], i18n.tr(PAGES[key][1]), lambda k=key: self.show_page(k),
+                                  bg=C["side"], size=17, pad=(14, 10))
+            b.pack(side="left", fill="x", expand=True, padx=(0, 3))
             self.nav[key], self.nav_bar[key] = b, bar
-        foot = ttk.Frame(side, style="Side.TFrame", padding=(22, 14))
-        foot.pack(side="bottom", fill="x")
-        tk.Frame(side, bg=C["border"], height=1).pack(side="bottom", fill="x", padx=18)
-        ttk.Label(foot, text="ESYS_OpenLauncher_Free", style="SideBold.TLabel").pack(anchor="w")
-        note = ttk.Label(foot, text="Free software. If you paid for it, ask for a refund.", style="SideNote.TLabel",
-                         wraplength=196, justify="left")
-        note.pack(anchor="w", pady=(2, 0))
-        # The sidebar is a fixed width; make it wide enough for the full name (not cut off)
-        side.update_idletasks()
-        need = max(236, brand.winfo_reqwidth(), foot.winfo_reqwidth())
-        side.configure(width=need)
-        note.configure(wraplength=need - 40)
-        if need > 236:   # keep the content area as wide as before at the smallest window size
-            sw = self.winfo_screenwidth()
-            self.minsize(min(980 + need - 236, sw - 40), self.minsize()[1])
+        ver = tk.Label(rail, text=(VERSION or "dev"), bg=C["side"], fg=C["faint"], font=self.f["small"])
+        ver.pack(side="bottom", pady=(0, 12))
         tk.Frame(self, bg=C["border"], width=1).pack(side="left", fill="y")
 
         # main area ---------------------------------------------------------------
-        main = ttk.Frame(self, padding=(28, 20, 28, 16))
+        main = ttk.Frame(self, padding=(26, 14, 26, 14))
         main.pack(side="left", fill="both", expand=True)
         head = ttk.Frame(main)
         head.pack(fill="x")
@@ -198,6 +202,14 @@ class OpenLauncher(tk.Tk):
         ttk.Label(head, textvariable=self.page_title, style="Title.TLabel").pack(side="left")
         self.page_sub = tk.StringVar()
         ttk.Label(head, textvariable=self.page_sub, style="Muted.TLabel").pack(side="left", padx=14, pady=(8, 0))
+        # top-right icon buttons, like a desktop app's title area
+        for glyph, tip, cmd in ((ICONS["help"], "Documentation", lambda: self.open_dir(DOCS_FILE)),
+                                (ICONS["folder"], "Open workspace folder",
+                                 lambda: self.open_dir(config.paths().workspace)),
+                                (ICONS["refresh"], "Check for launcher update", self.check_launcher),
+                                (ICONS["download"], "Check for updates", self.check_updates)):
+            self._icon_button(head, glyph, i18n.tr(tip), cmd, bg=C["bg"], size=13,
+                              pad=(9, 6)).pack(side="right", padx=(4, 0))
         slot = tk.Frame(main, bg=ui.C["bg"], height=3)     # fixed-height slot: the bar shows only while busy
         slot.pack(fill="x", pady=(10, 12))
         slot.pack_propagate(False)
@@ -210,6 +222,23 @@ class OpenLauncher(tk.Tk):
         self._build_activity(body["activity"])     # first: the other pages write to the log
         self._build_settings(body["settings"])
         self._build_home(body["home"])
+
+    def _icon_button(self, parent, glyph, tip, command, bg, size=15, pad=(10, 8)):
+        """A flat icon button (a Segoe icon-font glyph) with a hover colour and a tooltip."""
+        C = ui.C
+        b = tk.Label(parent, text=glyph, font=(ICON_FONT, size) if ICON_FONT else self.f["body"], bg=bg,
+                     fg=C["muted"], padx=pad[0], pady=pad[1], cursor="hand2")
+        b.on, b.base = False, bg
+
+        def hover(inside):
+            if not b.on:
+                b.configure(fg=C["text"] if inside else C["muted"], bg=C["card"] if inside else b.base)
+
+        b.bind("<Enter>", lambda e: hover(True))
+        b.bind("<Leave>", lambda e: hover(False))
+        b.bind("<Button-1>", lambda e: command())
+        ui.tooltip(b, tip)
+        return b
 
     def _build_menu(self):
         """Menu bar: the launcher's actions in one place, plus About and Uninstall."""
@@ -247,8 +276,31 @@ class OpenLauncher(tk.Tk):
         m.add_separator()
         m.add_command(label="About ESYS_OpenLauncher_Free", command=self.show_about)
         bar.add_cascade(label="Help", menu=m)
-        self.configure(menu=bar)
         self.menubar = bar
+        # a dark menu strip instead of Windows' white menu bar: each title opens the same menu as a popup
+        C = ui.C
+        strip = tk.Frame(self, bg=C["side"])
+        strip.pack(side="top", fill="x")
+        tk.Frame(self, bg=C["border"], height=1).pack(side="top", fill="x")
+        for i in range(bar.index("end") + 1):
+            menu = bar.nametowidget(bar.entrycget(i, "menu"))
+            menu.configure(bg=C["card"], fg=C["text"], activebackground=C["accent"], activeforeground="#ffffff",
+                           bd=0, relief="flat")
+            lab = tk.Label(strip, text=bar.entrycget(i, "label"), bg=C["side"], fg=C["muted"], padx=12, pady=5,
+                           font=self.f["small"], cursor="hand2")
+            lab.pack(side="left")
+
+            def open_menu(e, m=menu, w=lab):
+                w.configure(bg=C["card"], fg=C["text"])
+                try:
+                    m.tk_popup(w.winfo_rootx(), w.winfo_rooty() + w.winfo_height())
+                finally:
+                    m.grab_release()
+                    w.configure(bg=C["side"], fg=C["muted"])
+
+            lab.bind("<Button-1>", open_menu)
+            lab.bind("<Enter>", lambda e, w=lab: w.configure(fg=C["text"]))
+            lab.bind("<Leave>", lambda e, w=lab: w.configure(fg=C["muted"]))
 
     def show_about(self):
         t = i18n.tr
@@ -299,40 +351,57 @@ class OpenLauncher(tk.Tk):
         self.page_key = key                  # kept across a language switch
         for k, p in self.pages.items():
             p.pack_forget()
-            self.nav[k].configure(style="NavOn.TButton" if k == key else "Nav.TButton")
-            self.nav_bar[k].configure(bg=ui.C["accent"] if k == key else ui.C["side"])
+            on = k == key
+            self.nav[k].on = on
+            self.nav[k].configure(fg=ui.C["accent_hi"] if on else ui.C["muted"],
+                                  bg=ui.C["card"] if on else ui.C["side"])
+            self.nav_bar[k].configure(bg=ui.C["accent"] if on else ui.C["side"])
         self.pages[key].pack(fill="both", expand=True)
         _, title, sub = PAGES[key]
         self.page_title.set(title)
         self.page_sub.set(sub)
 
     def _build_home(self, page):
-        # hero: start E-Sys -------------------------------------------------------
-        hero = ui.card(page, padding=(22, 14))
-        hero.outer.pack(fill="x")
-        left = ttk.Frame(hero, style="Card.TFrame")
-        left.pack(side="left", fill="x", expand=True)
-        ttk.Label(left, text="Launch", style="CardH.TLabel").pack(anchor="w")
+        # launch tiles: E-Sys and the BimmerCode Backup Editor, each a card with its version and a play button --
+        tiles = ttk.Frame(page)
+        tiles.pack(fill="x")
+        tiles.columnconfigure(0, weight=3, uniform="tile")
+        tiles.columnconfigure(1, weight=2, uniform="tile")
+        hero = ui.card(tiles, padding=(20, 10))
+        hero.outer.grid(row=0, column=0, sticky="nsew", padx=(0, 7))
+        top = ttk.Frame(hero, style="Card.TFrame")
+        top.pack(fill="x")
+        ttk.Label(top, text="E-Sys", style="CardMuted.TLabel").pack(side="left")
+        self.esys_info = tk.StringVar()
+        ttk.Label(top, textvariable=self.esys_info, style="TileTag.TLabel").pack(side="right")
+        self.tile_version = tk.StringVar(value="-")
+        ttk.Label(hero, textvariable=self.tile_version, style="TileVer.TLabel").pack(anchor="w", pady=(2, 0))
         self.launch_sub = tk.StringVar(value="Launch E-Sys or BimmerCode Backup Editor")   # E-Sys version: refresh_status
-        ttk.Label(left, textvariable=self.launch_sub, style="CardMuted.TLabel").pack(anchor="w", pady=(2, 10))
-        row = ttk.Frame(left, style="Card.TFrame")
-        row.pack(anchor="w")
+        ttk.Label(hero, textvariable=self.launch_sub, style="CardMuted.TLabel").pack(anchor="w", pady=(0, 10))
+        row = ttk.Frame(hero, style="Card.TFrame")
+        row.pack(fill="x")
         self.btn_esys = ttk.Button(row, text="▶  Start E-Sys", style="Hero.TButton", command=self.start_esys)
         self.btn_esys.pack(side="left")
-        ttk.Button(row, text="BimmerCode Backup Editor", command=self.start_bc).pack(side="left", padx=12)
-        self._build_launch_options(left)
-        self.esys_info = tk.StringVar()
-        ttk.Label(hero, textvariable=self.esys_info, style="CardMuted.TLabel", justify="right").pack(side="right",
-                                                                                                   anchor="n")
+        self._build_launch_options(hero)
+
+        bc = ui.card(tiles, padding=(20, 10))
+        bc.outer.grid(row=0, column=1, sticky="nsew", padx=(7, 0))
+        ttk.Label(bc, text="BimmerCode", style="CardMuted.TLabel").pack(anchor="w")
+        ttk.Label(bc, text="Backup Editor", style="TileName.TLabel").pack(anchor="w", pady=(2, 0))
+        bl = ttk.Label(bc, text="Edit a BimmerCode backup with readable names", style="CardMuted.TLabel",
+                       justify="left")
+        bl.pack(anchor="w", pady=(0, 10))
+        ui.autowrap(bl, bc, reserve=lambda: 42)
+        ttk.Button(bc, text="▶  Open", style="Accent.TButton", command=self.start_bc).pack(anchor="w")
 
         # status cards ------------------------------------------------------------
         stats = ttk.Frame(page)
-        stats.pack(fill="x", pady=10)
-        self.stat = {}
-        for i, (key, title) in enumerate((("esys", "E-SYS"), ("psdz", "PSDZDATA"), ("defs", "E-SYS LABELS"),
-                                          ("db", "BACKUP EDITOR"))):
+        stats.pack(fill="x", pady=8)
+        hidden = ttk.Label(page)                   # E-Sys's own card is the launch tile above
+        self.stat = {"esys": (tk.StringVar(), tk.StringVar(), hidden)}
+        for i, (key, title) in enumerate((("psdz", "PSDZDATA"), ("defs", "E-SYS LABELS"), ("db", "BACKUP EDITOR"))):
             c = ui.card(stats, padding=(16, 10))
-            c.outer.grid(row=0, column=i, sticky="nsew", padx=(0 if i == 0 else 7, 0 if i == 3 else 7))
+            c.outer.grid(row=0, column=i, sticky="nsew", padx=(0 if i == 0 else 7, 0 if i == 2 else 7))
             stats.columnconfigure(i, weight=1, uniform="stat")
             tl = ttk.Label(c, text=title, style="CardMuted.TLabel", justify="left")
             tl.pack(anchor="w")
@@ -821,9 +890,9 @@ class OpenLauncher(tk.Tk):
                            else "Definitions built", "ok")
         else:
             self._set_stat("db", "On demand", "Built when you open it", "ok")
-        self.esys_info.set(f"E-Sys {ver}\nmain series {self.cfg.get('series', '')}" if esys_ok else "")
-        self.launch_sub.set(f"Launch E-Sys {ver} or BimmerCode Backup Editor" if ver
-                            else "Launch E-Sys or BimmerCode Backup Editor")
+        self.esys_info.set(self.cfg.get("series", "") if esys_ok else "")
+        self.tile_version.set(ver or ("E-Sys" if esys_ok else "Not found"))
+        self.launch_sub.set(d if esys_ok else "Set the E-Sys folder in Settings")
 
     # ---------------------------------------------------------------- definition updates
     def show_versions(self, available):

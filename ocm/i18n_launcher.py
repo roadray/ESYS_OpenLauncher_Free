@@ -6,6 +6,14 @@ PATTERNS cover texts with a number or a name in them, FRAGMENTS pieces of longer
 LANGS = ("ko", "ja", "zh", "es", "fr", "ru", "de")
 
 TABLE = [
+    ("Backup Editor", "백업 편집기", "バックアップエディター", "备份编辑器", "Editor de copias", "Éditeur de sauvegarde",
+     "Редактор резервных копий", "Backup-Editor"),
+    ("Edit a BimmerCode backup with readable names", "BimmerCode 백업을 읽기 쉬운 이름으로 편집합니다",
+     "BimmerCode のバックアップを読みやすい名前で編集します", "用易读的名称编辑 BimmerCode 备份",
+     "Edita una copia de BimmerCode con nombres legibles", "Modifiez une sauvegarde BimmerCode avec des noms lisibles",
+     "Редактирование резервной копии BimmerCode с понятными именами",
+     "BimmerCode-Backup mit lesbaren Namen bearbeiten"),
+    ("▶  Open", "▶  열기", "▶  開く", "▶  打开", "▶  Abrir", "▶  Ouvrir", "▶  Открыть", "▶  Öffnen"),
     ("MENU", "메뉴", "メニュー", "菜单", "MENÚ", "MENU", "МЕНЮ", "MENÜ"),
     ("Carbon", "카본", "カーボン", "碳黑", "Carbono", "Carbone", "Карбон", "Carbon"),
     ("Free software. If you paid for it, ask for a refund.", "무료 프로그램입니다. 돈을 내고 받았다면 환불을 요청하세요.", "無料のソフトウェアです。購入した場合は返金を求めてください。", "免费软件。如果您为它付过费，请申请退款。", "Software gratuito. Si pagaste por él, pide un reembolso.", "Logiciel gratuit. Si vous l’avez payé, demandez un remboursement.", "Бесплатная программа. Если вы за неё заплатили, потребуйте возврат.", "Kostenlose Software. Wenn Sie dafür bezahlt haben, verlangen Sie Ihr Geld zurück."),
