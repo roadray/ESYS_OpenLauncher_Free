@@ -295,3 +295,5 @@ Code: MIT ([LICENSE](LICENSE)). Names in `names\`: CC0 ([names/LICENSE](names/LI
 **v0.5.4:** Storage info in the FDL editor like E-Sys 3.x: E-Sys 26.x no longer shows the "SpeicherInfo" branch under a function (Start / Ende / Groesse / Maske), so the launcher adds it from E-Sys's own tree nodes (caf1, caf2 and caf3 CAFDs; read-only, the CAF data is not changed). A "Storage Info" check box in the editor's Filter group shows or hides it. The `[B.. M:..]` tags remain only as a fallback.
 
 **v0.5.5:** The Cheat Sheet pane next to the FDL editor fits the window: it no longer asked for more height than the screen has, which made E-Sys scroll the whole editor so the Go to / Apply buttons were only reachable by scrolling.
+
+**v0.5.6:** Cheat Sheet: a check box in front of every entry picks several entries at once (ticks stay while you change the search or sheet filter, so entries from different searches can be combined); "Check all shown" ticks everything the list shows, and Space ticks the highlighted rows. Go to / Apply work on the ticked entries; with nothing ticked the highlighted rows count as before.
