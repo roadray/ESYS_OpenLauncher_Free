@@ -6,6 +6,8 @@ PATTERNS cover texts with a number or a name in them, FRAGMENTS pieces of longer
 LANGS = ("ko", "ja", "zh", "es", "fr", "ru", "de")
 
 TABLE = [
+    ("Minimize", "최소화", "最小化", "最小化", "Minimizar", "Réduire", "Свернуть", "Minimieren"),
+    ("Maximize", "최대화", "最大化", "最大化", "Maximizar", "Agrandir", "Развернуть", "Maximieren"),
     ("Backup Editor", "백업 편집기", "バックアップエディター", "备份编辑器", "Editor de copias", "Éditeur de sauvegarde",
      "Редактор резервных копий", "Backup-Editor"),
     ("Edit a BimmerCode backup with readable names", "BimmerCode 백업을 읽기 쉬운 이름으로 편집합니다",

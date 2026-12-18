@@ -137,6 +137,7 @@ class OpenLauncher(tk.Tk):
         self.q = queue.Queue()
         self._build()
         ui.dark_titlebar(self)
+        ui.hide_titlebar(self)
         self.refresh_status()
         self.show_page("home")
         self._fit_home()
@@ -302,6 +303,30 @@ class OpenLauncher(tk.Tk):
             lab.bind("<Button-1>", open_menu)
             lab.bind("<Enter>", lambda e, w=lab: w.configure(fg=C["text"]))
             lab.bind("<Leave>", lambda e, w=lab: w.configure(fg=C["muted"]))
+        # the window's own title bar is hidden (ui.hide_titlebar): this strip moves the window, and has its name and
+        # the minimize / maximize / close buttons on the right
+        def win_button(glyph, plain, tip, cmd, hot):
+            b = tk.Label(strip, text=glyph if ICON_FONT else plain, font=(ICON_FONT, 9) if ICON_FONT else self.f["small"],
+                         bg=C["side"], fg=C["muted"], padx=16, pady=7)
+            b.pack(side="right")
+            b.bind("<Enter>", lambda e: b.configure(bg=hot, fg="#ffffff"))
+            b.bind("<Leave>", lambda e: b.configure(bg=C["side"], fg=C["muted"]))
+            b.bind("<ButtonRelease-1>", lambda e: cmd())
+            ui.tooltip(b, i18n.tr(tip))
+            return b
+
+        def toggle_max():
+            self.state("normal" if self.state() == "zoomed" else "zoomed")
+
+        win_button("\uE8BB", "\u2715", "Exit", self.destroy, "#c42b1c")
+        win_button("\uE922", "\u25a1", "Maximize", toggle_max, C["card2"])
+        win_button("\uE921", "\u2013", "Minimize", self.iconify, C["card2"])
+        name = tk.Label(strip, text=f"ESYS_OpenLauncher_Free {VERSION}".strip(), bg=C["side"], fg=C["faint"],
+                        font=self.f["small"])
+        name.pack(side="right", padx=12)
+        for w in (strip, name):
+            w.bind("<Button-1>", lambda e: ui.start_move(self))
+            w.bind("<Double-Button-1>", lambda e: toggle_max())
 
     def show_about(self):
         t = i18n.tr
@@ -778,6 +803,7 @@ class OpenLauncher(tk.Tk):
         self.vars = {}
         self._build()
         ui.dark_titlebar(self)
+        ui.hide_titlebar(self)
         tags = []
         for kind, value, _ in log:
             if kind == "tagon" and value != "sel":
@@ -806,6 +832,7 @@ class OpenLauncher(tk.Tk):
         config.save(self.cfg)
         self.f = ui.apply(self, selected)
         ui.dark_titlebar(self)
+        ui.hide_titlebar(self)
         if hasattr(self, "log"):
             self.log.tag_configure("head", foreground=ui.C["accent_hi"])
             self.log.tag_configure("ok", foreground=ui.C["ok"])

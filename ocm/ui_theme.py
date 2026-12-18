@@ -136,6 +136,39 @@ def dark_titlebar(win):
         pass
 
 
+def _hwnd(win):
+    win.update_idletasks()
+    return ctypes.windll.user32.GetParent(win.winfo_id())
+
+
+def hide_titlebar(win):
+    """No Windows title bar: the window keeps its border (resize), taskbar button, Alt+Tab and Win+arrow snapping;
+    the launcher draws its own minimize / maximize / close buttons and lets the menu strip move the window."""
+    if sys.platform != "win32":
+        return False
+    try:
+        u = ctypes.windll.user32
+        hwnd = _hwnd(win)
+        get = getattr(u, "GetWindowLongPtrW", u.GetWindowLongW)
+        put = getattr(u, "SetWindowLongPtrW", u.SetWindowLongW)
+        style = get(hwnd, -16)                                    # GWL_STYLE
+        put(hwnd, -16, (style & ~0x00C00000) | 0x00040000 | 0x00020000 | 0x00010000)   # -caption +frame +min +max
+        u.SetWindowPos(hwnd, 0, 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0004 | 0x0020)   # nosize|nomove|nozorder|framechanged
+        return True
+    except Exception:
+        return False
+
+
+def start_move(win):
+    """Let Windows move the window as if its title bar was dragged (snap and double-click rules included)."""
+    try:
+        hwnd = _hwnd(win)
+        ctypes.windll.user32.ReleaseCapture()
+        ctypes.windll.user32.SendMessageW(hwnd, 0x00A1, 2, 0)    # WM_NCLBUTTONDOWN, HTCAPTION
+    except Exception:
+        pass
+
+
 def _checkbox_images(root):
     def box(fill,border,tick=None):
         img=tk.PhotoImage(master=root,width=20,height=16)
