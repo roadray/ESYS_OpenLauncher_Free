@@ -728,12 +728,15 @@
     }
     return false;
   }
-  var lastSeen = null, seenLogs = 0;
+  var lastSeen = null, seenLogs = 0, dockErrors = 0;
   function autoDock() {
     if (!AUTO_DOCK || dockFailed) return;
     var st = null;
+    // E-Sys's main window and controller come up some seconds after the agent: until then there is nothing to dock to.
+    // (v0.7.0 counted that NullPointerException as a failure and never tried again.)
+    try { st = fdlState(); } catch (eS) { return; }
+    if (!st || !st.inst || !st.frame) return;
     try {
-      st = fdlState();
       var shown = st.shown;
       if (!shown || shown === split) return;
       var mod = "";
@@ -749,8 +752,9 @@
       dock(st, shown);
       log("Cheat Sheet: docked next to E-Sys's FDL-Editor");
     } catch (e) {
-      dockFailed = true;
-      log("Cheat Sheet: could not dock next to the FDL-Editor: " + e);
+      dockErrors++;
+      log("Cheat Sheet: could not dock next to the FDL-Editor (" + dockErrors + "/3): " + e);
+      if (dockErrors >= 3) dockFailed = true;   // E-Sys's FDL-Editor stays as it is; the Cheat Sheet button still works
     }
   }
 
