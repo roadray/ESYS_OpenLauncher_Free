@@ -414,33 +414,6 @@
        "Mettre cette liste {0} dans le FA d’E-Sys ? E-Sys le marque modifié ; enregistrez-le ou écrivez-le dans E-Sys comme d’habitude.",
        "Записать этот список {0} в FA E-Sys? E-Sys отметит его изменённым; сохраните или запишите его в E-Sys как обычно.",
        "Diese {0}-Liste ins FA von E-Sys übernehmen? E-Sys markiert es geändert; wie gewohnt in E-Sys speichern oder schreiben."],
-    // ---------------------------------------------------------------- Vehicle Profile categories (data\fp_categories.tsv, English half)
-    "Drive Type": ["구동 방식", "駆動方式", "驱动方式", "Tipo de tracción", "Type de transmission", "Тип привода", "Antriebsart"],
-    "Dev Series": ["개발 시리즈", "開発シリーズ", "开发系列", "Serie de desarrollo", "Série de développement", "Серия разработки", "Entwicklungsbaureihe"],
-    "Battery Capacity": ["배터리 용량", "バッテリー容量", "蓄电池容量", "Capacidad de la batería", "Capacité de la batterie", "Ёмкость АКБ", "Batteriekapazität"],
-    "Body Style": ["차체 형태", "ボディ形状", "车身形式", "Tipo de carrocería", "Type de carrosserie", "Тип кузова", "Karosserieform"],
-    "Service & Retrofit Words": ["서비스·개조 워드", "サービス・後付けワード", "服务与加装字", "Palabras de servicio y reequipamiento", "Mots service et post-équipement", "Сервисные слова и дооснащение", "Service- und Nachrüstworte"],
-    "Country Package": ["국가 패키지", "国別パッケージ", "国家套件", "Paquete de país", "Pack pays", "Пакет страны", "Länderpaket"],
-    "Steering Side": ["핸들 위치", "ハンドル位置", "转向位置", "Lado de la dirección", "Côté de direction", "Сторона руля", "Lenkungsseite"],
-    "Development Words": ["개발 워드", "開発ワード", "开发字", "Palabras de desarrollo", "Mots de développement", "Слова разработки", "Entwicklungsworte"],
-    "Factory SA Options": ["공장 SA 옵션", "工場 SA オプション", "工厂 SA 选装", "Opciones SA de fábrica", "Options SA d'usine", "Заводские опции SA", "Werks-SA-Optionen"],
-    "Fuel & Powertrain Type": ["연료·파워트레인 종류", "燃料・パワートレイン種類", "燃料与动力总成类型", "Tipo de combustible y propulsión", "Type de carburant et de motorisation", "Тип топлива и силовой установки", "Kraftstoff- und Antriebsart"],
-    "Engine Power Class": ["엔진 출력 등급", "エンジン出力クラス", "发动机功率等级", "Clase de potencia del motor", "Classe de puissance moteur", "Класс мощности двигателя", "Motorleistungsklasse"],
-    "Engine Family & Code": ["엔진 계열·코드", "エンジン系列・コード", "发动机系列与代码", "Familia y código del motor", "Famille et code moteur", "Семейство и код двигателя", "Motorfamilie und -code"],
-    "Market Region": ["시장 지역", "市場地域", "市场区域", "Región de mercado", "Région de marché", "Регион рынка", "Marktregion"],
-    "Wheelbase Variant": ["휠베이스 사양", "ホイールベース仕様", "轴距版本", "Variante de batalla", "Variante d'empattement", "Вариант колёсной базы", "Radstandvariante"],
-    "Platform Architecture": ["플랫폼 구조", "プラットフォーム構成", "平台架构", "Arquitectura de plataforma", "Architecture de plateforme", "Архитектура платформы", "Plattformarchitektur"],
-    "Hybridization Type": ["하이브리드 방식", "ハイブリッド方式", "混合动力类型", "Tipo de hibridación", "Type d'hybridation", "Тип гибридизации", "Hybridisierungsart"],
-    "Vehicle Diff": ["차량 추가 구분", "車両追加区分", "车辆附加区分", "Diferenciación del vehículo", "Différenciation du véhicule", "Доп. различие автомобиля", "Fahrzeugzusatzdifferenzierung"],
-    "Assembly Plant Country": ["조립 공장 국가", "組立工場の国", "装配工厂国家", "País de la planta de montaje", "Pays de l'usine d'assemblage", "Страна сборочного завода", "Montageland"],
-    "Maintenance & Special SA": ["정비·특수 SA", "整備・特別 SA", "保养与特殊 SA", "Mantenimiento y SA especial", "Entretien et SA spéciale", "Обслуживание и спец. SA", "Wartung und Sonder-SA"],
-    "Electric Range Class": ["전기 주행거리 등급", "電動航続距離クラス", "电动续航等级", "Clase de autonomía eléctrica", "Classe d'autonomie électrique", "Класс запаса хода на электричестве", "Elektrische Reichweitenklasse"],
-    "Engine Tech Update": ["엔진 기술 개선", "エンジン技術改良", "发动机技术更新", "Actualización técnica del motor", "Mise à jour technique moteur", "Техническое обновление двигателя", "Motorüberarbeitung"],
-    "Lifecycle Impulse Status": ["모델 개선 단계", "モデルライフサイクル段階", "车型生命周期阶段", "Estado del ciclo de vida", "Statut du cycle de vie", "Этап жизненного цикла модели", "Modellpflegestand"],
-    "M Division Classification": ["M 디비전 분류", "M ディビジョン分類", "M 部门分类", "Clasificación M Division", "Classification M Division", "Классификация M Division", "M-Division-Einstufung"],
-    "Cylinder Count": ["실린더 수", "気筒数", "气缸数", "Número de cilindros", "Nombre de cylindres", "Число цилиндров", "Zylinderzahl"],
-    "Engine Displacement": ["배기량", "排気量", "排量", "Cilindrada", "Cylindrée", "Рабочий объём", "Hubraum"],
-    "Production Build Date": ["생산 날짜", "生産日", "生产日期", "Fecha de producción", "Date de production", "Дата производства", "Produktionsdatum"],
     "Title language:": ["설명 언어:", "タイトルの言語:", "标题语言：", "Idioma del título:", "Langue du titre :", "Язык названий:", "Sprache der Titel:"],
     "Apply options": ["옵션 적용", "オプションを適用", "应用选装", "Aplicar opciones", "Appliquer les options", "Применить опции", "Optionen anwenden"],
     "Applied to E-Sys's FA ({0} codes). Save it or write it in E-Sys as usual.": ["E-Sys의 FA에 적용했습니다 (코드 {0}개). 평소처럼 E-Sys에서 저장하거나 쓰세요.",
@@ -581,23 +554,12 @@
     return row && i >= 0 && row[i] ? row[i] : en;
   }
 
-  // a Vehicle Profile label in the launcher's language: "Antrieb / Drive Type (ANTR)" -> "Antrieb / 구동 방식 (ANTR)",
-  // "SA248 Steering-wheel heating" -> "SA248 스티어링 휠 열선"; anything else as it is
-  function fpLabel(s) {
-    s = s == null ? "" : String(s);
-    var m = /^(.+?) \/ (.+?) \(([^()]+)\)$/.exec(s);
-    if (m && TEXT[m[2]]) return m[1] + " / " + tr(m[2]) + " (" + m[3] + ")";
-    m = /^(SA[0-9A-Z]{3}) (.+)$/.exec(s);
-    if (m) return m[1] + " " + optTitle(m[2]);
-    return s;
-  }
-
   var ticks = 0;
   function tick() { if (++ticks % 3 === 0) setLanguage(launcherLanguage()); }
 
   var I = { tr: tr, text: text, tip: tip, title: title, headers: headers, live: live, tick: tick,
             setLanguage: setLanguage, lang: function () { return LANG; }, has: function (k) { return !!TEXT[k]; }, _text: TEXT,
-            optTitle: optTitle, fpLabel: fpLabel, trL: trL, languages: function () { return ["en"].concat(LANGS); }, languageName: function (l) { return NAMES[l] || l; } };
+            optTitle: optTitle, trL: trL, languages: function () { return ["en"].concat(LANGS); }, languageName: function (l) { return NAMES[l] || l; } };
   System.getProperties().put("ocm.i18n", I);     // agent.js (FA tree right-click item) asks for its text here
   return I;
 });

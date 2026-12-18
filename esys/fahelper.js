@@ -757,7 +757,12 @@
     ho: { name: "HO-Wort", kinds: ["HO"], word: "HO-Wort", onlyFor: "Only HO-Wort for {0}", onlyFa: "Only HO-Wort in the FA" },
     e:  { name: "E-Wort", kinds: ["E"], word: "E-Wort", onlyFor: "Only E-Wort for {0}", onlyFa: "Only E-Wort in the FA" }
   };
+  // tr in a given language (the Options window's own), the launcher's when there's no i18n
+  function trAt(lang) { return I && I.trL ? I.trL(lang) : tr; }
   function optionPicker(view, owner, key) {
+    // the whole window speaks its "Title language" (the launcher's to start with): this tr shadows the module's
+    var olang = I && I.lang ? I.lang() : "en";
+    function tr() { return trAt(olang).apply(null, arguments); }
     key = KINDS[key] ? key : "sa";
     var K = KINDS[key];
     var lgs = faLogics(), lg = view ? logicOfView.get(view) : null;
@@ -780,8 +785,7 @@
     var known = key === "sa" ? null : (st.series && d.series[st.series] ? d.series[st.series][key === "ho" ? "HO" : "E"] || [] : []);
     var forWhat = key === "sa" ? (st.tk || tr("the type key")) : (st.series || tr("the series"));
     var narrow = key === "sa" ? !!opts : !!(known && known.length);
-    var olang = I && I.lang ? I.lang() : "en";     // the window's language: the launcher's, or the one picked here
-    function tl() { return I && I.trL ? I.trL(olang) : tr; }
+    function tl() { return tr; }
     function offer(c) {   // what the tables say about the code for this type key (series) and build date
       var t = tl();
       if (key !== "sa") return known && known.indexOf(c) >= 0 ? t("known for {0}", st.series) : (narrow ? "" : "?");
@@ -840,7 +844,8 @@
     model.addTableModelListener(function () { counts(); });
 
     var top = new Sw.JPanel(new Awt.FlowLayout(Awt.FlowLayout.LEFT, 8, 4));
-    top.add(new Sw.JLabel(tr("Search:"))); top.add(search); top.add(onlyTk); top.add(onlyFa);
+    var lSearch = new Sw.JLabel(tr("Search:")), lLang = new Sw.JLabel(tr("Title language:"));
+    top.add(lSearch); top.add(search); top.add(onlyTk); top.add(onlyFa);
     if (I && I.languages) {   // the titles in another of the launcher's languages, for this window only
       var langs = I.languages(), lbox = new Sw.JComboBox(Java.to(langs.map(function (l) { return I.languageName(l); }), "java.lang.String[]"));
       lbox.setSelectedIndex(Math.max(0, langs.indexOf(olang)));
@@ -853,15 +858,15 @@
           model.setValueAt(titleOf(c), i, 2);
           model.setValueAt(offer(c), i, 3);
         }
-        var cm2 = table.getColumnModel(), t = tl();   // the column names too
-        cm2.getColumn(0).setHeaderValue("FA"); cm2.getColumn(1).setHeaderValue("Code");
-        cm2.getColumn(2).setHeaderValue(t("Title")); cm2.getColumn(3).setHeaderValue(t("For {0}", forWhat));
-        table.getTableHeader().repaint();
+        relabel();
       });
-      top.add(new Sw.JLabel(tr("Title language:"))); top.add(lbox);
+      top.add(lLang); top.add(lbox);
     }
-    var head = new Sw.JLabel("FA " + st.series + " " + st.tk + (t ? "  ·  " + describe(t) : "") + (st.ym ? "  ·  " + tr("built {0}", fmtYm(st.ym)) : "") +
-                             "  (" + moduleName(lg) + ")");
+    function headText() {
+      return "FA " + st.series + " " + st.tk + (t ? "  ·  " + describe(t) : "") + (st.ym ? "  ·  " + tr("built {0}", fmtYm(st.ym)) : "") +
+             "  (" + moduleName(lg) + ")";
+    }
+    var head = new Sw.JLabel(headText());
     head.setBorder(Sw.BorderFactory.createEmptyBorder(6, 8, 2, 8));
     var north = new Sw.JPanel(new Awt.BorderLayout()); north.add(head, Awt.BorderLayout.NORTH); north.add(top, Awt.BorderLayout.CENTER);
     var bApply = new Sw.JButton(tr("Apply to E-Sys FA")), bClose = new Sw.JButton(tr("Close"));
@@ -879,6 +884,20 @@
     dlg.getContentPane().add(new Sw.JScrollPane(table), Awt.BorderLayout.CENTER);
     dlg.getContentPane().add(south, Awt.BorderLayout.SOUTH);
     bClose.addActionListener(function () { dlg.dispose(); });
+    // every text of the window again, in the language picked
+    function relabel() {
+      dlg.setTitle(tr("{0} of the FA", tr(K.name)));
+      head.setText(headText());
+      lSearch.setText(tr("Search:")); lLang.setText(tr("Title language:"));
+      onlyTk.setText(tr(K.onlyFor, forWhat)); onlyFa.setText(tr(K.onlyFa));
+      bApply.setText(tr("Apply to E-Sys FA")); bClose.setText(tr("Close"));
+      var cm2 = table.getColumnModel();
+      cm2.getColumn(0).setHeaderValue("FA"); cm2.getColumn(1).setHeaderValue("Code");
+      cm2.getColumn(2).setHeaderValue(tr("Title")); cm2.getColumn(3).setHeaderValue(tr("For {0}", forWhat));
+      table.getTableHeader().repaint();
+      counts();
+      dlg.getContentPane().revalidate(); dlg.getContentPane().repaint();
+    }
     bApply.addActionListener(function () {
       var c = counts();
       if (!c.add.length && !c.rem.length) { info.setText(tr("Nothing changed.")); return; }

@@ -847,11 +847,8 @@
     var hdr = fp.getHeader();
     var mainSeries = (hdr && hdr.getMainSeries()) ? String(hdr.getMainSeries()) : SERIES;
     var fpFile = fpXmlFile(mainSeries);
-    var I18N = null;
-    try { I18N = System.getProperties().get("ocm.i18n"); } catch (eI) {}
-    function fpText(s) { try { return I18N && I18N.fpLabel ? String(I18N.fpLabel(s)) : s; } catch (eT) { return s; } }
-    // labelled again when the launcher's language changes
-    var stateKey = (fpFile ? String(fpFile.lastModified()) : "none") + "|" + (I18N && I18N.lang ? String(I18N.lang()) : "");
+    // "|en": labels kept in English (an earlier agent.js put them in the launcher's language: label them again)
+    var stateKey = (fpFile ? String(fpFile.lastModified()) : "none") + "|en";
     if (!fpFile) requestFpDefinition(mainSeries);
 
     if (processedFps.containsKey(fp) && String(processedFps.get(fp)) === stateKey) {
@@ -882,8 +879,8 @@
       var cValStr = String(cat.getVal());
       var cDef = (fpDef && fpDef.categories[cValStr]) ? fpDef.categories[cValStr] : null;
       if (cDef && cDef.name) {
-        cat.setName(fpText(cDef.name));
-        cat.setNameEN(fpText(cDef.name));
+        cat.setName(cDef.name);
+        cat.setNameEN(cDef.name);
         catRenamed++;
       }
 
@@ -895,8 +892,8 @@
           var crValStr = String(crit.getVal());
           var crLabel = (cDef && cDef.crits[crValStr]) ? cDef.crits[crValStr] : null;
           if (crLabel) {
-            crit.setName(fpText(crLabel));
-            crit.setNameEN(fpText(crLabel));
+            crit.setName(crLabel);
+            crit.setNameEN(crLabel);
             critRenamed++;
           }
           sb.append('    <Crit val="' + crValStr + '" value="' + xmlEscape(crit.getValue()) + '" name="' + xmlEscape(crit.getName()) + '" nameEN="' + xmlEscape(crit.getNameEN()) + '" />\r\n');
@@ -1257,7 +1254,7 @@
     view.putClientProperty("ocm.faOptionsMenu", item);
     log("\"Options...\" added to the FA tree's right-click menu");
   }
-  var FA_TITLE_VERSION = "3";   // bump when the tree's titles change, so a hot reload puts the new renderer in
+  var FA_TITLE_VERSION = "4";   // bump when the tree's titles change, so a hot reload puts the new renderer in
   function installFaTitleRenderer(tree) {
     try { addFaOptionsMenu(tree); } catch (eMenu) { log("FA options menu: " + eMenu); }
     var base = tree.getCellRenderer();
@@ -1292,11 +1289,7 @@
           var lbl = firstLabel(c), tip = null;
           var code = lbl && leaf ? String(lbl.getText() || "").trim() : "";
           if (/^[0-9A-Z]{3,4}$/.test(code) && isSaCodeNode(value)) {
-            var title = saTitles()[code];
-            try {   // in the launcher's language (esys/i18n.js), English if there's no translation
-              var I18N = java.lang.System.getProperties().get("ocm.i18n");
-              if (title && I18N && I18N.optTitle) title = String(I18N.optTitle(title));
-            } catch (eL) {}
+            var title = saTitles()[code];   // English, like the rest of E-Sys's FA tree (not the launcher's language)
             if (title) { lbl.setText(code + " - " + title); tip = code + " - " + title; }
           }
           // a long title runs past a narrow panel: the whole title shows when the mouse is on the row
