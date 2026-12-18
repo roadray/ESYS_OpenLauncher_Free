@@ -103,7 +103,9 @@ class CheatSheetLocalization(unittest.TestCase):
                     'tr("Review")', 'tr("Auto Fetch Codes")', 'tr("Select codes and press Apply or Review button...")'):
             self.assertIn(key, cheat)
         self.assertIn('series: String(ce.getAttribute("series") || "")', cheat)
-        self.assertIn("h.autoFetch === false && !forceLoad", cheat)
+        self.assertIn("if (h.autoFetch === false && !forceLoad) {", cheat)
+        # unticking Auto Fetch Codes empties the list and reads nothing
+        self.assertIn('else clearCodes(tr("Auto Fetch Codes is off: no codes are read. Tick it (or press Refresh) to read them."));', cheat)
 
     def test_cheat_sheet_has_translation_pack_for_every_launcher_language(self):
         root = Path(__file__).resolve().parents[1]
