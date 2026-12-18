@@ -133,6 +133,7 @@
     });
     if (localDir) xmlFiles(localDir).forEach(function (f) { sources.push({ f: f, kind: "local" }); });
     var dbf = javax.xml.parsers.DocumentBuilderFactory.newInstance();
+    var loadOrder = 0;
     for (var i = 0; i < sources.length; i++) {
       try {
         var doc = dbf.newDocumentBuilder().parse(sources[i].f);
@@ -165,6 +166,7 @@
             }
             if (!steps.length) continue;
             (sheetsByCafd[cid] || (sheetsByCafd[cid] = [])).push({
+              order: loadOrder++,          // file order: sheets in load order, codes as written in each sheet
               sheet: sheet, kind: sources[i].kind, author: String(ce.getAttribute("author") || sheet),
               series: String(ce.getAttribute("series") || ""),
               desc: String(code.getAttribute("description") || "(no description)"), steps: steps });
@@ -594,8 +596,8 @@
       if (!state.ix) return;
       state.ix = indexCaf(state.tree);
       state.codes = (sheetsByCafd[state.ix.cid] || []).map(function (code) { return checkCode(state.ix, code); });
-      // by name, A-Z with numbers in number order (2 before 10), whatever the status: applying a code keeps its place
-      state.codes.sort(function (a, b) { return natCompare(a.code.desc, b.code.desc) || natCompare(a.code.sheet, b.code.sheet); });
+      // in file order (the order the codes are written in the sheet files), whatever the status: applying a code keeps its place
+      state.codes.sort(function (a, b) { return a.code.order - b.code.order; });
       var fit = state.codes.filter(function (x) { return x.status !== "bad"; });
       var series = [], authors = [];
       fit.forEach(function (x) {
