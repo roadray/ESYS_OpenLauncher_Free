@@ -9,6 +9,6 @@ Community names for trimmed CAFD groups, functions and values. There's one file 
   3. BMW's untrimmed names (`definitions\untrimmed\bmw\`; OpenLauncher v2 and v3.0.0 read `definitions\untrimmed\`)
   4. contributed definition XMLs (`definitions\`)
   5. `cheatsheet\*.tsv`: names taken from a cheat sheet that can't be shipped ([cheatsheet/README.md](cheatsheet/README.md))
-  6. cheat sheets: the community ones in `definitions\community-cheatsheets\` and any you set up locally
+  6. cheat sheets you set up locally (none are shipped)
   7. `legacy_*.tsv` (older, unverified names)
 - Licence: CC0 ([LICENSE](LICENSE)) for the files directly in this folder. Anyone may reuse these names for anything. `cheatsheet\` has its own note.

@@ -6,5 +6,5 @@ redistributed. Only BMW's own identifiers were kept; the sheet's descriptions we
 
 - Same format as the files in `names\` (see [../../CONTRIBUTING.md](../../CONTRIBUTING.md)).
 - **Priority:** below `names\*.tsv` and contributed definitions, above imported cheat sheets
-  (`definitions\community-cheatsheets\` and your own `cheat_sheets_dir`).
+  (your own `cheat_sheets_dir`; no cheat sheets are shipped).
 - **Corrections** go in `names\<ECU>.tsv`, not here: those files win.

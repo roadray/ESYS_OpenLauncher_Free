@@ -2,7 +2,7 @@
 
 **ESYS_OpenLauncher_Free** is a free, open-source launcher for BMW E-Sys. It restores readable coding names in F- and G-chassis CAFDs using your own psdzdata and community-maintained definitions, and adds a set of useful tools directly inside E-Sys.
 
-**Version:** `v0.6.6` · **Source / latest updates:** [GitHub main branch](https://github.com/roadray/ESYS_OpenLauncher_Free/tree/main) · **Releases:** [GitHub Releases](https://github.com/roadray/ESYS_OpenLauncher_Free/releases)
+**Version:** `v0.6.7` · **Source / latest updates:** [GitHub main branch](https://github.com/roadray/ESYS_OpenLauncher_Free/tree/main) · **Releases:** [GitHub Releases](https://github.com/roadray/ESYS_OpenLauncher_Free/releases)
 
 **v0.1.4 maintenance update:** preserves Java 9+ module-access options from the installed `E-Sys.bat` when launching newer E-Sys / Java runtimes. The setup PowerShell script is saved with a UTF-8 BOM for Windows PowerShell 5.1 Korean text, and setup errors now return a non-zero exit code.
 
@@ -258,8 +258,7 @@ OpenLauncher.bat           ESYS_OpenLauncher_Free (openlauncher.py)
 Start-ESys-ESYS_OpenLauncher_Free.bat E-Sys with labels, using the saved settings
 names\                     community names (CC0)          <- contributions go here
   cheatsheet\              BMW names from a cheat sheet that can't be shipped
-definitions\               contributed definition XMLs and cheat sheets   <- and here
-  community-cheatsheets\   public community cheat sheets (GPL-3.0, unchanged)
+definitions\               contributed definition XMLs (no cheat sheets are shipped)   <- and here
 definitions.json           definitions version + checksums (bumped by GitHub; used by the updater)
 data\                      FP criteria labels, SA option titles, ECU names, reference vehicles (contexts)
 esys\                      bootstrap.js + agent.js + tools.js + cheatsheet.js + backup.js (in E-Sys), decrypt.js (headless), test_agent.js
@@ -313,3 +312,5 @@ Code: MIT ([LICENSE](LICENSE)). Names in `names\`: CC0 ([names/LICENSE](names/LI
 **v0.6.4:** Cheat Sheet **Auto Fetch Codes**: ticked, the codes of the CAFD open in the FDL editor are read (right away and for every CAFD opened); unticked, no codes are read and the list stays empty until it is ticked again or Refresh is pressed.
 
 **v0.6.6:** Rolled back v0.6.5: the cheat code pane no longer docks next to E-Sys's own Editors & Viewers > FDL-Editor; it opens from the ESYS_OpenLauncher_Free section's Cheat Sheet as in v0.6.4. Everything else is the same as v0.6.4.
+
+**v0.6.7:** The shipped cheat sheets were removed (`definitions\community-cheatsheets\` and the contributed FLM2 sheet): the Cheat Sheet window lists only the cheat sheets in your own folder (`cheat_sheets_dir`). A definitions update removes them from existing installs too (the previous files are kept under `workspace\updates\previous-...`).

@@ -29,7 +29,7 @@ The format the agent reads, used by `export_defs.py` and older hand-made definit
   - Add `source="..."` to the root element.
 
 ## 2. `<FDL>`: cheat sheets
-FDL cheat-sheet XMLs (`<FDL><cafd id><code description><group id><function start end mask comment>VALUE`). They're imported like local cheat sheets: each entry is checked against your DB, and BMW names in comments (`INBAND_RINGING (value: aktiv)`) become names. The public community sheets are already here, unchanged and under their GPL-3.0 licence: [community-cheatsheets/](community-cheatsheets/README.md).
+FDL cheat-sheet XMLs (`<FDL><cafd id><code description><group id><function start end mask comment>VALUE`). They're imported like local cheat sheets: each entry is checked against your DB, and BMW names in comments (`INBAND_RINGING (value: aktiv)`) become names. No cheat sheets are shipped (the former community sheets were removed in v0.6.7): put your own in your local cheat sheet folder (`cheat_sheets_dir`).
 
 ## Rules
 - **Check first:** OpenLauncher → **Check contributions** (or `python ocm\check_names.py`). The same check runs on every pull request.
