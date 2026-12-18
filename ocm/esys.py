@@ -465,7 +465,7 @@ def options_off(cfg):
             if not option(cfg, k) or (k == "launch_on_demand" and not labels)]
 
 
-SPLASH_DESIGN = "1"   # esys/splash.js DESIGN: the still picture it saves is named after it
+SPLASH_DESIGN = "2"   # esys/splash.js DESIGN: the still picture it saves is named after it
 
 
 def launcher_splash(workspace, version):

@@ -6,7 +6,7 @@
 // The window fades out once E-Sys's main window is showing. E-Sys started any other way never runs this.
 (function () {
   var System = java.lang.System, Awt = java.awt, Sw = javax.swing, File = java.io.File;
-  var DESIGN = "1";                         // bump when the picture changes: the launcher looks for this name
+  var DESIGN = "2";                         // bump when the picture changes: the launcher looks for this name
   var W = 560, H = 315;
   var ORANGE = new Awt.Color(0xFF, 0x7A, 0x1A), ORANGE_SOFT = new Awt.Color(0xFF, 0x9A, 0x4D);
   var BG = new Awt.Color(0x0F, 0x10, 0x12), TEXT = new Awt.Color(0xF3, 0xF3, 0xF3), MUTED = new Awt.Color(0x8B, 0x8F, 0x96),
@@ -90,7 +90,7 @@
       g.setClip(clip);
     }
     g.setColor(FAINT); g.setFont(new Awt.Font("Segoe UI", Awt.Font.PLAIN, 11));
-    text(g, "Copyright(C) BMW Group, powered by Critical Techworks", 32, H - 16);
+    text(g, "Copyright(C) ESYS_OpenLauncher_Free, powered by Edward", 32, H - 16);
   }
 
   // the still picture for the launcher's -splash, one per design and E-Sys version
