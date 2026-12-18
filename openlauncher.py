@@ -39,6 +39,8 @@ FIELDS = [  # key, label, kind, help
     ("context", "Reference vehicle", "context", "shortens value labels to what matters for this vehicle class"),
     ("esys_ui_scale", "E-Sys UI scale", "uiscale", "Auto follows Windows display scaling and monitor changes; choose a fixed scale only if needed"),
     ("esys_language", "E-Sys language", "esyslang", "E-Sys's menus and messages, for E-Sys started by ESYS_OpenLauncher_Free"),
+    ("esys_theme", "E-Sys color theme", "esystheme",
+     "E-Sys 26.x window colors; applied to the open E-Sys within a few seconds, no restart"),
     ("workspace", "Workspace", "dir", "DB, decrypted cache, definitions, logs (never committed)"),
     ("bimmercode_backups_dir", "BimmerCode backups", "dir", "optional: folder with your .cod (iOS) or .dat (Android) backups"),
     ("cheat_sheets_dir", "Cheat sheets", "dir", "optional: FDL cheat-sheet XMLs (imported locally only)"),
@@ -55,14 +57,21 @@ MAIN_SERIES = (
 
 
 def series_label(code):
-    """'F030' -> 'F030   F30 F31 F32 F33 F34 F35 F36 F80 F82 F83' (chassis from data\\fa, issue #15)."""
+    """'F001' -> 'F001 // F01, F02, F03, F04, F07, RR4, RR5, RR6': the vehicle series from psdzdata's type-key table
+    (data\\fa, issue #15), written like E-Sys's Open Connection target list."""
+    code = series_code(code)
     chassis = SERIES_CHASSIS.get(code)
-    return f"{code}   {' '.join(chassis)}" if chassis else code
+    return f"{code} // {', '.join(chassis)}" if chassis else code
 
 
 def series_code(text):
-    """'F030   F30 F31 ...' -> 'F030' (or whatever code was typed)."""
+    """'F001 // F01, F02, ...' (or the older 'F030   F30 F31 ...') -> 'F001' (or whatever code was typed)."""
     return (text or "").strip().split(" ")[0].upper()
+
+
+def series_choices():
+    """Every main series psdzdata's tables know (Check for updates brings them), else the built-in list."""
+    return list(SERIES_CHASSIS) or list(MAIN_SERIES)
 
 
 DOCS_URL = "https://github.com/roadray/ESYS_OpenLauncher_Free#readme"
@@ -543,10 +552,20 @@ class OpenLauncher(tk.Tk):
                 w = ttk.Combobox(s, textvariable=v, values=contexts, state="readonly")
             elif kind == "series":            # editable: the list, or any other code typed in
                 v.set(series_label(v.get()))
-                w = ttk.Combobox(s, textvariable=v, values=[series_label(c) for c in MAIN_SERIES], height=16)
+                w = ttk.Combobox(s, textvariable=v, values=[series_label(c) for c in series_choices()], height=16)
+
+                def _fill_series(_e=None, v=v):      # a code typed in gets its vehicle series too: F001 -> F001 // F01, ...
+                    v.set(series_label(v.get()))
+                for ev in ("<<ComboboxSelected>>", "<FocusOut>", "<Return>"):
+                    w.bind(ev, _fill_series, add="+")
             elif kind == "uiscale":           # the choices, or a number typed in
                 v.set(esys.ui_scale_label(v.get()))
                 w = ttk.Combobox(s, textvariable=v, values=[lbl for _, lbl in esys.UI_SCALES])
+            elif kind == "esystheme":
+                v.set(esys.esys_theme_label(v.get()))
+                w = ttk.Combobox(s, textvariable=v, values=[lbl for _, lbl in esys.ESYS_THEMES],
+                                 state="readonly", height=16)
+                w.bind("<<ComboboxSelected>>", lambda _e: self.save(quiet=True))   # applied at once, like the launcher's
             elif kind == "esyslang":
                 v.set(esys.esys_language_label(v.get()))
                 w = ttk.Combobox(s, textvariable=v, values=[lbl for _, lbl in esys.ESYS_LANGUAGES],
@@ -755,6 +774,7 @@ class OpenLauncher(tk.Tk):
         self.cfg["series"] = series_code(self.cfg["series"]) or "G020"
         self.cfg["esys_ui_scale"] = esys.ui_scale_value(self.cfg["esys_ui_scale"])
         self.cfg["esys_language"] = esys.esys_language_value(self.cfg["esys_language"])
+        self.cfg["esys_theme"] = esys.esys_theme_value(self.cfg["esys_theme"])
         self.cfg["export_all_versions"] = self.all_versions.get()
         self.cfg["try_untested_esys"] = self.try_untested.get()
         self.cfg["experimental_java17"] = self.experimental17.get()
@@ -769,6 +789,7 @@ class OpenLauncher(tk.Tk):
         self.vars["series"].set(series_label(self.cfg["series"]))
         self.vars["esys_ui_scale"].set(esys.ui_scale_label(self.cfg["esys_ui_scale"]))
         self.vars["esys_language"].set(esys.esys_language_label(self.cfg["esys_language"]))
+        self.vars["esys_theme"].set(esys.esys_theme_label(self.cfg["esys_theme"]))
         self.refresh_status()
         language_changed = selected_ui_language != previous_ui_language
         if language_changed:

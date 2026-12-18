@@ -532,6 +532,29 @@ def ui_scale_value(text):
 ESYS_LANGUAGES = [("", "E-Sys default (its own language setting)"), ("en", "English"), ("de", "German (Deutsch)")]
 
 
+# ESYS_OpenLauncher_Free > Settings > E-Sys color theme: applied live to E-Sys 26.x (FlatLaf) by esys/theme.js, which
+# reads "esys_theme" from config.json. "" = E-Sys's own look. Values must match THEMES in esys/theme.js.
+ESYS_THEMES = [("", "E-Sys default (its own look)"), ("light", "Light"), ("dark", "Dark"), ("intellij", "IntelliJ"),
+               ("darcula", "Darcula"), ("maclight", "macOS Light"), ("macdark", "macOS Dark"),
+               ("dark_red", "Dark, red accent"), ("dark_blue", "Dark, blue accent"),
+               ("dark_green", "Dark, green accent"), ("dark_orange", "Dark, orange accent"),
+               ("dark_purple", "Dark, purple accent"), ("light_red", "Light, red accent"),
+               ("light_blue", "Light, blue accent"), ("light_green", "Light, green accent")]
+
+
+def esys_theme_label(value):
+    return dict(ESYS_THEMES).get((value or "").strip(), dict(ESYS_THEMES)[""])
+
+
+def esys_theme_value(text):
+    """Settings text (or a stored value) -> value for config.json ('' = E-Sys's own look)."""
+    t = (text or "").strip()
+    for v, label in ESYS_THEMES:
+        if t and (t == v or t in _shown(label)):
+            return v
+    return ""
+
+
 def esys_language_label(value):
     return dict(ESYS_LANGUAGES).get((value or "").strip(), dict(ESYS_LANGUAGES)[""])
 

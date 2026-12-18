@@ -703,10 +703,22 @@
     } catch (e) {}
   }
 
+  // E-Sys color theme set in the launcher (esys/theme.js), applied live. Optional: a problem only leaves E-Sys's look.
+  var theme = null;
+  try {
+    theme = load(new File(new File(String(System.getProperty("ocm.agent"))).getParentFile(), "theme.js").getPath())({
+      log: log, cls: cls, esysFrame: esysFrame,
+      configFile: System.getProperty("ocm.config") ? String(System.getProperty("ocm.config")) : null
+    });
+  } catch (eT) {
+    log("E-Sys color theme not loaded: " + eT);
+  }
+
   function tick() {
     install();
     trackSelection();
     if (cheat) cheat.tick();
+    if (theme) { try { theme.tick(); } catch (eTt) {} }
   }
 
   return { tick: tick, compare: compare, writeDiff: writeDiff, cheat: function () { return cheat; } };

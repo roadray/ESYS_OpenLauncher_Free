@@ -6,6 +6,31 @@ PATTERNS cover texts with a number or a name in them, FRAGMENTS pieces of longer
 LANGS = ("ko", "ja", "zh", "es", "fr", "ru", "de")
 
 TABLE = [
+    # color themes (launcher and E-Sys) ----------------------------------------------------------------------
+    ("Forest", "포레스트", "フォレスト", "森林", "Bosque", "Forêt", "Лес", "Wald"),
+    ("Violet", "바이올렛", "バイオレット", "紫罗兰", "Violeta", "Violet", "Фиолетовая", "Violett"),
+    ("Rose", "로즈", "ローズ", "玫瑰", "Rosa", "Rose", "Розовая", "Rosé"),
+    ("Sunset", "선셋", "サンセット", "日落", "Atardecer", "Coucher de soleil", "Закат", "Sonnenuntergang"),
+    ("Nord", "노르드", "ノルド", "北欧", "Nord", "Nord", "Норд", "Nord"),
+    ("High contrast", "고대비", "ハイコントラスト", "高对比度", "Alto contraste", "Contraste élevé", "Высокий контраст", "Hoher Kontrast"),
+    ("Sky (light)", "스카이 (밝음)", "スカイ（ライト）", "天空（浅色）", "Cielo (claro)", "Ciel (clair)", "Небо (светлая)", "Himmel (hell)"),
+    ("Mint (light)", "민트 (밝음)", "ミント（ライト）", "薄荷（浅色）", "Menta (claro)", "Menthe (clair)", "Мята (светлая)", "Minze (hell)"),
+    ("Sand (light)", "샌드 (밝음)", "サンド（ライト）", "沙色（浅色）", "Arena (claro)", "Sable (clair)", "Песок (светлая)", "Sand (hell)"),
+    ("E-Sys color theme", "E-Sys 색상 테마", "E-Sys のカラーテーマ", "E-Sys 颜色主题", "Tema de color de E-Sys", "Thème de couleur d’E-Sys", "Цветовая тема E-Sys", "E-Sys-Farbschema"),
+    ("E-Sys 26.x window colors; applied to the open E-Sys within a few seconds, no restart", "E-Sys 26.x 창 색상입니다. 실행 중인 E-Sys에 몇 초 안에 적용되며 다시 시작할 필요가 없습니다", "E-Sys 26.x のウィンドウの色。起動中の E-Sys に数秒で反映され、再起動は不要です", "E-Sys 26.x 的窗口颜色；几秒内应用到正在运行的 E-Sys，无需重启", "Colores de la ventana de E-Sys 26.x; se aplican al E-Sys abierto en unos segundos, sin reiniciar", "Couleurs de la fenêtre d’E-Sys 26.x ; appliquées à E-Sys ouvert en quelques secondes, sans redémarrage", "Цвета окна E-Sys 26.x; применяются к открытому E-Sys за несколько секунд, без перезапуска", "Fensterfarben von E-Sys 26.x; werden im offenen E-Sys in wenigen Sekunden übernommen, ohne Neustart"),
+    ("E-Sys default (its own look)", "E-Sys 기본값 (자체 화면)", "E-Sys の既定（独自の外観）", "E-Sys 默认（自身外观）", "Predeterminado de E-Sys (su aspecto)", "Par défaut d’E-Sys (son apparence)", "По умолчанию E-Sys (свой вид)", "E-Sys-Standard (eigenes Aussehen)"),
+    ("IntelliJ", "IntelliJ", "IntelliJ", "IntelliJ", "IntelliJ", "IntelliJ", "IntelliJ", "IntelliJ"),
+    ("Darcula", "Darcula", "Darcula", "Darcula", "Darcula", "Darcula", "Darcula", "Darcula"),
+    ("macOS Light", "macOS 라이트", "macOS ライト", "macOS 浅色", "macOS claro", "macOS clair", "macOS светлая", "macOS hell"),
+    ("macOS Dark", "macOS 다크", "macOS ダーク", "macOS 深色", "macOS oscuro", "macOS sombre", "macOS тёмная", "macOS dunkel"),
+    ("Dark, red accent", "다크, 빨강 강조", "ダーク・赤アクセント", "深色，红色强调色", "Oscuro, acento rojo", "Sombre, accent rouge", "Тёмная, красный акцент", "Dunkel, Akzent rot"),
+    ("Dark, blue accent", "다크, 파랑 강조", "ダーク・青アクセント", "深色，蓝色强调色", "Oscuro, acento azul", "Sombre, accent bleu", "Тёмная, синий акцент", "Dunkel, Akzent blau"),
+    ("Dark, green accent", "다크, 초록 강조", "ダーク・緑アクセント", "深色，绿色强调色", "Oscuro, acento verde", "Sombre, accent vert", "Тёмная, зелёный акцент", "Dunkel, Akzent grün"),
+    ("Dark, orange accent", "다크, 주황 강조", "ダーク・オレンジアクセント", "深色，橙色强调色", "Oscuro, acento naranja", "Sombre, accent orange", "Тёмная, оранжевый акцент", "Dunkel, Akzent orange"),
+    ("Dark, purple accent", "다크, 보라 강조", "ダーク・紫アクセント", "深色，紫色强调色", "Oscuro, acento morado", "Sombre, accent violet", "Тёмная, фиолетовый акцент", "Dunkel, Akzent lila"),
+    ("Light, red accent", "라이트, 빨강 강조", "ライト・赤アクセント", "浅色，红色强调色", "Claro, acento rojo", "Clair, accent rouge", "Светлая, красный акцент", "Hell, Akzent rot"),
+    ("Light, blue accent", "라이트, 파랑 강조", "ライト・青アクセント", "浅色，蓝色强调色", "Claro, acento azul", "Clair, accent bleu", "Светлая, синий акцент", "Hell, Akzent blau"),
+    ("Light, green accent", "라이트, 초록 강조", "ライト・緑アクセント", "浅色，绿色强调色", "Claro, acento verde", "Clair, accent vert", "Светлая, зелёный акцент", "Hell, Akzent grün"),
     # language switched in Settings without a restart --------------------------------------------------------
     ("Language changed", "언어가 변경되었습니다", "言語を変更しました", "语言已更改", "Idioma cambiado", "Langue modifiée",
      "Язык изменён", "Sprache geändert"),

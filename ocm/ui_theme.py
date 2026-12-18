@@ -31,10 +31,57 @@ PALETTES = {
         "text":"#e7f4fb","muted":"#9bb7c8","faint":"#648092","accent":"#21a6c7","accent_hi":"#50c6e2",
         "accent_lo":"#176c84","ok":"#45c99a","warn":"#e8b75d","bad":"#f07878","log":"#09131c",
     },
+    "forest": {
+        "bg":"#0f1612","side":"#0a100c","card":"#16211a","card2":"#1f2d24","border":"#2d4034",
+        "text":"#e8f3ec","muted":"#a0b8a8","faint":"#67806f","accent":"#3fb871","accent_hi":"#63d491",
+        "accent_lo":"#277548","ok":"#4fd18b","warn":"#e8bd5a","bad":"#f07878","log":"#0a110d",
+    },
+    "violet": {
+        "bg":"#13111c","side":"#0d0b14","card":"#1c1928","card2":"#272236","border":"#372f4b",
+        "text":"#efeaff","muted":"#b1a8c9","faint":"#766d90","accent":"#9b6bff","accent_hi":"#b794ff",
+        "accent_lo":"#5f3fb0","ok":"#3ccf91","warn":"#f2b84b","bad":"#ff6b81","log":"#0d0b14",
+    },
+    "rose": {
+        "bg":"#1a1115","side":"#130b0f","card":"#24171d","card2":"#312028","border":"#452c38",
+        "text":"#fbecf1","muted":"#c9a7b4","faint":"#8d6b78","accent":"#f0568c","accent_hi":"#ff7eaa",
+        "accent_lo":"#a3325b","ok":"#3ccf91","warn":"#f2b84b","bad":"#ff6b6b","log":"#130b0f",
+    },
+    "sunset": {
+        "bg":"#1a130e","side":"#120d09","card":"#241a13","card2":"#31241a","border":"#473426",
+        "text":"#fbefe4","muted":"#c9ae98","faint":"#8d735f","accent":"#f08c2e","accent_hi":"#ffaa55",
+        "accent_lo":"#a35b17","ok":"#4fcf8b","warn":"#f5c75a","bad":"#f26b6b","log":"#120d09",
+    },
+    "nord": {
+        "bg":"#2e3440","side":"#272c36","card":"#3b4252","card2":"#434c5e","border":"#4c566a",
+        "text":"#eceff4","muted":"#c5ccd9","faint":"#8892a6","accent":"#88c0d0","accent_hi":"#a3d4e2",
+        "accent_lo":"#5e8c99","ok":"#a3be8c","warn":"#ebcb8b","bad":"#bf616a","log":"#272c36",
+    },
+    "contrast": {
+        "bg":"#000000","side":"#000000","card":"#0d0d0d","card2":"#1a1a1a","border":"#ffffff",
+        "text":"#ffffff","muted":"#e6e6e6","faint":"#bfbfbf","accent":"#ffd400","accent_hi":"#ffe866",
+        "accent_lo":"#b39500","ok":"#3dff8b","warn":"#ffd400","bad":"#ff5c5c","log":"#000000",
+    },
+    "sky": {
+        "bg":"#eef4fb","side":"#e1eaf5","card":"#ffffff","card2":"#e8f0fa","border":"#cfdcec",
+        "text":"#13233a","muted":"#4f6380","faint":"#8396b0","accent":"#2f6fdb","accent_hi":"#4f8af0",
+        "accent_lo":"#1f4fa3","ok":"#16865a","warn":"#a96b0b","bad":"#c72e3e","log":"#f6f9fd",
+    },
+    "mint": {
+        "bg":"#eef7f2","side":"#e1f0e8","card":"#ffffff","card2":"#e7f3ec","border":"#cde3d6",
+        "text":"#13291e","muted":"#4c6b5a","faint":"#82a090","accent":"#16865a","accent_hi":"#25a571",
+        "accent_lo":"#0f5e3f","ok":"#16865a","warn":"#a96b0b","bad":"#c72e3e","log":"#f6fbf8",
+    },
+    "sand": {
+        "bg":"#f7f3ea","side":"#efe8da","card":"#fffdf8","card2":"#f3ecdf","border":"#e2d7c3",
+        "text":"#2d2416","muted":"#6b5d47","faint":"#a19379","accent":"#b5651d","accent_hi":"#d07d2f",
+        "accent_lo":"#7f4512","ok":"#3f7f4a","warn":"#a96b0b","bad":"#b8352f","log":"#fbf8f1",
+    },
 }
 THEME_NAMES = {
     "system":"System default", "light":"Light", "dark":"Dark", "midnight":"Midnight",
-    "graphite":"Graphite", "ocean":"Ocean",
+    "graphite":"Graphite", "ocean":"Ocean", "forest":"Forest", "violet":"Violet", "rose":"Rose",
+    "sunset":"Sunset", "nord":"Nord", "contrast":"High contrast", "sky":"Sky (light)", "mint":"Mint (light)",
+    "sand":"Sand (light)",
 }
 C = dict(PALETTES["dark"])
 ACTIVE_THEME = "dark"

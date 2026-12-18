@@ -23,6 +23,7 @@ DEFAULTS = {
     "experimental_java17": True,   # Java 17 / E-Sys 26.x compatibility (standalone Nashorn)
     "esys_ui_scale": "",           # "" = automatic Windows SWT display scaling; "1", "1.25", ...: fixed override
     "esys_language": "",           # "" = E-Sys's own language=; "en" / "de": E-Sys's language for that start
+    "esys_theme": "",              # "" = E-Sys's own look; else a theme of ESYS_THEMES in ocm/esys.py (esys/theme.js)
     # Launch options (ESYS_OpenLauncher_Free > Launch options): what E-Sys gets when started by ESYS_OpenLauncher_Free
     "launch_labels": True, "launch_on_demand": True, "launch_tools": True, "launch_backup": True,
     "launch_clean": False,         # True: start E-Sys.bat exactly as it is (troubleshooting), no ESYS_OpenLauncher_Free features
