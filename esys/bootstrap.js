@@ -46,7 +46,7 @@
           for (var i = 0; i < 600; i++) {               // up to 5 minutes
             java.lang.Thread.sleep(500);
             var up = Java.from(java.awt.Frame.getFrames()).some(function (f) {
-              return f.isShowing() && String(f.getTitle() || "").indexOf("E-Sys") === 0;
+              return f.isShowing() && /^(ESYS_OpenLauncher_Free )?E-Sys/.test(String(f.getTitle() || ""));
             });
             if (!up) continue;
             // straight into E-Sys's settings, without a change event (nothing should react to it)

@@ -227,6 +227,21 @@ class ESys2610Compatibility(unittest.TestCase):
         self.assertIn('var line = fdlGroup(r) + " > " + fdlName(r) + " |> " + r.step.value;', cheat)
         self.assertIn('shown.push({ text: "Done.", bold: true });', cheat)
 
+class WindowTitle(unittest.TestCase):
+    def test_e_sys_title_starts_with_the_launcher_name(self):
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        with open(os.path.join(root, "esys", "agent.js"), encoding="utf-8") as f:
+            agent = f.read()
+        with open(os.path.join(root, "esys", "bootstrap.js"), encoding="utf-8") as f:
+            boot = f.read()
+        self.assertIn('var TITLE_PREFIX = "ESYS_OpenLauncher_Free ";', agent)
+        # only E-Sys's own title, so the name is never added twice
+        self.assertIn('if (frames[i].isShowing() && t.indexOf("E-Sys") === 0) frames[i].setTitle(TITLE_PREFIX + t);', agent)
+        self.assertIn("try { markTitle(); } catch (eTitle) {}", agent)
+        # bootstrap still finds E-Sys's window with the new title (E-Sys language restore)
+        self.assertIn('/^(ESYS_OpenLauncher_Free )?E-Sys/.test(String(f.getTitle() || ""))', boot)
+
+
 class SvtModuleTitles(unittest.TestCase):
     def test_svt_tree_ecus_get_the_module_title_of_their_address(self):
         root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))

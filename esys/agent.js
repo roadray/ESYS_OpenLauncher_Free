@@ -1631,8 +1631,20 @@
     log("SVT offline load not loaded: " + eSvtOffline);
   }
 
+  // E-Sys's window title: "ESYS_OpenLauncher_Free E-Sys 26.10.01 (64bit)", so an E-Sys started by the launcher is
+  // told apart from one started by E-Sys.bat. Put back whenever E-Sys sets its own title again.
+  var TITLE_PREFIX = "ESYS_OpenLauncher_Free ";
+  function markTitle() {
+    var frames = java.awt.Frame.getFrames();
+    for (var i = 0; i < frames.length; i++) {
+      var t = String(frames[i].getTitle() || "");
+      if (frames[i].isShowing() && t.indexOf("E-Sys") === 0) frames[i].setTitle(TITLE_PREFIX + t);
+    }
+  }
+
   var tickFn = new java.lang.Runnable({
     run: function() {
+      try { markTitle(); } catch (eTitle) {}
       try {
         if (svtOffline) svtOffline.tick();
       } catch (eS) {
