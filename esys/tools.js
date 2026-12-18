@@ -20,6 +20,22 @@
   var log = api.log;
 
   var DEF_DIR = api.defDir;
+
+  // Text in the launcher's UI language (esys/i18n.js); English if it isn't there
+  var I = null;
+  try {
+    I = load(new File(new File(String(System.getProperty("ocm.agent"))).getParentFile(), "i18n.js").getPath())({
+      log: log, uiLanguage: String(System.getProperty("ocm.uiLanguage") || "ko") });
+  } catch (eI) {
+    log("E-Sys tools text: English only (" + eI + ")");
+    I = { tr: function (k) { var t = String(k); for (var a = 1; a < arguments.length; a++) t = t.split("{" + (a - 1) + "}").join(String(arguments[a])); return t; },
+          text: function (c, k) { var a = Array.prototype.slice.call(arguments, 1); c.setText(typeof k === "function" ? k() : I.tr.apply(null, a)); return c; },
+          tip: function (c, k) { var a = Array.prototype.slice.call(arguments, 1); c.setToolTipText(typeof k === "function" ? k() : I.tr.apply(null, a)); return c; },
+          title: function (c, k) { c.setBorder(Sw.BorderFactory.createTitledBorder(k)); return c; },
+          headers: function (t, keys) { for (var i = 0; i < keys.length; i++) t.getColumnModel().getColumn(i).setHeaderValue(typeof keys[i] === "function" ? keys[i]() : keys[i]); return t; },
+          live: function (fn) { fn(); }, tick: function () {}, lang: function () { return "en"; } };
+  }
+  var tr = I.tr;
   var CAF_DIR = System.getProperty("ocm.cafdir") ? String(System.getProperty("ocm.cafdir")) : null;
 
   // ------------------------------------------------------------------ E-Sys plumbing
@@ -217,7 +233,7 @@
     var tag = "CAFD_" + cid + "_" + ver;
     var f = new File(DEF_DIR, tag + ".xml");
     if (!f.exists() && api.runtimeDir && api.python && api.tools) {
-      status("Building the definition for " + tag + " ...");
+      status(tr("Building the definition for {0} ...", tag));
       try {
         var gz = new File(api.runtimeDir, "cafd_" + cid + "_" + ver + ".xml.gz");
         if (!gz.exists()) {
@@ -258,7 +274,7 @@
           var key = addr + "|" + pad3(fn.start) + "|" + pad3(fn.end) + "|" + fn.mask;
           var v = extract(ncd.groups[addr], fn.start, fn.end, fn.mask);
           rows[key] = { addr: addr, gname: g.name, fname: fn.name, start: fn.start, end: fn.end, mask: fn.mask,
-                        hex: v, label: v === null ? "" : (fn.values[v] || "(custom value)"), comment: fn.comment };
+                        hex: v, label: v === null ? "" : (fn.values[v] || tr("(custom value)")), comment: fn.comment };
         }
       }
     } else {
@@ -305,7 +321,7 @@
 
     // --- top: file pickers + buttons (E-Sys Plus style)
     var top = new Sw.JPanel(new Awt.GridBagLayout());
-    top.setBorder(Sw.BorderFactory.createTitledBorder("Compare Net Coding Data (ESYS_OpenLauncher_Free)"));
+    I.title(top, "Compare Net Coding Data (ESYS_OpenLauncher_Free)");
     var f1 = new Sw.JTextField(), f2 = new Sw.JTextField();
     var GBC = Awt.GridBagConstraints;
     function gbc(x, y, wx, fill) {
@@ -317,22 +333,22 @@
     function chooser(target) {
       var dir = target.getText() ? new File(target.getText()).getParentFile() : (CAF_DIR ? new File(CAF_DIR) : null);
       var fc = new Sw.JFileChooser(dir && dir.exists() ? dir : null);
-      fc.setFileFilter(new Sw.filechooser.FileNameExtensionFilter("NCD files (*.ncd)", "ncd"));
+      fc.setFileFilter(new Sw.filechooser.FileNameExtensionFilter(tr("NCD files (*.ncd)"), "ncd"));
       if (fc.showOpenDialog(root) === Sw.JFileChooser.APPROVE_OPTION) target.setText(fc.getSelectedFile().getPath());
     }
     var b1 = new Sw.JButton("..."), b2 = new Sw.JButton("...");
-    b1.setToolTipText("Pick NCD 1"); b2.setToolTipText("Pick NCD 2");
+    I.tip(b1, "Pick NCD 1"); I.tip(b2, "Pick NCD 2");
     b1.addActionListener(function () { chooser(f1); });
     b2.addActionListener(function () { chooser(f2); });
-    var bCompare = new Sw.JButton("Compare"), bClear = new Sw.JButton("Clear"), bSave = new Sw.JButton("Save diff");
-    var onlyDiff = new Sw.JCheckBox("Differences only", true);
+    var bCompare = I.text(new Sw.JButton(), "Compare"), bClear = I.text(new Sw.JButton(), "Clear"), bSave = I.text(new Sw.JButton(), "Save diff");
+    var onlyDiff = I.text(new Sw.JCheckBox("", true), "Differences only");
     bSave.setEnabled(false);
-    top.add(new Sw.JLabel("NCD File 1:"), gbc(0, 0, 0));
+    top.add(I.text(new Sw.JLabel(), "NCD File 1:"), gbc(0, 0, 0));
     top.add(f1, gbc(1, 0, 1, GBC.HORIZONTAL));
     top.add(b1, gbc(2, 0, 0));
     top.add(bCompare, gbc(3, 0, 0, GBC.HORIZONTAL));
     top.add(onlyDiff, gbc(4, 0, 0));
-    top.add(new Sw.JLabel("NCD File 2:"), gbc(0, 1, 0));
+    top.add(I.text(new Sw.JLabel(), "NCD File 2:"), gbc(0, 1, 0));
     top.add(f2, gbc(1, 1, 1, GBC.HORIZONTAL));
     top.add(b2, gbc(2, 1, 0));
     top.add(bClear, gbc(3, 1, 0, GBC.HORIZONTAL));
@@ -349,17 +365,17 @@
       var r = side === 1 ? row.a : row.b;
       var any = row.a || row.b;
       if (col === 0) return any.addr + (any.gname ? "  " + any.gname : "");
-      if (col === 1) return r ? r.fname : (side === 1 ? "(not in NCD 1's CAFD)" : "(not in NCD 2's CAFD)");
+      if (col === 1) return r ? r.fname : tr(side === 1 ? "(not in NCD 1's CAFD)" : "(not in NCD 2's CAFD)");
       if (col === 2) return any.start + (any.end > any.start ? "-" + any.end : "") + "  " + any.mask;
       if (!r) return "";
-      if (col === 3) return r.hex === null ? "(missing)" : r.hex;
+      if (col === 3) return r.hex === null ? tr("(missing)") : r.hex;
       return r.label;
     }
     function model(side) {
       return new Sw.table.AbstractTableModel({
         getRowCount: function () { return state.view.length; },
         getColumnCount: function () { return COLS.length; },
-        getColumnName: function (c) { return COLS[c]; },
+        getColumnName: function (c) { return tr(COLS[c]); },
         getValueAt: function (r, c) { return cell(state.view[r], side, c); }
       });
     }
@@ -392,6 +408,8 @@
       return t;
     }
     var t1 = table(m1, 1), t2 = table(m2, 2);
+    I.headers(t1, COLS); I.headers(t2, COLS);
+    I.live(function () { m1.fireTableDataChanged(); m2.fireTableDataChanged(); });   // cells with text in them
     var sel = new Sw.DefaultListSelectionModel();
     t1.setSelectionModel(sel); t2.setSelectionModel(sel);
     var s1 = new Sw.JScrollPane(t1), s2 = new Sw.JScrollPane(t2);
@@ -418,33 +436,35 @@
     }
     function sideTitle(n, d, f) {
       return "<html><b>" + (d && d.ecu ? d.ecu + "  " : "") + "CAFD_" + n.cid + "_" + n.ver + "</b>  " +
-        String(f.getName()) + (d ? "" : "  <font color='#b42318'>(no definition: raw bytes)</font>") + "</html>";
+        String(f.getName()) + (d ? "" : "  <font color='#b42318'>" + tr("(no definition: raw bytes)") + "</font>") + "</html>";
     }
     onlyDiff.addActionListener(function () { refresh(); });
     bClear.addActionListener(function () {
       f1.setText(""); f2.setText(""); state.result = null; refresh();
-      info.setText(" "); p1.label.setText("NCD 1"); p2.label.setText("NCD 2"); bSave.setEnabled(false);
+      I.text(info, function () { return " "; }); I.text(p1.label, "NCD 1"); I.text(p2.label, "NCD 2"); bSave.setEnabled(false);
     });
     bCompare.addActionListener(function () {
       var a = new File(String(f1.getText()).trim()), b = new File(String(f2.getText()).trim());
-      if (!a.isFile() || !b.isFile()) { info.setText("Pick two NCD files first."); return; }
+      if (!a.isFile() || !b.isFile()) { I.text(info, "Pick two NCD files first."); return; }
       bCompare.setEnabled(false);
-      info.setText("Comparing ...");
+      I.text(info, "Comparing ...");
       new java.lang.Thread(function () {
         var res = null, err = null;
         try {
-          res = compare(a, b, function (msg) { Sw.SwingUtilities.invokeLater(function () { info.setText(msg); }); });
+          res = compare(a, b, function (msg) { Sw.SwingUtilities.invokeLater(function () { I.text(info, function () { return msg; }); }); });
         } catch (e) { err = e; }
         Sw.SwingUtilities.invokeLater(function () {
           bCompare.setEnabled(true);
-          if (err) { info.setText("Error: " + err); log("Compare NCD error: " + err); return; }
+          if (err) { I.text(info, "Error: {0}", err); log("Compare NCD error: " + err); return; }
           state.result = res;
           refresh();
-          p1.label.setText(sideTitle(res.n1, res.d1, res.f1));
-          p2.label.setText(sideTitle(res.n2, res.d2, res.f2));
+          I.text(p1.label, function () { return sideTitle(res.n1, res.d1, res.f1); });
+          I.text(p2.label, function () { return sideTitle(res.n2, res.d2, res.f2); });
           var same = res.n1.cid === res.n2.cid;
-          info.setText((same ? "" : "Different CAFDs (" + res.n1.cid + " vs " + res.n2.cid + "): only datagroups both share line up.  ")
-            + res.diff + " of " + res.rows.length + " " + (res.d1 || res.d2 ? "functions" : "bytes") + " differ.");
+          I.text(info, function () {
+            return (same ? "" : tr("Different CAFDs ({0} vs {1}): only datagroups both share line up.", res.n1.cid, res.n2.cid) + "  ")
+              + tr(res.d1 || res.d2 ? "{0} of {1} functions differ." : "{0} of {1} bytes differ.", res.diff, res.rows.length);
+          });
           bSave.setEnabled(true);
           log("Compare NCD: " + a.getName() + " vs " + b.getName() + ": " + res.diff + " difference(s)");
         });
@@ -456,12 +476,12 @@
       var name = "NCD_diff_" + res.n1.cid + "_" + res.n1.ver + "_vs_" + (res.n2.cid !== res.n1.cid ? res.n2.cid + "_" : "") + res.n2.ver + ".tsv";
       var fc = new Sw.JFileChooser(res.f1.getParentFile());
       fc.setSelectedFile(new File(res.f1.getParentFile(), name));
-      fc.setFileFilter(new Sw.filechooser.FileNameExtensionFilter("Tab-separated text (*.tsv)", "tsv"));
+      fc.setFileFilter(new Sw.filechooser.FileNameExtensionFilter(tr("Tab-separated text (*.tsv)"), "tsv"));
       if (fc.showSaveDialog(root) !== Sw.JFileChooser.APPROVE_OPTION) return;
       var out = fc.getSelectedFile();
       if (!/\.tsv$/i.test(String(out.getName()))) out = new File(out.getPath() + ".tsv");
-      try { writeDiff(res, out); info.setText("Saved " + res.diff + " difference(s) to " + out); }
-      catch (e) { info.setText("Could not save: " + e); }
+      try { writeDiff(res, out); I.text(info, "Saved {0} difference(s) to {1}", res.diff, out); }
+      catch (e) { I.text(info, "Could not save: {0}", e); }
     });
     return root;
   }
@@ -559,7 +579,7 @@
     var dataDir = api.tools ? new File(new File(api.tools).getParentFile(), "data") : null;
     if (dataDir && new File(dataDir, "fa").isDirectory()) {
       faHelper = load(new File(new File(String(System.getProperty("ocm.agent"))).getParentFile(), "fahelper.js").getPath())({
-        log: log, cls: cls, dataDir: dataDir,
+        log: log, cls: cls, dataDir: dataDir, i18n: I, esysVersion: ESYS_VER,
         esysDataDir: System.getProperty("ocm.datadir") ? String(System.getProperty("ocm.datadir")) : null,
         // same soft gate as Cheat Sheet Apply: editing E-Sys's documents only on tested versions unless "Try anyway"
         applyEnabled: TESTED || TRY,
@@ -579,7 +599,7 @@
     var dtcData = api.tools ? new File(new File(api.tools).getParentFile(), "data") : null;
     if (dtcData && new File(dtcData, "dtc").isDirectory()) {
       dtc = load(new File(new File(String(System.getProperty("ocm.agent"))).getParentFile(), "dtc.js").getPath())({
-        log: log, cls: cls, dataDir: dtcData
+        log: log, cls: cls, dataDir: dtcData, i18n: I
       });
     } else {
       log("DTC not added: no data\\dtc\\ tables (Check for updates in ESYS_OpenLauncher_Free)");
@@ -663,9 +683,9 @@
     b.setFocusPainted(false);
     b.setBorder(Sw.BorderFactory.createEmptyBorder());
     b.setAlignmentX(Awt.Component.CENTER_ALIGNMENT);
-    b.setToolTipText(tip);
+    I.tip(b, tip);
     b.addActionListener(action);
-    var l = new Sw.JLabel(text);
+    var l = I.text(new Sw.JLabel(), text);
     l.setAlignmentX(Awt.Component.CENTER_ALIGNMENT);
     l.setForeground(darkMode() ? new Awt.Color(0xE0, 0xE0, 0xE0) : Awt.Color.BLACK);
     p.add(b);
@@ -757,6 +777,7 @@
   function tick() {
     install();
     trackSelection();
+    try { I.tick(); } catch (eI) {}
     if (cheat) cheat.tick();
     if (cheatAddr) { try { cheatAddr.tick(); } catch (eCa) {} }
     if (theme) { try { theme.tick(); } catch (eTt) {} }

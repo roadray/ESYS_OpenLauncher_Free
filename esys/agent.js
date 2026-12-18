@@ -1193,7 +1193,7 @@
   }
   // "Options..." in the right-click menu of E-Sys's FA tree (its FalView's own addContextMenu): every option code,
   // the FA's own ticked, to add or remove (esys/fahelper.js, which registers ocm.faOptions).
-  var FA_MENU_VERSION = "2";   // bump when the menu item changes, so a hot reload swaps the one already in the menu
+  var FA_MENU_VERSION = "3";   // bump when the menu item changes, so a hot reload swaps the one already in the menu
   function addFaOptionsMenu(tree) {
     var v = tree.getParent(), n = 0;
     while (v && n < 6 && !(typeof v.addContextMenu === "function" && /\.FalView$/.test(String(v.getClass().getName())))) { v = v.getParent(); n++; }
@@ -1208,7 +1208,15 @@
     }
     var view = v;
     var item = new javax.swing.JMenuItem("Options... (add / remove)"), kind = null;
-    var LABEL = { sa: "Options (SALAPA)... add / remove", ho: "HO-Wort... add / remove", e: "E-Wort... add / remove" };
+    var LABEL = { sa: "Options (SALAPA)", ho: "HO-Wort", e: "E-Wort" };
+    // the launcher's language (esys/i18n.js, loaded with the tools); English until it is there
+    function tr(k) {
+      var I = System.getProperties().get("ocm.i18n");
+      if (I) try { return String(I.tr.apply(null, arguments)); } catch (eTr) {}
+      var t = String(k);
+      for (var a = 1; a < arguments.length; a++) t = t.split("{" + (a - 1) + "}").join(String(arguments[a]));
+      return t;
+    }
     // which code list the right-clicked node is in (E-Sys selects the node before it builds the menu)
     function kindAt() {
       var p = tree.getSelectionPath();
@@ -1226,17 +1234,18 @@
     function update() {
       kind = kindAt();
       item.setEnabled(!!kind);
-      item.setText(kind ? LABEL[kind] : "Options... (right-click SALAPA-Element, HO-Wort or E-Wort)");
+      item.setText(kind ? tr("{0}... add / remove", kind === "sa" ? tr(LABEL[kind]) : LABEL[kind])
+                        : tr("Options... (right-click SALAPA-Element, HO-Wort or E-Wort)"));
+      item.setToolTipText(tr("ESYS_OpenLauncher_Free: every code of this list, with this FA's ticked; tick to add, untick to remove"));
     }
     update();
     tree.addTreeSelectionListener(function () { try { update(); } catch (eS) {} });
-    item.setToolTipText("ESYS_OpenLauncher_Free: every code of this list, with this FA's ticked; tick to add, untick to remove");
     item.addActionListener(function () {
       update();
       if (!kind) return;
       var fn = System.getProperties().get("ocm.faOptions");
       if (fn) fn(view, tree, kind);
-      else javax.swing.JOptionPane.showMessageDialog(tree, "The FA tables aren't loaded (data\\fa): use Check for updates in ESYS_OpenLauncher_Free.");
+      else javax.swing.JOptionPane.showMessageDialog(tree, tr("The FA tables aren't loaded (data\\fa): use Check for updates in ESYS_OpenLauncher_Free."));
     });
     item.putClientProperty("ocm.menuVersion", FA_MENU_VERSION);
     view.addContextMenu(item);

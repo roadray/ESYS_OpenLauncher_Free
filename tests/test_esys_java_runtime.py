@@ -279,7 +279,7 @@ class FaOptionsMenu(unittest.TestCase):
         # E-Sys's frame is both Frame and Window: the JDialog constructor must be named outright
         self.assertIn('new JD["(java.awt.Window,java.lang.String,java.awt.Dialog.ModalityType)"](win,', js)
         self.assertNotIn("new Sw.JDialog(win", js)
-        self.assertIn("Sw.JOptionPane.showConfirmDialog(dlg, msg, \"Apply options\"", js)
+        self.assertIn("Sw.JOptionPane.showConfirmDialog(dlg, msg, tr(\"Apply options\")", js)
 
 
 class WindowTitle(unittest.TestCase):

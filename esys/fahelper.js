@@ -14,6 +14,27 @@
   var RED = new Awt.Color(0xB4, 0x23, 0x18), ORANGE = new Awt.Color(0xB5, 0x5A, 0x00), GREEN = new Awt.Color(0x0B, 0x7A, 0x3E),
       GREY = new Awt.Color(0x80, 0x80, 0x88), BLUE = new Awt.Color(0x2A, 0x5D, 0xA8);
   var FLAG = { S: "standard", O: "optional", T: "with type key", C: "allowed (class)", V: "available" };
+  // text in the launcher's language (esys/i18n.js, from tools.js); English without it
+  var I = h.i18n || null;
+  function tr(k) {
+    if (I) return I.tr.apply(null, arguments);
+    var t = String(k);
+    for (var a = 1; a < arguments.length; a++) t = t.split("{" + (a - 1) + "}").join(String(arguments[a]));
+    return t;
+  }
+  function say(c, k) {   // a label's text, again in a new language
+    if (I) return I.text.apply(null, arguments);
+    var a = Array.prototype.slice.call(arguments, 1);
+    c.setText(typeof k === "function" ? k() : tr.apply(null, a));
+    return c;
+  }
+  function tip(c, k) { if (I) return I.tip(c, k); c.setToolTipText(tr(k)); return c; }
+  function flagText(f) { return FLAG[f] ? tr(FLAG[f]) : f; }
+  function applyOff() {
+    return h.esysVersion !== undefined
+      ? tr("Apply is off on E-Sys {0}: ESYS_OpenLauncher_Free wasn't tested with this version. Use Save FA as..., or tick \"Try anyway\" in ESYS_OpenLauncher_Free and restart E-Sys.", h.esysVersion || "?")
+      : h.applyOffReason || tr("Apply is off on this E-Sys version.");
+  }
 
   // ------------------------------------------------------------------ shipped tables
   function gzReader(name) {
@@ -87,15 +108,14 @@
       if (!cur || rank[level] > rank[cur.level]) per[code] = { level: level, note: note };
     }
     var t = d.types[st.tk];
-    if (!st.tk) items.push({ level: "warn", text: "No type key in the FA." });
-    else if (!t) items.push({ level: "bad", text: "Type key " + st.tk + " isn't in ESYS_OpenLauncher_Free's tables (" +
-                                             "not a known BMW type key, or newer than the tables: Check for updates)." });
+    if (!st.tk) items.push({ level: "warn", text: tr("No type key in the FA.") });
+    else if (!t) items.push({ level: "bad", text: tr("Type key {0} isn't in ESYS_OpenLauncher_Free's tables (not a known BMW type key, or newer than the tables: Check for updates).", st.tk) });
     else {
-      items.push({ level: "ok", text: "Type key " + st.tk + ": " + describe(t) + (t.main.length ? "  (main series " + t.main.join(", ") + ")" : "") });
+      items.push({ level: "ok", text: tr("Type key {0}: {1}", st.tk, describe(t)) + (t.main.length ? "  (" + tr("main series {0}", t.main.join(", ")) + ")" : "") });
       if (st.series && t.main.length && t.main.indexOf(st.series) < 0)
-        items.push({ level: "warn", text: "The FA says main series " + st.series + ", but type key " + st.tk + " belongs to " + t.main.join(", ") + "." });
+        items.push({ level: "warn", text: tr("The FA says main series {0}, but type key {1} belongs to {2}.", st.series, st.tk, t.main.join(", ")) });
     }
-    if (!st.ym) items.push({ level: "warn", text: "No build date (time criteria, MMYY) in the FA." });
+    if (!st.ym) items.push({ level: "warn", text: tr("No build date (time criteria, MMYY) in the FA.") });
 
     var opts = t ? optionList(t.list) : null, ista = t && t.sources.indexOf("I") >= 0;
     // build date against the type key's production run (its standard options' windows)
@@ -109,18 +129,18 @@
         });
       });
       if ((first && st.ym < first) || (last && st.ym > last))
-        items.push({ level: "warn", text: "Build date " + fmtYm(st.ym) + " is outside " + st.tk + "'s production (" + fmtYm(first) + "–" + fmtYm(last) + ")." });
+        items.push({ level: "warn", text: tr("Build date {0} is outside {1}'s production ({2}–{3}).", fmtYm(st.ym), st.tk, fmtYm(first), fmtYm(last)) });
     }
     var selected = Object.keys(st.sa);
     // validity per option
     selected.forEach(function (code) {
       var c = d.codes[code], rows = opts ? opts[code] : null;
       var knownSeries = st.series && d.series[st.series] && (d.series[st.series].SA || []).indexOf(code) >= 0;
-      if (!c && !knownSeries && !rows) { mark(code, "bad", "unknown option code"); return; }
+      if (!c && !knownSeries && !rows) { mark(code, "bad", tr("unknown option code")); return; }
       if (opts && ista) {
-        if (!rows) { mark(code, "bad", "not offered for " + st.tk); return; }
+        if (!rows) { mark(code, "bad", tr("not offered for {0}", st.tk)); return; }
         if (st.ym && !rows.some(function (r) { return inWindow(r, st.ym); })) {
-          mark(code, "warn", "not available in " + fmtYm(st.ym) + " (" + rows.map(function (r) { return fmtYm(r.from) + "–" + fmtYm(r.to); }).join(", ") + ")");
+          mark(code, "warn", tr("not available in {0} ({1})", fmtYm(st.ym), rows.map(function (r) { return fmtYm(r.from) + "–" + fmtYm(r.to); }).join(", ")));
         }
       } else if (opts) {
         // KIS lists: class lists say which options of a class the type key allows; windows say when
@@ -131,11 +151,11 @@
             return (opts[o] || []).some(function (r) { return r.flag === "C"; }) &&
                    d.codes[o] && d.codes[o].classes.some(function (x) { return x.group === group && x.cls === k.cls; });
           });
-          if (allowed.length && allowed.indexOf(code) < 0) mark(code, "bad", "not allowed for " + st.tk + " (" + k.cls + ": " + allowed.join(", ") + ")");
+          if (allowed.length && allowed.indexOf(code) < 0) mark(code, "bad", tr("not allowed for {0} ({1}: {2})", st.tk, k.cls, allowed.join(", ")));
         });
         var win = (rows || []).filter(function (r) { return r.flag === "V"; });
         if (st.ym && win.length && !win.some(function (r) { return inWindow(r, st.ym); }))
-          mark(code, "warn", "not available in " + fmtYm(st.ym));
+          mark(code, "warn", tr("not available in {0}", fmtYm(st.ym)));
       }
     });
     // conflicts: two options from one class (of this type key's KIS group)
@@ -154,29 +174,29 @@
       var b = byClass[k];
       if (b.codes.length < 2) return;
       var names = b.codes.map(function (x) { return x + (d.codes[x] && d.codes[x].title ? " (" + d.codes[x].title + ")" : ""); });
-      items.push({ level: b.strict ? "bad" : "warn", text: "Conflict: only one " + k + " option at a time, but the FA has " + names.join(" and ") + "." });
-      b.codes.forEach(function (x) { mark(x, b.strict ? "bad" : "warn", "conflicts with " + b.codes.filter(function (y) { return y !== x; }).join(", ")); });
+      items.push({ level: b.strict ? "bad" : "warn", text: tr("Conflict: only one {0} option at a time, but the FA has {1}.", k, names.join(", ")) });
+      b.codes.forEach(function (x) { mark(x, b.strict ? "bad" : "warn", tr("conflicts with {0}", b.codes.filter(function (y) { return y !== x; }).join(", "))); });
     });
     // standard options of this type key missing from the FA
     if (opts && ista) {
       var missing = Object.keys(opts).filter(function (o) {
         return !st.sa[o] && opts[o].some(function (r) { return r.flag === "S" && inWindow(r, st.ym); });
       });
-      if (missing.length) items.push({ level: "info", text: "Standard for " + st.tk + " but not in the FA: " + missing.join(" ") + "." });
+      if (missing.length) items.push({ level: "info", text: tr("Standard for {0} but not in the FA: {1}.", st.tk, missing.join(" ")) });
     } else if (t && !ista) {
-      items.push({ level: "info", text: "Only KIS class lists for " + st.tk + ": options outside those classes can't be checked against the type key." });
+      items.push({ level: "info", text: tr("Only KIS class lists for {0}: options outside those classes can't be checked against the type key.", st.tk) });
     }
     // HO / E words this main series doesn't know
     ["ho", "e"].forEach(function (kind) {
       var list = st.series && d.series[st.series] ? d.series[st.series][kind === "ho" ? "HO" : "E"] || [] : [];
       Object.keys(st[kind]).forEach(function (w) {
-        if (list.length && list.indexOf(w) < 0 && !d.codes[w]) mark(w, "warn", "not a known " + (kind === "ho" ? "HO" : "E") + "-word for " + st.series);
+        if (list.length && list.indexOf(w) < 0 && !d.codes[w]) mark(w, "warn", tr(kind === "ho" ? "not a known HO-word for {0}" : "not a known E-word for {0}", st.series));
       });
     });
     var bad = Object.keys(per).filter(function (k) { return per[k].level === "bad"; }).length;
     var warn = Object.keys(per).filter(function (k) { return per[k].level === "warn"; }).length;
-    if (bad || warn) items.splice(1, 0, { level: bad ? "bad" : "warn", text: bad + " problem(s), " + warn + " warning(s) in the codes (marked in the lists)." });
-    else if (t) items.splice(1, 0, { level: "ok", text: "All codes fit " + st.tk + (st.ym ? " in " + fmtYm(st.ym) : "") + "." });
+    if (bad || warn) items.splice(1, 0, { level: bad ? "bad" : "warn", text: tr("{0} problem(s), {1} warning(s) in the codes (marked in the lists).", bad, warn) });
+    else if (t) items.splice(1, 0, { level: "ok", text: st.ym ? tr("All codes fit {0} in {1}.", st.tk, fmtYm(st.ym)) : tr("All codes fit {0}.", st.tk) });
     return { items: items, code: per };
   }
 
@@ -340,18 +360,18 @@
 
     // --- top: source, type key, build date, I-step
     var top = new Sw.JPanel(new Awt.GridBagLayout());
-    top.setBorder(Sw.BorderFactory.createTitledBorder("FA / VO Helper (ESYS_OpenLauncher_Free)"));
-    var src = new Sw.JLabel("No FA yet: read E-Sys's FA (Coding > Vehicle order) or open an FA file.");
-    var bRead = new Sw.JButton("Read from E-Sys"), bOpen = new Sw.JButton("Open FA file...");
+    if (I) I.title(top, "FA / VO Helper (ESYS_OpenLauncher_Free)"); else top.setBorder(Sw.BorderFactory.createTitledBorder("FA / VO Helper (ESYS_OpenLauncher_Free)"));
+    var src = say(new Sw.JLabel(), "No FA yet: read E-Sys's FA (Coding > Vehicle order) or open an FA file.");
+    var bRead = say(new Sw.JButton(), "Read from E-Sys"), bOpen = say(new Sw.JButton(), "Open FA file...");
     var tkBox = new Sw.JComboBox(); tkBox.setEditable(true); tkBox.setPrototypeDisplayValue("8888  G20 · 330i xDrive · SEDAN · USA · AWD · B46 ·····");
     var tkInfo = new Sw.JLabel(" ");
-    var dateField = new Sw.JTextField(5); dateField.setToolTipText("Build date as in the FA: MMYY, e.g. 0722 = July 2022");
+    var dateField = new Sw.JTextField(5); tip(dateField, "Build date as in the FA: MMYY, e.g. 0722 = July 2022");
     var iStepBox = new Sw.JComboBox(); iStepBox.setPrototypeDisplayValue("S18A-26-07-560 ····");
-    var only = new Sw.JCheckBox("Only this type key's options", true);
+    var only = say(new Sw.JCheckBox("", true), "Only this type key's options");
     top.add(src, gbc(0, 0, 1, GBC.HORIZONTAL, 4)); top.add(bRead, gbc(4, 0, 0)); top.add(bOpen, gbc(5, 0, 0));
-    top.add(new Sw.JLabel("Type key"), gbc(0, 1, 0)); top.add(tkBox, gbc(1, 1, 0.5, GBC.HORIZONTAL));
-    top.add(new Sw.JLabel("Build date (MMYY)"), gbc(2, 1, 0)); top.add(dateField, gbc(3, 1, 0));
-    top.add(new Sw.JLabel("I-step"), gbc(4, 1, 0)); top.add(iStepBox, gbc(5, 1, 0));
+    top.add(say(new Sw.JLabel(), "Type key"), gbc(0, 1, 0)); top.add(tkBox, gbc(1, 1, 0.5, GBC.HORIZONTAL));
+    top.add(say(new Sw.JLabel(), "Build date (MMYY)"), gbc(2, 1, 0)); top.add(dateField, gbc(3, 1, 0));
+    top.add(say(new Sw.JLabel(), "I-step"), gbc(4, 1, 0)); top.add(iStepBox, gbc(5, 1, 0));
     top.add(tkInfo, gbc(0, 2, 1, GBC.HORIZONTAL, 4)); top.add(only, gbc(4, 2, 0, GBC.NONE, 2));
     root.add(top, Awt.BorderLayout.NORTH);
 
@@ -359,11 +379,11 @@
     var COLS = ["", "Code", "Description", "Note"];
     function column(kind, title) {
       var rows = [], search = new Sw.JTextField();
-      var label = new Sw.JLabel(title);
+      var label = say(new Sw.JLabel(), title);
       var model = new Sw.table.AbstractTableModel({
         getRowCount: function () { return rows.length; },
         getColumnCount: function () { return 4; },
-        getColumnName: function (c) { return COLS[c]; },
+        getColumnName: function (c) { return COLS[c] ? tr(COLS[c]) : ""; },
         getColumnClass: function (c) { return c === 0 ? java.lang.Boolean.class : java.lang.String.class; },
         isCellEditable: function (r, c) { return c === 0 && !!S.st; },
         getValueAt: function (r, c) {
@@ -402,7 +422,8 @@
       var p = new Sw.JPanel(new Awt.BorderLayout(0, 2));
       var head = new Sw.JPanel(new Awt.BorderLayout(4, 0));
       head.add(label, Awt.BorderLayout.NORTH);
-      head.add(new Sw.JLabel("Search"), Awt.BorderLayout.WEST); head.add(search, Awt.BorderLayout.CENTER);
+      head.add(say(new Sw.JLabel(), "Search"), Awt.BorderLayout.WEST); head.add(search, Awt.BorderLayout.CENTER);
+      if (I) I.headers(table, COLS);
       p.add(head, Awt.BorderLayout.NORTH); p.add(new Sw.JScrollPane(table), Awt.BorderLayout.CENTER);
       var col = { kind: kind, title: title, panel: p, label: label, model: model, table: table, search: search,
                   set: function (r) { rows = r; model.fireTableDataChanged(); } };
@@ -424,23 +445,23 @@
 
     // --- bottom: PsdZ check, Apply, Save
     var bottom = new Sw.JPanel(new Awt.FlowLayout(Awt.FlowLayout.LEFT, 6, 2));
-    var bCafd = new Sw.JButton("Check CAFDs (PsdZ)"), bApply = new Sw.JButton("Apply to E-Sys FA"),
-        bSave = new Sw.JButton("Save FA as..."), bRevert = new Sw.JButton("Revert");
-    bCafd.setToolTipText("Calculate the target SVT for this FA with E-Sys's PsdZ and list CAFDs your psdzdata doesn't have");
-    bApply.setToolTipText("Hand the edited FA to E-Sys's FA editor (E-Sys marks it changed; save or write it in E-Sys as usual)");
+    var bCafd = say(new Sw.JButton(), "Check CAFDs (PsdZ)"), bApply = say(new Sw.JButton(), "Apply to E-Sys FA"),
+        bSave = say(new Sw.JButton(), "Save FA as..."), bRevert = say(new Sw.JButton(), "Revert");
+    tip(bCafd, "Calculate the target SVT for this FA with E-Sys's PsdZ and list CAFDs your psdzdata doesn't have");
+    tip(bApply, "Hand the edited FA to E-Sys's FA editor (E-Sys marks it changed; save or write it in E-Sys as usual)");
     var status = new Sw.JLabel(" ");
     [bCafd, bApply, bSave, bRevert].forEach(function (b) { bottom.add(b); b.setEnabled(false); });
     bottom.add(status);
     root.add(bottom, Awt.BorderLayout.SOUTH);
 
-    var psdzHtml = "";
+    var psdzHtml = function () { return ""; };
     function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
     function render() {
       var colorOf = { bad: "#b42318", warn: "#b55a00", ok: "#0b7a3e", info: "#555560" };
       var icon = { bad: "✗", warn: "▲", ok: "✓", info: "•" };
       var html = (S.result ? S.result.items : []).map(function (it) {
         return "<div style='color:" + colorOf[it.level] + "'>" + icon[it.level] + " " + esc(it.text) + "</div>";
-      }).join("") + psdzHtml;
+      }).join("") + psdzHtml();
       findings.setText("<html><body style='font-family:sans-serif;font-size:11px'>" + (html || "&nbsp;") + "</body></html>");
       findings.setCaretPosition(0);
     }
@@ -462,11 +483,11 @@
       var showAll = !S.onlyThis || kind !== "sa" || !opts;
       if (showAll) {
         var list = st.series && d.series[st.series] ? d.series[st.series][kind === "sa" ? "SA" : kind === "ho" ? "HO" : "E"] || [] : [];
-        list.forEach(function (c) { add(c, kind === "sa" && opts ? "not listed for " + st.tk : "", kind === "sa" && !!opts); });
+        list.forEach(function (c) { add(c, kind === "sa" && opts ? tr("not listed for {0}", st.tk) : "", kind === "sa" && !!opts); });
         if (kind === "sa")   // every option code in the tables (the FA->FP mapping only lists options the FP uses)
           Object.keys(d.codes).forEach(function (c) {
             var k = d.codes[c].kind;
-            if (c.length === 3 && (!k || k.indexOf("SA") >= 0)) add(c, opts ? "not listed for " + st.tk : "", !!opts);
+            if (c.length === 3 && (!k || k.indexOf("SA") >= 0)) add(c, opts ? tr("not listed for {0}", st.tk) : "", !!opts);
           });
       }
       out.sort(function (a, b) {
@@ -476,12 +497,13 @@
       return out;
     }
     function noteOf(rows) {
-      return rows.map(function (r) { return FLAG[r.flag] + (r.from || r.to ? " " + fmtYm(r.from) + "–" + fmtYm(r.to) : ""); }).join("; ");
+      return rows.map(function (r) { return flagText(r.flag) + (r.from || r.to ? " " + fmtYm(r.from) + "–" + fmtYm(r.to) : ""); }).join("; ");
     }
     function counts() {
-      cSa.label.setText("<html><b>Options (SALAPA)</b>  " + Object.keys(S.st.sa).length + " in this FA</html>");
-      cHo.label.setText("<html><b>HO-words</b>  " + Object.keys(S.st.ho).length + " in this FA</html>");
-      cE.label.setText("<html><b>E-words</b>  " + Object.keys(S.st.e).length + " in this FA</html>");
+      [[cSa, "Options (SALAPA)", "sa"], [cHo, "HO-words", "ho"], [cE, "E-words", "e"]].forEach(function (x) {
+        var n = Object.keys(S.st[x[2]]).length;
+        say(x[0].label, function () { return "<html><b>" + tr(x[1]) + "</b>  " + tr("{0} in this FA", n) + "</html>"; });
+      });
     }
     function fill() {
       if (!S.st) return;
@@ -490,10 +512,10 @@
     }
     var timer = new Sw.Timer(250, function () { recheck(); });
     timer.setRepeats(false);
-    function changed() { psdzHtml = ""; timer.restart(); bApply.setEnabled(!!S.logic); counts(); }
+    function changed() { psdzHtml = function () { return ""; }; timer.restart(); bApply.setEnabled(!!S.logic); counts(); }
     function recheck() {
       if (!S.st) return;
-      try { S.result = check(S.st); } catch (e) { S.result = { items: [{ level: "bad", text: "Check failed: " + e }], code: {} }; log("FA Helper check: " + e); }
+      try { S.result = check(S.st); } catch (e) { S.result = { items: [{ level: "bad", text: tr("Check failed: {0}", e) }], code: {} }; log("FA Helper check: " + e); }
       fill(); render();
     }
     function typeKeyItems(series) {
@@ -513,56 +535,58 @@
       tkBox.setModel(new Sw.DefaultComboBoxModel(Java.to(typeKeyItems(S.st.series), "java.lang.Object[]")));
       tkBox.setSelectedItem(S.st.tk + (t ? "  " + describe(t) : ""));
       dateField.setText(S.st.tc);
-      src.setText("<html><b>" + esc(label) + "</b>  main series " + esc(S.st.series || "?") + "</html>");
-      tkInfo.setText(t ? describe(t) + "   ·   " + (t.sources.indexOf("I") >= 0 ? "option list from ESYS_OpenLauncher_Free's tables" : "KIS class lists only") : " ");
+      var series = S.st.series || "?";
+      say(src, function () { return "<html><b>" + esc(typeof label === "function" ? label() : label) + "</b>  " + esc(tr("main series {0}", series)) + "</html>"; });
+      say(tkInfo, function () { return t ? describe(t) + "   ·   " + tr(t.sources.indexOf("I") >= 0 ? "option list from ESYS_OpenLauncher_Free's tables" : "KIS class lists only") : " "; });
       [bCafd, bSave, bRevert].forEach(function (b) { b.setEnabled(true); });
       bApply.setEnabled(false);
-      psdzHtml = "";
+      psdzHtml = function () { return ""; };
       loading = false;
       recheck();
       // I-steps PsdZ offers for this FA (background: the first PsdZ call can take a moment)
-      iStepBox.setModel(new Sw.DefaultComboBoxModel(Java.to(["(working...)"], "java.lang.Object[]")));
+      iStepBox.setModel(new Sw.DefaultComboBoxModel(Java.to([tr("(working...)")], "java.lang.Object[]")));
       new java.lang.Thread(function () {
         var steps = [];
         try { steps = possibleISteps(id); } catch (e) { log("FA Helper: I-steps: " + e); }
         Sw.SwingUtilities.invokeLater(function () {
-          iStepBox.setModel(new Sw.DefaultComboBoxModel(Java.to(steps.length ? steps : ["(none from PsdZ)"], "java.lang.Object[]")));
+          iStepBox.setModel(new Sw.DefaultComboBoxModel(Java.to(steps.length ? steps : [tr("(none from PsdZ)")], "java.lang.Object[]")));
         });
       }).start();
     }
     function readFromEsys() {
       var ls = faLogics().filter(function (l) { return !!l.getModel(); }), lg = null;
-      if (!ls.length) { status.setText("E-Sys has no FA open: read or load one in Coding > Vehicle order (or the FA editor) first."); return; }
+      if (!ls.length) { say(status, "E-Sys has no FA open: read or load one in Coding > Vehicle order (or the FA editor) first."); return; }
       lg = ls[0];
       if (ls.length > 1) {      // FAs open in more than one module: ask which
         var names = ls.map(function (l, i) { return (i + 1) + ". " + moduleName(l) + " (" + (stateOf(activeId(l)).tk || "?") + ")"; });
-        var pick = Sw.JOptionPane.showInputDialog(root, "E-Sys has an FA open in more than one place. Which one?", "FA Helper",
+        var pick = Sw.JOptionPane.showInputDialog(root, tr("E-Sys has an FA open in more than one place. Which one?"), tr("FA Helper"),
                                                   Sw.JOptionPane.QUESTION_MESSAGE, null, Java.to(names, "java.lang.Object[]"), names[0]);
         if (pick === null) return;
         lg = ls[names.indexOf(String(pick))];
       }
       var act = activeId(lg);
-      if (!act) { status.setText("E-Sys's FA list has no FA to use."); return; }
+      if (!act) { say(status, "E-Sys's FA list has no FA to use."); return; }
       // work on a copy; its FA at the same position as E-Sys's active one
       var list = copyList(lg.getModel()), pos = Math.max(0, lg.getModel().getId().indexOf(act));
-      load(list, list.getId().get(Math.min(pos, list.getId().size() - 1)), lg, "E-Sys FA (" + moduleName(lg) + ")");
-      status.setText("Read E-Sys's FA (" + (S.st.tk || "?") + ", " + Object.keys(S.st.sa).length + " options). Edits stay here until you Apply.");
+      var mod = moduleName(lg);
+      load(list, list.getId().get(Math.min(pos, list.getId().size() - 1)), lg, function () { return tr("E-Sys FA ({0})", mod); });
+      say(status, "Read E-Sys's FA ({0}, {1} options). Edits stay here until you Apply.", S.st.tk || "?", Object.keys(S.st.sa).length);
       log("FA Helper: read E-Sys's FA " + S.st.series + " " + S.st.tk);
     }
     function openFile() {
       var fc = new Sw.JFileChooser(FA_DIR && FA_DIR.exists() ? FA_DIR : null);
-      fc.setFileFilter(new Sw.filechooser.FileNameExtensionFilter("FA files (*.xml)", "xml"));
+      fc.setFileFilter(new Sw.filechooser.FileNameExtensionFilter(tr("FA files (*.xml)"), "xml"));
       if (fc.showOpenDialog(root) !== Sw.JFileChooser.APPROVE_OPTION) return;
       try {
         var f = fc.getSelectedFile();
         var ctx = JB().JAXBContext.newInstance(Java.to([TFaList], "java.lang.Class[]"));
         var list = ctx.createUnmarshaller().unmarshal(new javax.xml.transform.stream.StreamSource(f), TFaList).getValue();
-        if (!list.getId().size()) { status.setText("That file has no FA."); return; }
+        if (!list.getId().size()) { say(status, "That file has no FA."); return; }
         load(list, list.getId().get(0), null, String(f.getName()));
         var ls = faLogics();
         S.logic = ls.length ? ls[0] : null;          // Apply can still hand it to E-Sys's FA editor
-        status.setText("Opened " + f.getName() + ".");
-      } catch (e) { status.setText("Could not open the FA: " + e); }
+        say(status, "Opened {0}.", f.getName());
+      } catch (e) { say(status, "Could not open the FA: {0}", e); }
     }
     function current() {
       var t = String(tkBox.getEditor().getItem() || "").trim().split(/\s+/)[0].toUpperCase();
@@ -574,7 +598,7 @@
       if (loading || !S.st) return;
       current();
       var t = tables().types[S.st.tk];
-      tkInfo.setText(t ? describe(t) + "   ·   " + (t.sources.indexOf("I") >= 0 ? "option list from ESYS_OpenLauncher_Free's tables" : "KIS class lists only") : "Type key not in the tables");
+      say(tkInfo, function () { return t ? describe(t) + "   ·   " + tr(t.sources.indexOf("I") >= 0 ? "option list from ESYS_OpenLauncher_Free's tables" : "KIS class lists only") : tr("Type key not in the tables"); });
       changed();
     });
     dateField.getDocument().addDocumentListener(new Sw.event.DocumentListener({
@@ -583,14 +607,14 @@
       changedUpdate: function () {}
     }));
     only.addActionListener(function () { S.onlyThis = only.isSelected(); fill(); });
-    bRead.addActionListener(function () { try { readFromEsys(); } catch (e) { status.setText("Could not read E-Sys's FA: " + e); log("FA Helper read: " + e); } });
+    bRead.addActionListener(function () { try { readFromEsys(); } catch (e) { say(status, "Could not read E-Sys's FA: {0}", e); log("FA Helper read: " + e); } });
     bOpen.addActionListener(function () { openFile(); });
     bRevert.addActionListener(function () {
       if (!S.base) return;
       S.st = JSON.parse(JSON.stringify(S.base));
       var tb = tables().types[S.st.tk];
       loading = true; dateField.setText(S.st.tc); tkBox.setSelectedItem(S.st.tk + (tb ? "  " + describe(tb) : "")); loading = false;
-      psdzHtml = ""; bApply.setEnabled(false); recheck(); status.setText("Back to the FA as read.");
+      psdzHtml = function () { return ""; }; bApply.setEnabled(false); recheck(); say(status, "Back to the FA as read.");
     });
 
     // Check CAFDs: target SVT for the edited FA; CAFDs not in psdzdata; which added option brought each one in
@@ -598,18 +622,18 @@
       if (!S.st || !S.id) return;
       current();
       var iStep = String(iStepBox.getSelectedItem() || "");
-      if (!/^[A-Z0-9]{4}-\d\d-\d\d-\d{3}$/.test(iStep)) { status.setText("No I-step from PsdZ for this FA."); return; }
-      bCafd.setEnabled(false); status.setText("Calculating the target SVT with PsdZ (" + iStep + ")...");
+      if (!/^[A-Z0-9]{4}-\d\d-\d\d-\d{3}$/.test(iStep)) { say(status, "No I-step from PsdZ for this FA."); return; }
+      bCafd.setEnabled(false); say(status, "Calculating the target SVT with PsdZ ({0})...", iStep);
       var st = JSON.parse(JSON.stringify(S.st)), base = S.base, list = S.list, pos = list.getId().indexOf(S.id);
       new java.lang.Thread(function () {
-        var html = "", note = "";
+        var html = function () { return ""; }, note = function () { return ""; };
         try {
           function idWith(s) { var l = copyList(list), id = l.getId().get(Math.max(0, pos)); applyState(id, s); return id; }
           var tgt = targetCafds(idWith(st), iStep), idx = cafds(), miss = [];
           Object.keys(tgt).forEach(function (k) {
             var x = tgt[k], have = idx[x.id];
-            if (!have) miss.push({ x: x, why: "CAFD " + x.id.toUpperCase() + " isn't in your psdzdata" });
-            else if (have.indexOf(x.ver) < 0) miss.push({ x: x, why: "CAFD " + x.id.toUpperCase() + " version " + x.ver + " isn't in your psdzdata (it has " + have.join(", ") + ")" });
+            if (!have) miss.push({ x: x, why: ["CAFD {0} isn't in your psdzdata", x.id.toUpperCase()] });
+            else if (have.indexOf(x.ver) < 0) miss.push({ x: x, why: ["CAFD {0} version {1} isn't in your psdzdata (it has {2})", x.id.toUpperCase(), x.ver, have.join(", ")] });
           });
           // attribute: options added compared with the FA as read (up to 15, one PsdZ call each)
           var added = Object.keys(st.sa).filter(function (c) { return !base.sa[c]; }).slice(0, 15), cause = {};
@@ -621,31 +645,37 @@
             } catch (eA) {}
           });
           var n = Object.keys(tgt).length;
-          html += "<div style='color:#2a5da8'>• PsdZ target SVT at " + esc(iStep) + ": " + n + " CAFDs in " +
-                  Object.keys(tgt).map(function (k) { return tgt[k].ecu; }).filter(function (v, i, a) { return a.indexOf(v) === i; }).length + " ECUs.</div>";
-          miss.forEach(function (m) {
-            var k = m.x.ecu + ":" + m.x.id;
-            html += "<div style='color:#b42318'>✗ " + esc(m.x.ecu) + ": " + esc(m.why) +
-                    (cause[k] ? " (needed because of " + esc(cause[k].join(", ")) + ")" : "") + ".</div>";
-          });
-          if (!miss.length) html += "<div style='color:#0b7a3e'>✓ Every CAFD this FA needs is in your psdzdata.</div>";
-          else html += "<div style='color:#555560'>• Usually an ECU your psdzdata doesn't carry for this I-step (e.g. coded with NCD 2.0 / newer data).</div>";
-          note = miss.length + " CAFD(s) missing from psdzdata.";
+          var ecus = Object.keys(tgt).map(function (k) { return tgt[k].ecu; }).filter(function (v, i, a) { return a.indexOf(v) === i; }).length;
+          html = function () {
+            var out = "<div style='color:#2a5da8'>• " + esc(tr("PsdZ target SVT at {0}: {1} CAFDs in {2} ECUs.", iStep, n, ecus)) + "</div>";
+            miss.forEach(function (m) {
+              var k = m.x.ecu + ":" + m.x.id;
+              out += "<div style='color:#b42318'>✗ " + esc(m.x.ecu) + ": " + esc(tr.apply(null, m.why)) +
+                     (cause[k] ? esc(tr(" (needed because of {0})", cause[k].join(", "))) : "") + ".</div>";
+            });
+            if (!miss.length) out += "<div style='color:#0b7a3e'>✓ " + esc(tr("Every CAFD this FA needs is in your psdzdata.")) + "</div>";
+            else out += "<div style='color:#555560'>• " + esc(tr("Usually an ECU your psdzdata doesn't carry for this I-step (e.g. coded with NCD 2.0 / newer data).")) + "</div>";
+            return out;
+          };
+          var nMiss = miss.length;
+          note = function () { return tr("{0} CAFD(s) missing from psdzdata.", nMiss); };
           log("FA Helper: target SVT " + st.tk + " @ " + iStep + ": " + n + " CAFDs, " + miss.length + " not in psdzdata");
         } catch (e) {
           var msg = String(e);
-          html = "<div style='color:#b42318'>✗ PsdZ couldn't calculate a target SVT: " + esc(msg.replace(/^.*Exception: /, "").substring(0, 300)) + "</div>";
-          if (/C019/.test(msg)) html += "<div style='color:#555560'>• C019 usually means your psdzdata doesn't know this type key at this I-step.</div>";
-          note = "PsdZ check failed.";
+          html = function () {
+            return "<div style='color:#b42318'>✗ " + esc(tr("PsdZ couldn't calculate a target SVT: {0}", msg.replace(/^.*Exception: /, "").substring(0, 300))) + "</div>" +
+                   (/C019/.test(msg) ? "<div style='color:#555560'>• " + esc(tr("C019 usually means your psdzdata doesn't know this type key at this I-step.")) + "</div>" : "");
+          };
+          note = function () { return tr("PsdZ check failed."); };
         }
-        Sw.SwingUtilities.invokeLater(function () { psdzHtml = html; render(); status.setText(note); bCafd.setEnabled(true); });
+        Sw.SwingUtilities.invokeLater(function () { psdzHtml = html; render(); say(status, note); bCafd.setEnabled(true); });
       }).start();
     });
 
     // Apply: E-Sys's FA editor gets a copy of its document with this FA edited (E-Sys marks it changed)
     bApply.addActionListener(function () {
       if (!S.st || !S.logic) return;
-      if (h.applyEnabled === false) { status.setText(h.applyOffReason || "Apply is off on this E-Sys version."); return; }
+      if (h.applyEnabled === false) { say(status, function () { return applyOff(); }); return; }
       current();
       try {
         var model = S.logic.getModel(), list = model ? copyList(model) : copyList(S.list);
@@ -663,10 +693,10 @@
         S.list = copyList(list); S.id = S.list.getId().get(Math.max(0, Math.min(pos, S.list.getId().size() - 1)));
         S.base = stateOf(S.id);
         bApply.setEnabled(false);
-        status.setText("Applied to E-Sys's FA. Save it or write it in E-Sys as usual.");
+        say(status, "Applied to E-Sys's FA. Save it or write it in E-Sys as usual.");
         log("FA Helper: applied FA " + S.st.tk + " (" + Object.keys(S.st.sa).length + " options) to E-Sys's " + moduleName(S.logic));
       } catch (e) {
-        status.setText("Apply failed: " + e + ". Use Save FA as... and load the file in E-Sys instead.");
+        say(status, "Apply failed: {0}. Use Save FA as... and load the file in E-Sys instead.", e);
         log("FA Helper apply failed: " + e);
       }
     });
@@ -676,7 +706,7 @@
       current();
       var fc = new Sw.JFileChooser(FA_DIR && FA_DIR.exists() ? FA_DIR : null);
       fc.setSelectedFile(new File(FA_DIR && FA_DIR.exists() ? FA_DIR : new File("."), "FA_" + S.st.series + "_" + S.st.tk + "_edited.xml"));
-      fc.setFileFilter(new Sw.filechooser.FileNameExtensionFilter("FA files (*.xml)", "xml"));
+      fc.setFileFilter(new Sw.filechooser.FileNameExtensionFilter(tr("FA files (*.xml)"), "xml"));
       if (fc.showSaveDialog(root) !== Sw.JFileChooser.APPROVE_OPTION) return;
       var out = fc.getSelectedFile();
       if (!/\.xml$/i.test(String(out.getName()))) out = new File(out.getPath() + ".xml");
@@ -687,15 +717,17 @@
         var m = ctx.createMarshaller();
         m.setProperty(JB().Marshaller.JAXB_FORMATTED_OUTPUT, java.lang.Boolean.TRUE);
         m.marshal(faListElement(l), out);
-        status.setText("Saved to " + out + ". Load it in E-Sys's FA editor or Coding.");
-      } catch (e) { status.setText("Could not save: " + e); }
+        say(status, "Saved to {0}. Load it in E-Sys's FA editor or Coding.", out);
+      } catch (e) { say(status, "Could not save: {0}", e); }
     });
 
     try { tables(); } catch (e) {
-      status.setText("ESYS_OpenLauncher_Free's FA tables are missing (" + DATA + "): use Check for updates in ESYS_OpenLauncher_Free.");
+      say(status, "ESYS_OpenLauncher_Free's FA tables are missing ({0}): use Check for updates in ESYS_OpenLauncher_Free.", DATA);
       log("FA Helper: tables not loaded: " + e);
     }
     render();
+    // a new language: the checks and lists say it again (what was read and edited stays)
+    if (I) I.live(function () { if (S.st) { fill(); recheck(); } else render(); });
     return root;
   }
 
@@ -719,9 +751,9 @@
   }
   // the three code lists of an FA: which codes the tables have for each, and what to call it
   var KINDS = {
-    sa: { name: "Options (SALAPA)", kinds: ["SA", ""], word: "options" },
-    ho: { name: "HO-Wort", kinds: ["HO"], word: "HO words" },
-    e:  { name: "E-Wort", kinds: ["E"], word: "E words" }
+    sa: { name: "Options (SALAPA)", kinds: ["SA", ""], word: "options", onlyFor: "Only options for {0}", onlyFa: "Only options in the FA" },
+    ho: { name: "HO-Wort", kinds: ["HO"], word: "HO words", onlyFor: "Only HO words for {0}", onlyFa: "Only HO words in the FA" },
+    e:  { name: "E-Wort", kinds: ["E"], word: "E words", onlyFor: "Only E words for {0}", onlyFa: "Only E words in the FA" }
   };
   function optionPicker(view, owner, key) {
     key = KINDS[key] ? key : "sa";
@@ -729,11 +761,12 @@
     var lgs = faLogics(), lg = view ? logicOfView.get(view) : null;
     if (!lg) lg = lgs.filter(function (l) { return !!l.getModel(); })[0] || null;
     if (!lg || !lg.getModel() || !activeId(lg)) {
-      Sw.JOptionPane.showMessageDialog(owner, "There is no FA here yet: read or load one first.", "Options", Sw.JOptionPane.INFORMATION_MESSAGE);
+      Sw.JOptionPane.showMessageDialog(owner, tr("There is no FA here yet: read or load one first."), tr("Options"), Sw.JOptionPane.INFORMATION_MESSAGE);
       return;
     }
     if (h.applyEnabled === false) {
-      Sw.JOptionPane.showMessageDialog(owner, h.applyOffReason || "Changing E-Sys's FA is off on this E-Sys version.", "Options", Sw.JOptionPane.WARNING_MESSAGE);
+      Sw.JOptionPane.showMessageDialog(owner, h.esysVersion !== undefined || h.applyOffReason ? applyOff() : tr("Changing E-Sys's FA is off on this E-Sys version."),
+                                       tr("Options"), Sw.JOptionPane.WARNING_MESSAGE);
       return;
     }
     var d = tables(), st = stateOf(activeId(lg)), t = d.types[st.tk], opts = t ? optionList(t.list) : null;
@@ -743,33 +776,33 @@
     codes.sort();
     // HO / E words: the main series' word lists (the type key's option list is SA only)
     var known = key === "sa" ? null : (st.series && d.series[st.series] ? d.series[st.series][key === "ho" ? "HO" : "E"] || [] : []);
-    var forWhat = key === "sa" ? (st.tk || "the type key") : (st.series || "the series");
+    var forWhat = key === "sa" ? (st.tk || tr("the type key")) : (st.series || tr("the series"));
     var narrow = key === "sa" ? !!opts : !!(known && known.length);
     function offer(c) {   // what the tables say about the code for this type key (series) and build date
-      if (key !== "sa") return known && known.indexOf(c) >= 0 ? "known for " + st.series : (narrow ? "" : "?");
+      if (key !== "sa") return known && known.indexOf(c) >= 0 ? tr("known for {0}", st.series) : (narrow ? "" : "?");
       var rows = opts ? opts[c] : null;
       if (!rows) return opts ? "" : "?";
       var inTime = rows.filter(function (r) { return inWindow(r, st.ym); });
       var r = (inTime.length ? inTime : rows)[0];
-      return (FLAG[r.flag] || r.flag) + (inTime.length ? "" : " (not in " + fmtYm(st.ym) + ")");
+      return flagText(r.flag) + (inTime.length ? "" : tr(" (not in {0})", fmtYm(st.ym)));
     }
     var data = codes.map(function (c) {
-      return Java.to([!!have[c], c, d.codes[c] ? d.codes[c].title : "(not in the tables)", offer(c)], "java.lang.Object[]");
+      return Java.to([!!have[c], c, d.codes[c] ? d.codes[c].title : tr("(not in the tables)"), offer(c)], "java.lang.Object[]");
     });
     var Model = Java.extend(Sw.table.DefaultTableModel, {
       getColumnClass: function (i) { return i === 0 ? java.lang.Boolean.class : java.lang.String.class; },
       isCellEditable: function (r, c) { return c === 0; }
     });
     var model = new Model(Java.to(data, "java.lang.Object[][]"),
-                          Java.to(["In FA", "Code", "Title", "For " + forWhat], "java.lang.Object[]"));
+                          Java.to([tr("In FA"), tr("Code"), tr("Title"), tr("For {0}", forWhat)], "java.lang.Object[]"));
     var table = new Sw.JTable(model);
     table.setAutoCreateRowSorter(true);
     table.setRowHeight(Math.max(table.getRowHeight(), 22));
     var cm = table.getColumnModel();
     cm.getColumn(0).setMaxWidth(60); cm.getColumn(1).setPreferredWidth(60); cm.getColumn(1).setMaxWidth(80);
     cm.getColumn(2).setPreferredWidth(520); cm.getColumn(3).setPreferredWidth(170);
-    var search = new Sw.JTextField(24), onlyTk = new Sw.JCheckBox("Only " + K.word + " for " + forWhat, narrow);
-    var onlyFa = new Sw.JCheckBox("Only " + K.word + " in the FA", false), info = new Sw.JLabel(" ");
+    var search = new Sw.JTextField(24), onlyTk = new Sw.JCheckBox(tr(K.onlyFor, forWhat), narrow);
+    var onlyFa = new Sw.JCheckBox(tr(K.onlyFa), false), info = new Sw.JLabel(" ");
     onlyTk.setEnabled(narrow);
     function filter() {
       var q = String(search.getText() || "").trim().toLowerCase();
@@ -790,7 +823,7 @@
     }
     function counts() {
       var p = picked(), add = Object.keys(p).filter(function (c) { return !have[c]; }), rem = Object.keys(have).filter(function (c) { return !p[c]; });
-      info.setText(Object.keys(p).length + " " + K.word + "   ·   to add: " + (add.join(" ") || "none") + "   ·   to remove: " + (rem.join(" ") || "none"));
+      info.setText(tr("{0} in the FA   ·   to add: {1}   ·   to remove: {2}", Object.keys(p).length, add.join(" ") || tr("none"), rem.join(" ") || tr("none")));
       return { add: add, rem: rem, codes: p };
     }
     search.getDocument().addDocumentListener(new Sw.event.DocumentListener({
@@ -800,12 +833,12 @@
     model.addTableModelListener(function () { counts(); });
 
     var top = new Sw.JPanel(new Awt.FlowLayout(Awt.FlowLayout.LEFT, 8, 4));
-    top.add(new Sw.JLabel("Search:")); top.add(search); top.add(onlyTk); top.add(onlyFa);
-    var head = new Sw.JLabel("FA " + st.series + " " + st.tk + (t ? "  ·  " + describe(t) : "") + (st.ym ? "  ·  built " + fmtYm(st.ym) : "") +
+    top.add(new Sw.JLabel(tr("Search:"))); top.add(search); top.add(onlyTk); top.add(onlyFa);
+    var head = new Sw.JLabel("FA " + st.series + " " + st.tk + (t ? "  ·  " + describe(t) : "") + (st.ym ? "  ·  " + tr("built {0}", fmtYm(st.ym)) : "") +
                              "  (" + moduleName(lg) + ")");
     head.setBorder(Sw.BorderFactory.createEmptyBorder(6, 8, 2, 8));
     var north = new Sw.JPanel(new Awt.BorderLayout()); north.add(head, Awt.BorderLayout.NORTH); north.add(top, Awt.BorderLayout.CENTER);
-    var bApply = new Sw.JButton("Apply to E-Sys FA"), bClose = new Sw.JButton("Close");
+    var bApply = new Sw.JButton(tr("Apply to E-Sys FA")), bClose = new Sw.JButton(tr("Close"));
     var south = new Sw.JPanel(new Awt.BorderLayout());
     info.setBorder(Sw.BorderFactory.createEmptyBorder(4, 8, 4, 8));
     var btns = new Sw.JPanel(new Awt.FlowLayout(Awt.FlowLayout.RIGHT)); btns.add(bApply); btns.add(bClose);
@@ -815,29 +848,29 @@
     // the constructor named outright: for E-Sys's frame (a Frame and a Window) Nashorn can't choose between
     // JDialog's (Window, ...) and (Frame, ...) overloads on its own
     var JD = Java.type("javax.swing.JDialog");
-    var dlg = new JD["(java.awt.Window,java.lang.String,java.awt.Dialog.ModalityType)"](win, K.name + " of the FA", Awt.Dialog.ModalityType.MODELESS);
+    var dlg = new JD["(java.awt.Window,java.lang.String,java.awt.Dialog.ModalityType)"](win, tr("{0} of the FA", tr(K.name)), Awt.Dialog.ModalityType.MODELESS);
     dlg.getContentPane().add(north, Awt.BorderLayout.NORTH);
     dlg.getContentPane().add(new Sw.JScrollPane(table), Awt.BorderLayout.CENTER);
     dlg.getContentPane().add(south, Awt.BorderLayout.SOUTH);
     bClose.addActionListener(function () { dlg.dispose(); });
     bApply.addActionListener(function () {
       var c = counts();
-      if (!c.add.length && !c.rem.length) { info.setText("Nothing changed."); return; }
+      if (!c.add.length && !c.rem.length) { info.setText(tr("Nothing changed.")); return; }
       var st2 = JSON.parse(JSON.stringify(st)); st2[key] = c.codes;
       var res = check(st2), probs = res.items.filter(function (x) { return x.level === "bad" || x.level === "warn"; });
       Object.keys(res.code).forEach(function (k) { if (c.add.indexOf(k) >= 0) probs.push({ level: res.code[k].level, text: k + ": " + res.code[k].note }); });
-      var msg = "Add: " + (c.add.join(" ") || "none") + "\nRemove: " + (c.rem.join(" ") || "none") +
-                (probs.length ? "\n\nChecked against the tables:\n" + probs.slice(0, 12).map(function (x) { return "• " + x.text; }).join("\n") : "") +
-                "\n\nPut this " + K.name + " list into E-Sys's FA? E-Sys marks it changed; save it or write it in E-Sys as usual.";
-      if (Sw.JOptionPane.showConfirmDialog(dlg, msg, "Apply options", Sw.JOptionPane.OK_CANCEL_OPTION,
+      var msg = tr("Add: {0}", c.add.join(" ") || tr("none")) + "\n" + tr("Remove: {0}", c.rem.join(" ") || tr("none")) +
+                (probs.length ? "\n\n" + tr("Checked against the tables:") + "\n" + probs.slice(0, 12).map(function (x) { return "• " + x.text; }).join("\n") : "") +
+                "\n\n" + tr("Put this {0} list into E-Sys's FA? E-Sys marks it changed; save it or write it in E-Sys as usual.", tr(K.name));
+      if (Sw.JOptionPane.showConfirmDialog(dlg, msg, tr("Apply options"), Sw.JOptionPane.OK_CANCEL_OPTION,
                                            probs.length ? Sw.JOptionPane.WARNING_MESSAGE : Sw.JOptionPane.QUESTION_MESSAGE) !== Sw.JOptionPane.OK_OPTION) return;
       try {
         st = applyOptions(lg, key, c.codes); have = st[key];
         counts();
-        info.setText("Applied to E-Sys's FA (" + Object.keys(have).length + " " + K.word + "). Save it or write it in E-Sys as usual.");
+        info.setText(tr("Applied to E-Sys's FA ({0} codes). Save it or write it in E-Sys as usual.", Object.keys(have).length));
         log("FA options: applied " + K.name + " " + st.tk + " (+" + c.add.join(",") + " -" + c.rem.join(",") + ") to E-Sys's " + moduleName(lg));
       } catch (e) {
-        info.setText("Apply failed: " + e);
+        info.setText(tr("Apply failed: {0}", e));
         log("FA options apply failed: " + e);
       }
     });
@@ -850,7 +883,7 @@
   // called by agent.js from the "Options..." item it adds to E-Sys's FA tree right-click menu
   System.getProperties().put("ocm.faOptions", function (view, owner, key) {
     try { optionPicker(view, owner, key); }
-    catch (e) { log("FA options: " + e); Sw.JOptionPane.showMessageDialog(owner, "Options: " + e, "Options", Sw.JOptionPane.ERROR_MESSAGE); }
+    catch (e) { log("FA options: " + e); Sw.JOptionPane.showMessageDialog(owner, tr("Options: {0}", e), tr("Options"), Sw.JOptionPane.ERROR_MESSAGE); }
   });
 
   return { build: build, check: check, tables: tables, optionList: optionList,

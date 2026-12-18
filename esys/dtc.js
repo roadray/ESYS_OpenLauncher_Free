@@ -9,6 +9,29 @@
 (function (h) {
   var System = java.lang.System, File = java.io.File, Sw = javax.swing, Awt = java.awt;
   var log = h.log, cls = h.cls;
+  // text in the launcher's language (esys/i18n.js, from tools.js); English without it
+  var I = h.i18n || null;
+  function tr(k) {
+    if (I) return I.tr.apply(null, arguments);
+    var t = String(k);
+    for (var a = 1; a < arguments.length; a++) t = t.split("{" + (a - 1) + "}").join(String(arguments[a]));
+    return t;
+  }
+  function say(c, k) {   // a label's text, again in a new language
+    if (I) return I.text.apply(null, arguments);
+    var a = Array.prototype.slice.call(arguments, 1);
+    c.setText(typeof k === "function" ? k() : tr.apply(null, a));
+    return c;
+  }
+  // status and module answers as the table shows them (kept in English inside: colours and sorting use them)
+  function shown(v) {
+    var s = String(v === null || v === undefined ? "" : v), m;
+    if (s === "present" || s === "stored" || s === "pending" || s === "no answer" || s === "No faults") return tr(s);
+    if ((m = /^status (.+)$/.exec(s))) return tr("status {0}", m[1]);
+    if ((m = /^refused \((.*)\)$/.exec(s))) return tr("refused ({0})", m[1]);
+    if ((m = /^unexpected answer (.*)$/.exec(s))) return tr("unexpected answer {0}", m[1]);
+    return s;
+  }
   var TESTER = 0xF4, FUNCTIONAL = 0xDF;
   var RED = new Awt.Color(0xB4, 0x23, 0x18), ORANGE = new Awt.Color(0xB5, 0x5A, 0x00), GREEN = new Awt.Color(0x0B, 0x7A, 0x3E),
       GREY = new Awt.Color(0x80, 0x80, 0x88);
@@ -348,17 +371,18 @@
     var root = new Sw.JPanel(new Awt.BorderLayout(0, 6));
     root.setBorder(Sw.BorderFactory.createEmptyBorder(4, 4, 4, 4));
     var top = new Sw.JPanel(new Awt.GridBagLayout());
-    top.setBorder(Sw.BorderFactory.createTitledBorder("DTC"));
+    if (I) I.title(top, "DTC"); else top.setBorder(Sw.BorderFactory.createTitledBorder("DTC"));
     var GBC = Awt.GridBagConstraints;
     function gbc(x, y, wx, w) {
       var c = new GBC(); c.gridx = x; c.gridy = y; c.weightx = wx; c.gridwidth = w || 1;
       c.fill = wx ? GBC.HORIZONTAL : GBC.NONE; c.insets = new Awt.Insets(2, 4, 2, 4); c.anchor = GBC.WEST; return c;
     }
     var gw = new Sw.JTextField(esysUrl() || "", 22);
-    var bFromEsys = new Sw.JButton("From E-Sys"), bRead = new Sw.JButton("Read faults"), bClear = new Sw.JButton("Clear all faults...");
-    var info = new Sw.JCheckBox("Also clear info memory", false);
-    var status = new Sw.JLabel("Connect E-Sys to the car, then Read faults.");
-    top.add(new Sw.JLabel("Gateway"), gbc(0, 0, 0)); top.add(gw, gbc(1, 0, 0.4)); top.add(bFromEsys, gbc(2, 0, 0));
+    var bFromEsys = say(new Sw.JButton(), "From E-Sys"), bRead = say(new Sw.JButton(), "Read faults"),
+        bClear = say(new Sw.JButton(), "Clear all faults...");
+    var info = say(new Sw.JCheckBox("", false), "Also clear info memory");
+    var status = say(new Sw.JLabel(), "Connect E-Sys to the car, then Read faults.");
+    top.add(say(new Sw.JLabel(), "Gateway"), gbc(0, 0, 0)); top.add(gw, gbc(1, 0, 0.4)); top.add(bFromEsys, gbc(2, 0, 0));
     top.add(bRead, gbc(3, 0, 0)); top.add(bClear, gbc(4, 0, 0)); top.add(info, gbc(5, 0, 0));
     top.add(status, gbc(0, 1, 1, 6));
     root.add(top, Awt.BorderLayout.NORTH);
@@ -367,8 +391,8 @@
     var model = new Sw.table.AbstractTableModel({
       getRowCount: function () { return rows.length; },
       getColumnCount: function () { return COLS.length; },
-      getColumnName: function (c) { return COLS[c]; },
-      getValueAt: function (r, c) { return rows[r][c]; },
+      getColumnName: function (c) { return tr(COLS[c]); },
+      getValueAt: function (r, c) { return c >= 3 && rows[r].kind !== "fault" || c === 3 ? shown(rows[r][c]) : rows[r][c]; },
       isCellEditable: function () { return false; }
     });
     // a plain JTable: E-Sys's look and feel has no UI for a script subclass of it (nothing would be painted)
@@ -376,7 +400,7 @@
     table.addMouseMotionListener(new Awt.event.MouseMotionAdapter({
       mouseMoved: function (ev) {
         var r = table.rowAtPoint(ev.getPoint()), x = r >= 0 ? rows[r] : null;
-        table.setToolTipText(x && x.others && x.others.length ? "<html>Also:<br>" + x.others.map(function (o) {
+        table.setToolTipText(x && x.others && x.others.length ? "<html>" + tr("Also:") + "<br>" + x.others.map(function (o) {
           return "&bull; " + String(o).replace(/&/g, "&amp;").replace(/</g, "&lt;"); }).join("<br>") + "</html>" : null);
       }
     }));
@@ -390,18 +414,20 @@
     table.setDefaultRenderer(java.lang.Object.class, new Sw.table.TableCellRenderer({
       getTableCellRendererComponent: function (t, v, sel, foc, r, c) {
         var comp = base.getTableCellRendererComponent(t, v, sel, foc, r, c), x = rows[r];
-        if (!sel) comp.setForeground(c === 3 ? (v === "present" ? RED : v === "stored" ? ORANGE : GREY)
+        var st = x ? x[3] : "";
+        if (!sel) comp.setForeground(c === 3 ? (st === "present" ? RED : st === "stored" ? ORANGE : GREY)
                                       : x && x.kind === "none" ? GREEN : x && x.kind === "error" ? GREY : t.getForeground());
         return comp;
       }
     }));
     root.add(new Sw.JScrollPane(table), Awt.BorderLayout.CENTER);
+    if (I) { I.headers(table, COLS); I.live(function () { table.repaint(); }); }
 
     var busy = false;
     function setBusy(b, msg) {
       busy = b;
       [bRead, bClear, bFromEsys, gw, info].forEach(function (x) { x.setEnabled(!b); });
-      if (msg) status.setText(msg);
+      if (msg) say(status, msg);
     }
     function ui(fn) { Sw.SwingUtilities.invokeLater(new java.lang.Runnable({ run: fn })); }
     function fill(results, names) {
@@ -438,26 +464,27 @@
     function work(label, job) {
       if (busy) return;
       var typed = String(gw.getText()).trim();
-      if (typed && !fromEsys && !parseUrl(typed)) { status.setText("Not a gateway address: " + typed); return; }
-      if (esysBusy()) { status.setText("E-Sys is busy."); return; }
-      setBusy(true, label + "...");
+      if (typed && !fromEsys && !parseUrl(typed)) { say(status, "Not a gateway address: {0}", typed); return; }
+      if (esysBusy()) { say(status, "E-Sys is busy."); return; }
+      setBusy(true, label);
       new java.lang.Thread(function () {
         var c = null, borrowed = null;
         try {
           var urls = typed && !fromEsys ? [typed] : esysUrls(true);    // before borrowing: needs E-Sys connected
-          if (!urls.length) { ui(function () { status.setText("Connect E-Sys to the car first."); }); return; }
+          if (!urls.length) { ui(function () { say(status, "Connect E-Sys to the car first."); }); return; }
           borrowed = borrow();
-          ui(function () { status.setText("Finding the car's modules..."); });
+          ui(function () { say(status, "Finding the car's modules..."); });
           c = connectAny(urls, borrowed ? 5 : 1);
           if (fromEsys || !typed) ui(function () { setGateway(c.url); });
           job(c.s, c.addrs);
         } catch (e) {
           log("DTC: " + e);
-          ui(function () { status.setText("No connection: " + e); });
+          ui(function () { say(status, "No connection: {0}", e); });
         } finally {
           if (c) c.s.close();
           if (borrowed && !giveBack(borrowed))
-            ui(function () { status.setText(status.getText() + " E-Sys's connection couldn't be reopened: use Open Connection."); });
+            ui(function () { var was = String(status.getText());
+              say(status, function () { return was + " " + tr("E-Sys's connection couldn't be reopened: use Open Connection."); }); });
           ui(function () { setBusy(false); });
         }
       }, "ocm-dtc").start();
@@ -465,33 +492,35 @@
     function readInto(s, addrs, prefix) {
       var names = svtNames();
       var res = readAll(s, addrs, function (i, n, a) {
-        ui(function () { status.setText("Reading " + (names[a] || moduleTitle(a) || "0x" + hex2(a)) + " (" + (i + 1) + " of " + n + ")"); });
+        ui(function () { say(status, "Reading {0} ({1} of {2})", names[a] || moduleTitle(a) || "0x" + hex2(a), i + 1, n); });
       });
       ui(function () {
         var total = fill(res, names);
-        status.setText((prefix || "") + total + " fault" + (total === 1 ? "" : "s") + " in " + addrs.length + " modules.");
+        say(status, function () { return (prefix ? prefix() : "") + tr("{0} fault(s) in {1} modules.", total, addrs.length); });
       });
       log("DTC: read " + addrs.length + " modules at " + s.where + ", " +
           res.reduce(function (n, m) { return n + (m.faults ? m.faults.length : 0); }, 0) + " faults");
     }
     bFromEsys.addActionListener(function () {
       var u = esysUrl();
-      if (u) { setGateway(u); status.setText("Gateway from E-Sys: " + u); }
-      else if (esysUrls(false).length === 0) { setGateway(""); status.setText("E-Sys isn't connected to a car."); }
+      if (u) { setGateway(u); say(status, "Gateway from E-Sys: {0}", u); }
+      else if (esysUrls(false).length === 0) { setGateway(""); say(status, "E-Sys isn't connected to a car."); }
     });
-    bRead.addActionListener(function () { work("Reading", function (s, addrs) { readInto(s, addrs); }); });
+    bRead.addActionListener(function () { work("Reading...", function (s, addrs) { readInto(s, addrs); }); });
     bClear.addActionListener(function () {
-      var msg = "Clear all faults" + (info.isSelected() ? " and the info memory" : "") + "?";
-      if (Sw.JOptionPane.showConfirmDialog(root, msg, "Clear all faults", Sw.JOptionPane.OK_CANCEL_OPTION,
+      var msg = tr(info.isSelected() ? "Clear all faults and the info memory?" : "Clear all faults?");
+      if (Sw.JOptionPane.showConfirmDialog(root, msg, tr("Clear all faults"), Sw.JOptionPane.OK_CANCEL_OPTION,
                                            Sw.JOptionPane.QUESTION_MESSAGE) !== Sw.JOptionPane.OK_OPTION) return;
       var withInfo = info.isSelected();
-      work("Clearing", function (s, addrs) {
+      work("Clearing...", function (s, addrs) {
         var r = clearAll(s, addrs, withInfo);
         log("DTC: cleared " + r.cleared + " of " + addrs.length + " modules at " + s.where +
             (r.refused.length ? ", refused: " + r.refused.join(" ") : "") + (r.silent.length ? ", no answer: " + r.silent.join(" ") : ""));
-        var head = "Cleared " + r.cleared + " of " + addrs.length + " modules" +
-                   (r.refused.length ? "; refused by " + r.refused.join(", ") : "") +
-                   (r.silent.length ? "; no answer from " + r.silent.join(", ") : "") + ". Read again: ";
+        var head = function () {
+          return tr("Cleared {0} of {1} modules", r.cleared, addrs.length) +
+                 (r.refused.length ? tr("; refused by {0}", r.refused.join(", ")) : "") +
+                 (r.silent.length ? tr("; no answer from {0}", r.silent.join(", ")) : "") + tr(". Read again: ");
+        };
         java.lang.Thread.sleep(1500);                    // let the modules re-run their checks before reading back
         readInto(s, addrs, head);
       });
