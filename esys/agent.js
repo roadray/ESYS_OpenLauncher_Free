@@ -1191,25 +1191,89 @@
       return par ? /SALAPA/i.test(String(par)) : false;
     } catch (e) { return false; }
   }
+  // "Options..." in the right-click menu of E-Sys's FA tree (its FalView's own addContextMenu): every option code,
+  // the FA's own ticked, to add or remove (esys/fahelper.js, which registers ocm.faOptions).
+  var FA_MENU_VERSION = "2";   // bump when the menu item changes, so a hot reload swaps the one already in the menu
+  function addFaOptionsMenu(tree) {
+    var v = tree.getParent(), n = 0;
+    while (v && n < 6 && !(typeof v.addContextMenu === "function" && /\.FalView$/.test(String(v.getClass().getName())))) { v = v.getParent(); n++; }
+    if (!v || n >= 6) return;
+    var old = v.getClientProperty("ocm.faOptionsMenu");
+    if (old && old.getClientProperty("ocm.menuVersion") === FA_MENU_VERSION) return;
+    if (old) {   // an item from an earlier agent.js (hot reload): take it out of the view's menu list
+      try {
+        var f = Java.type("com.bmw.esys.gui.AbstractTreeView").class.getDeclaredField("contextMenuItems");
+        f.setAccessible(true); f.get(v).remove(old);
+      } catch (eOld) { log("FA options menu: old item stays: " + eOld); }
+    }
+    var view = v;
+    var item = new javax.swing.JMenuItem("Options... (add / remove)"), kind = null;
+    var LABEL = { sa: "Options (SALAPA)... add / remove", ho: "HO-Wort... add / remove", e: "E-Wort... add / remove" };
+    // which code list the right-clicked node is in (E-Sys selects the node before it builds the menu)
+    function kindAt() {
+      var p = tree.getSelectionPath();
+      if (!p) return null;
+      for (var i = p.getPathCount() - 1; i >= 0; i--) {
+        var nd = p.getPathComponent(i), uo = null;
+        try { uo = uoOf(nd); } catch (eU) {}
+        var cn = uo ? String(uo.getClass().getName()) : "", s = String(nd);
+        if (/\$SaCodes$/.test(cn) || /^SALAPA/i.test(s)) return "sa";
+        if (/\$HoCodes$/.test(cn) || /^HO-?Wort/i.test(s)) return "ho";
+        if (/\$ECodes$/.test(cn) || /^E-?Wort/i.test(s)) return "e";
+      }
+      return null;
+    }
+    function update() {
+      kind = kindAt();
+      item.setEnabled(!!kind);
+      item.setText(kind ? LABEL[kind] : "Options... (right-click SALAPA-Element, HO-Wort or E-Wort)");
+    }
+    update();
+    tree.addTreeSelectionListener(function () { try { update(); } catch (eS) {} });
+    item.setToolTipText("ESYS_OpenLauncher_Free: every code of this list, with this FA's ticked; tick to add, untick to remove");
+    item.addActionListener(function () {
+      update();
+      if (!kind) return;
+      var fn = System.getProperties().get("ocm.faOptions");
+      if (fn) fn(view, tree, kind);
+      else javax.swing.JOptionPane.showMessageDialog(tree, "The FA tables aren't loaded (data\\fa): use Check for updates in ESYS_OpenLauncher_Free.");
+    });
+    item.putClientProperty("ocm.menuVersion", FA_MENU_VERSION);
+    view.addContextMenu(item);
+    view.putClientProperty("ocm.faOptionsMenu", item);
+    log("\"Options...\" added to the FA tree's right-click menu");
+  }
   function installFaTitleRenderer(tree) {
+    try { addFaOptionsMenu(tree); } catch (eMenu) { log("FA options menu: " + eMenu); }
     var base = tree.getCellRenderer();
     if (!base || base === tree.getClientProperty("ocm.faTitleRenderer")) return;
+    var ourTip = null;   // the tooltip we put on the (shared) renderer label, taken off again on other rows
     var wrapper = new javax.swing.tree.TreeCellRenderer({
       getTreeCellRendererComponent: function (t, value, sel, exp, leaf, row, focus) {
         var c = base.getTreeCellRendererComponent(t, value, sel, exp, leaf, row, focus);
         try {
-          var lbl = leaf ? firstLabel(c) : null;
-          var code = lbl ? String(lbl.getText() || "").trim() : "";
+          var lbl = firstLabel(c), tip = null;
+          var code = lbl && leaf ? String(lbl.getText() || "").trim() : "";
           if (/^[0-9A-Z]{3,4}$/.test(code) && isSaCodeNode(value)) {
             var title = saTitles()[code];
-            if (title) lbl.setText(code + " - " + title);
+            if (title) { lbl.setText(code + " - " + title); tip = code + " - " + title; }
           }
+          // a long title runs past a narrow panel: the whole title shows when the mouse is on the row
+          if (lbl && tip) { lbl.setToolTipText(tip); ourTip = tip; }
+          else if (lbl && ourTip !== null && String(lbl.getToolTipText()) === ourTip) lbl.setToolTipText(null);
         } catch (eT) {}
         return c;
       }
     });
     tree.putClientProperty("ocm.faTitleRenderer", wrapper);
-    tree.setCellRenderer(wrapper);   // also makes the tree re-measure its rows for the longer text
+    tree.setCellRenderer(wrapper);
+    javax.swing.ToolTipManager.sharedInstance().registerComponent(tree);
+    try {   // rows already shown keep the width measured for the bare code: measure them again for the title
+      var mdl = tree.getModel();
+      if (typeof mdl.nodeChanged === "function") {
+        for (var r = 0; r < tree.getRowCount(); r++) mdl.nodeChanged(tree.getPathForRow(r).getLastPathComponent());
+      }
+    } catch (eM) {}
     log("Option titles shown in the vehicle order tree (renderer " + base.getClass().getName() + ")");
   }
 

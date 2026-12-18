@@ -191,6 +191,7 @@
   var FalLogic = cls("com.bmw.esys.domain.fa.FalLogic");
   var fileHandling = new java.util.IdentityHashMap();   // FalLogic -> its editor's DefaultFileHandlingController
   var moduleOf = new java.util.IdentityHashMap();       // FalLogic -> E-Sys module it belongs to (Coding, FA editor, ...)
+  var logicOfView = new java.util.IdentityHashMap();    // E-Sys's FA tree view (FalView) -> its FalLogic
   function moduleName(lg) {
     var m = String(moduleOf.get(lg) || "");
     return /coding/i.test(m) ? "Coding" : /fa|fal/i.test(m) ? "FA editor" : (m || "E-Sys");
@@ -214,6 +215,8 @@
           out.push(lg);
           var fh = getField(o, Tree, "fileHandling");      // E-Sys's file handling for that editor (shows the model)
           if (fh) fileHandling.put(lg, fh);
+          var vw = getField(o, Tree, "view");              // its tree view (the FA tree's right-click menu)
+          if (vw) logicOfView.put(vw, lg);
           moduleOf.put(lg, e.mod);
         }
       }
@@ -695,6 +698,160 @@
     render();
     return root;
   }
+
+  // ------------------------------------------------------------------ Options... (right-click in E-Sys's FA tree)
+  // Every option code in the tables, with the FA's own ticked: tick / untick, then Apply puts the FA's option list
+  // (SALAPA) into E-Sys's FA the same way the FA Helper's Apply does (E-Sys marks it changed; saving it and writing it
+  // to the car stay in E-Sys). "Only for <type key>" lists what the tables offer for the FA's type key.
+  function applyOptions(lg, key, codes) {
+    var model = lg.getModel(), act = activeId(lg);
+    var list = copyList(model), pos = Math.max(0, model.getId().indexOf(act));
+    var target = list.getId().get(Math.min(pos, list.getId().size() - 1));
+    var st = stateOf(target);
+    st[key] = codes;
+    applyState(target, st);
+    lg.setModel(list);
+    try { lg.activate(target); } catch (eA) {}
+    faLogics();
+    var fh = fileHandling.get(lg);
+    if (fh) fh.openUpdated();
+    return st;
+  }
+  // the three code lists of an FA: which codes the tables have for each, and what to call it
+  var KINDS = {
+    sa: { name: "Options (SALAPA)", kinds: ["SA", ""], word: "options" },
+    ho: { name: "HO-Wort", kinds: ["HO"], word: "HO words" },
+    e:  { name: "E-Wort", kinds: ["E"], word: "E words" }
+  };
+  function optionPicker(view, owner, key) {
+    key = KINDS[key] ? key : "sa";
+    var K = KINDS[key];
+    var lgs = faLogics(), lg = view ? logicOfView.get(view) : null;
+    if (!lg) lg = lgs.filter(function (l) { return !!l.getModel(); })[0] || null;
+    if (!lg || !lg.getModel() || !activeId(lg)) {
+      Sw.JOptionPane.showMessageDialog(owner, "There is no FA here yet: read or load one first.", "Options", Sw.JOptionPane.INFORMATION_MESSAGE);
+      return;
+    }
+    if (h.applyEnabled === false) {
+      Sw.JOptionPane.showMessageDialog(owner, h.applyOffReason || "Changing E-Sys's FA is off on this E-Sys version.", "Options", Sw.JOptionPane.WARNING_MESSAGE);
+      return;
+    }
+    var d = tables(), st = stateOf(activeId(lg)), t = d.types[st.tk], opts = t ? optionList(t.list) : null;
+    var have = st[key];   // the FA's own codes of this list
+    var codes = Object.keys(d.codes).filter(function (c) { return K.kinds.indexOf(d.codes[c].kind) >= 0; });
+    Object.keys(have).forEach(function (c) { if (codes.indexOf(c) < 0) codes.push(c); });
+    codes.sort();
+    // HO / E words: the main series' word lists (the type key's option list is SA only)
+    var known = key === "sa" ? null : (st.series && d.series[st.series] ? d.series[st.series][key === "ho" ? "HO" : "E"] || [] : []);
+    var forWhat = key === "sa" ? (st.tk || "the type key") : (st.series || "the series");
+    var narrow = key === "sa" ? !!opts : !!(known && known.length);
+    function offer(c) {   // what the tables say about the code for this type key (series) and build date
+      if (key !== "sa") return known && known.indexOf(c) >= 0 ? "known for " + st.series : (narrow ? "" : "?");
+      var rows = opts ? opts[c] : null;
+      if (!rows) return opts ? "" : "?";
+      var inTime = rows.filter(function (r) { return inWindow(r, st.ym); });
+      var r = (inTime.length ? inTime : rows)[0];
+      return (FLAG[r.flag] || r.flag) + (inTime.length ? "" : " (not in " + fmtYm(st.ym) + ")");
+    }
+    var data = codes.map(function (c) {
+      return Java.to([!!have[c], c, d.codes[c] ? d.codes[c].title : "(not in the tables)", offer(c)], "java.lang.Object[]");
+    });
+    var Model = Java.extend(Sw.table.DefaultTableModel, {
+      getColumnClass: function (i) { return i === 0 ? java.lang.Boolean.class : java.lang.String.class; },
+      isCellEditable: function (r, c) { return c === 0; }
+    });
+    var model = new Model(Java.to(data, "java.lang.Object[][]"),
+                          Java.to(["In FA", "Code", "Title", "For " + forWhat], "java.lang.Object[]"));
+    var table = new Sw.JTable(model);
+    table.setAutoCreateRowSorter(true);
+    table.setRowHeight(Math.max(table.getRowHeight(), 22));
+    var cm = table.getColumnModel();
+    cm.getColumn(0).setMaxWidth(60); cm.getColumn(1).setPreferredWidth(60); cm.getColumn(1).setMaxWidth(80);
+    cm.getColumn(2).setPreferredWidth(520); cm.getColumn(3).setPreferredWidth(170);
+    var search = new Sw.JTextField(24), onlyTk = new Sw.JCheckBox("Only " + K.word + " for " + forWhat, narrow);
+    var onlyFa = new Sw.JCheckBox("Only " + K.word + " in the FA", false), info = new Sw.JLabel(" ");
+    onlyTk.setEnabled(narrow);
+    function filter() {
+      var q = String(search.getText() || "").trim().toLowerCase();
+      table.getRowSorter().setRowFilter(new (Java.extend(Sw.RowFilter, {
+        include: function (e) {
+          var on = e.getValue(0) === true || String(e.getValue(0)) === "true";
+          if (onlyFa.isSelected() && !on) return false;
+          if (onlyTk.isSelected() && !on && !String(e.getValue(3))) return false;
+          if (!q) return true;
+          return (String(e.getValue(1)) + " " + String(e.getValue(2))).toLowerCase().indexOf(q) >= 0;
+        }
+      }))());
+    }
+    function picked() {
+      var out = {};
+      for (var i = 0; i < model.getRowCount(); i++) if (model.getValueAt(i, 0) === true || String(model.getValueAt(i, 0)) === "true") out[String(model.getValueAt(i, 1))] = true;
+      return out;
+    }
+    function counts() {
+      var p = picked(), add = Object.keys(p).filter(function (c) { return !have[c]; }), rem = Object.keys(have).filter(function (c) { return !p[c]; });
+      info.setText(Object.keys(p).length + " " + K.word + "   ·   to add: " + (add.join(" ") || "none") + "   ·   to remove: " + (rem.join(" ") || "none"));
+      return { add: add, rem: rem, codes: p };
+    }
+    search.getDocument().addDocumentListener(new Sw.event.DocumentListener({
+      insertUpdate: filter, removeUpdate: filter, changedUpdate: filter }));
+    onlyTk.addActionListener(function () { filter(); });
+    onlyFa.addActionListener(function () { filter(); });
+    model.addTableModelListener(function () { counts(); });
+
+    var top = new Sw.JPanel(new Awt.FlowLayout(Awt.FlowLayout.LEFT, 8, 4));
+    top.add(new Sw.JLabel("Search:")); top.add(search); top.add(onlyTk); top.add(onlyFa);
+    var head = new Sw.JLabel("FA " + st.series + " " + st.tk + (t ? "  ·  " + describe(t) : "") + (st.ym ? "  ·  built " + fmtYm(st.ym) : "") +
+                             "  (" + moduleName(lg) + ")");
+    head.setBorder(Sw.BorderFactory.createEmptyBorder(6, 8, 2, 8));
+    var north = new Sw.JPanel(new Awt.BorderLayout()); north.add(head, Awt.BorderLayout.NORTH); north.add(top, Awt.BorderLayout.CENTER);
+    var bApply = new Sw.JButton("Apply to E-Sys FA"), bClose = new Sw.JButton("Close");
+    var south = new Sw.JPanel(new Awt.BorderLayout());
+    info.setBorder(Sw.BorderFactory.createEmptyBorder(4, 8, 4, 8));
+    var btns = new Sw.JPanel(new Awt.FlowLayout(Awt.FlowLayout.RIGHT)); btns.add(bApply); btns.add(bClose);
+    south.add(info, Awt.BorderLayout.CENTER); south.add(btns, Awt.BorderLayout.EAST);
+
+    var win = Sw.SwingUtilities.getWindowAncestor(owner);
+    // the constructor named outright: for E-Sys's frame (a Frame and a Window) Nashorn can't choose between
+    // JDialog's (Window, ...) and (Frame, ...) overloads on its own
+    var JD = Java.type("javax.swing.JDialog");
+    var dlg = new JD["(java.awt.Window,java.lang.String,java.awt.Dialog.ModalityType)"](win, K.name + " of the FA", Awt.Dialog.ModalityType.MODELESS);
+    dlg.getContentPane().add(north, Awt.BorderLayout.NORTH);
+    dlg.getContentPane().add(new Sw.JScrollPane(table), Awt.BorderLayout.CENTER);
+    dlg.getContentPane().add(south, Awt.BorderLayout.SOUTH);
+    bClose.addActionListener(function () { dlg.dispose(); });
+    bApply.addActionListener(function () {
+      var c = counts();
+      if (!c.add.length && !c.rem.length) { info.setText("Nothing changed."); return; }
+      var st2 = JSON.parse(JSON.stringify(st)); st2[key] = c.codes;
+      var res = check(st2), probs = res.items.filter(function (x) { return x.level === "bad" || x.level === "warn"; });
+      Object.keys(res.code).forEach(function (k) { if (c.add.indexOf(k) >= 0) probs.push({ level: res.code[k].level, text: k + ": " + res.code[k].note }); });
+      var msg = "Add: " + (c.add.join(" ") || "none") + "\nRemove: " + (c.rem.join(" ") || "none") +
+                (probs.length ? "\n\nChecked against the tables:\n" + probs.slice(0, 12).map(function (x) { return "• " + x.text; }).join("\n") : "") +
+                "\n\nPut this " + K.name + " list into E-Sys's FA? E-Sys marks it changed; save it or write it in E-Sys as usual.";
+      if (Sw.JOptionPane.showConfirmDialog(dlg, msg, "Apply options", Sw.JOptionPane.OK_CANCEL_OPTION,
+                                           probs.length ? Sw.JOptionPane.WARNING_MESSAGE : Sw.JOptionPane.QUESTION_MESSAGE) !== Sw.JOptionPane.OK_OPTION) return;
+      try {
+        st = applyOptions(lg, key, c.codes); have = st[key];
+        counts();
+        info.setText("Applied to E-Sys's FA (" + Object.keys(have).length + " " + K.word + "). Save it or write it in E-Sys as usual.");
+        log("FA options: applied " + K.name + " " + st.tk + " (+" + c.add.join(",") + " -" + c.rem.join(",") + ") to E-Sys's " + moduleName(lg));
+      } catch (e) {
+        info.setText("Apply failed: " + e);
+        log("FA options apply failed: " + e);
+      }
+    });
+    filter(); counts();
+    dlg.setSize(980, 680);
+    dlg.setLocationRelativeTo(win);
+    dlg.setVisible(true);
+    search.requestFocusInWindow();
+  }
+  // called by agent.js from the "Options..." item it adds to E-Sys's FA tree right-click menu
+  System.getProperties().put("ocm.faOptions", function (view, owner, key) {
+    try { optionPicker(view, owner, key); }
+    catch (e) { log("FA options: " + e); Sw.JOptionPane.showMessageDialog(owner, "Options: " + e, "Options", Sw.JOptionPane.ERROR_MESSAGE); }
+  });
 
   return { build: build, check: check, tables: tables, optionList: optionList,
            // for headless tests

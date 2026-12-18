@@ -227,6 +227,61 @@ class ESys2610Compatibility(unittest.TestCase):
         self.assertIn('var line = fdlGroup(r) + " > " + fdlName(r) + " |> " + r.step.value;', cheat)
         self.assertIn('shown.push({ text: "Done.", bold: true });', cheat)
 
+class FaOptionTitles(unittest.TestCase):
+    def test_long_option_titles_are_measured_and_shown_whole_on_hover(self):
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        with open(os.path.join(root, "esys", "agent.js"), encoding="utf-8") as f:
+            agent = f.read()
+        body = agent[agent.index("function installFaTitleRenderer"):agent.index("// Titles in E-Sys's SVT trees")]
+        self.assertIn("if (lbl && tip) { lbl.setToolTipText(tip); ourTip = tip; }", body)
+        # the shared renderer label: our tooltip never stays on other rows
+        self.assertIn("String(lbl.getToolTipText()) === ourTip) lbl.setToolTipText(null);", body)
+        self.assertIn("javax.swing.ToolTipManager.sharedInstance().registerComponent(tree);", body)
+        self.assertIn("mdl.nodeChanged(tree.getPathForRow(r).getLastPathComponent());", body)
+
+
+class FaOptionsMenu(unittest.TestCase):
+    def read(self, name):
+        with open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "esys", name),
+                  encoding="utf-8") as f:
+            return f.read()
+
+    def test_right_click_menu_opens_the_option_list(self):
+        agent = self.read("agent.js")
+        # E-Sys's own FA tree menu, once per view, through what fahelper.js registers
+        self.assertIn('/\\.FalView$/.test(String(v.getClass().getName()))', agent)
+        self.assertIn('if (old && old.getClientProperty("ocm.menuVersion") === FA_MENU_VERSION) return;', agent)
+        # the item fits the right-clicked list (SALAPA / HO-Wort / E-Wort) and is greyed out anywhere else
+        self.assertIn('if (/\\$SaCodes$/.test(cn) || /^SALAPA/i.test(s)) return "sa";', agent)
+        self.assertIn('if (/\\$HoCodes$/.test(cn) || /^HO-?Wort/i.test(s)) return "ho";', agent)
+        self.assertIn('if (/\\$ECodes$/.test(cn) || /^E-?Wort/i.test(s)) return "e";', agent)
+        self.assertIn("item.setEnabled(!!kind);", agent)
+        self.assertIn("if (fn) fn(view, tree, kind);", agent)
+        self.assertIn("view.addContextMenu(item);", agent)
+        self.assertIn('var fn = System.getProperties().get("ocm.faOptions");', agent)
+        self.assertNotIn("TEMP probe", agent)
+
+    def test_options_apply_like_the_fa_helper(self):
+        js = self.read("fahelper.js")
+        self.assertIn('System.getProperties().put("ocm.faOptions", function (view, owner, key) {', js)
+        # every code of the clicked list, the FA's own ticked; only that list changes
+        self.assertIn('sa: { name: "Options (SALAPA)", kinds: ["SA", ""]', js)
+        self.assertIn('ho: { name: "HO-Wort", kinds: ["HO"]', js)
+        self.assertIn('e:  { name: "E-Wort", kinds: ["E"]', js)
+        self.assertIn("return K.kinds.indexOf(d.codes[c].kind) >= 0;", js)
+        self.assertIn("st[key] = codes;\n    applyState(target, st);", js)
+        # E-Sys's FA gets a copy (marked changed), never written to the car here; the version gate still applies
+        self.assertIn("var list = copyList(model)", js)
+        self.assertIn("if (fh) fh.openUpdated();", js)
+        self.assertIn("if (h.applyEnabled === false) {", js[js.index("function optionPicker"):])
+        # checked against the tables and confirmed before it's applied
+        self.assertIn("var res = check(st2)", js)
+        # E-Sys's frame is both Frame and Window: the JDialog constructor must be named outright
+        self.assertIn('new JD["(java.awt.Window,java.lang.String,java.awt.Dialog.ModalityType)"](win,', js)
+        self.assertNotIn("new Sw.JDialog(win", js)
+        self.assertIn("Sw.JOptionPane.showConfirmDialog(dlg, msg, \"Apply options\"", js)
+
+
 class WindowTitle(unittest.TestCase):
     def test_e_sys_title_starts_with_the_launcher_name(self):
         root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
