@@ -545,7 +545,9 @@
   try {
     cheatAddr = load(new File(new File(String(System.getProperty("ocm.agent"))).getParentFile(), "cheataddr.js").getPath())({
       log: log, parseNcd: parseNcd, definition: definition, extract: extract, cafDir: CAF_DIR,
-      cheatDir: System.getProperty("ocm.cheatdir") ? String(System.getProperty("ocm.cheatdir")) : null
+      cheatDir: System.getProperty("ocm.cheatdir") ? String(System.getProperty("ocm.cheatdir")) : null,
+      uiLanguage: String(System.getProperty("ocm.uiLanguage") || "ko"),
+      configFile: System.getProperty("ocm.config") ? String(System.getProperty("ocm.config")) : null   // launcher settings
     });
   } catch (eA) {
     log("FDL Cheat Address not loaded: " + eA);
@@ -756,6 +758,7 @@
     install();
     trackSelection();
     if (cheat) cheat.tick();
+    if (cheatAddr) { try { cheatAddr.tick(); } catch (eCa) {} }
     if (theme) { try { theme.tick(); } catch (eTt) {} }
   }
 
