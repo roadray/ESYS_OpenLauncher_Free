@@ -123,6 +123,30 @@ def ensure_esys_assets():
         return False
 
 
+def shortcut_ico():
+    """The icon file shortcuts use: named after the icon style, so Windows (which caches a shortcut's icon by its
+    path) shows a redrawn icon at once instead of the old picture it remembers for openlauncher.ico."""
+    path = os.path.join(ASSETS, f"openlauncher-s{ICON_STYLE}.ico")
+    if not os.path.exists(path):
+        try:
+            ensure_esys_assets()
+            with open(ICO, "rb") as src, open(path, "wb") as dst:
+                dst.write(src.read())
+        except OSError:
+            return ICO
+    return path
+
+
+def refresh_shell_icons():
+    """Ask Explorer to redraw icons (desktop and Start menu) after a shortcut's icon changed."""
+    if sys.platform == "win32":
+        try:
+            import ctypes
+            ctypes.windll.shell32.SHChangeNotify(0x08000000, 0x0000, None, None)   # SHCNE_ASSOCCHANGED
+        except Exception:  # noqa: BLE001 - cosmetic only
+            pass
+
+
 def set_app_id(app_id="ESYS_OpenLauncher_Free.Launcher"):
     """Group the app's windows under its own Windows taskbar identity."""
     if sys.platform == "win32":

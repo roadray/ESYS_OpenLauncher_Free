@@ -2,7 +2,7 @@
 
 **ESYS_OpenLauncher_Free** is a free, open-source launcher for BMW E-Sys. It restores readable coding names in F- and G-chassis CAFDs using your own psdzdata and community-maintained definitions, and adds a set of useful tools directly inside E-Sys.
 
-**Version:** `v0.7.9` · **Source / latest updates:** [GitHub main branch](https://github.com/roadray/ESYS_OpenLauncher_Free/tree/main) · **Releases:** [GitHub Releases](https://github.com/roadray/ESYS_OpenLauncher_Free/releases)
+**Version:** `v0.8.0` · **Source / latest updates:** [GitHub main branch](https://github.com/roadray/ESYS_OpenLauncher_Free/tree/main) · **Releases:** [GitHub Releases](https://github.com/roadray/ESYS_OpenLauncher_Free/releases)
 
 **v0.1.4 maintenance update:** preserves Java 9+ module-access options from the installed `E-Sys.bat` when launching newer E-Sys / Java runtimes. The setup PowerShell script is saved with a UTF-8 BOM for Windows PowerShell 5.1 Korean text, and setup errors now return a non-zero exit code.
 
@@ -338,3 +338,5 @@ Code: MIT ([LICENSE](LICENSE)). Names in `names\`: CC0 ([names/LICENSE](names/LI
 **v0.7.8:** A simpler, cleaner look: new default theme "Carbon" (charcoal with an orange accent), a sidebar with an accent bar on the open page and no dotted focus box, and a new app icon (an orange "E" on a dark rounded square) for the window, taskbar, shortcuts and splash screen; installed icons are redrawn once. The launcher no longer shows GitHub addresses: the sidebar link, Help > GitHub repository / Release notes and the address in About are gone, and Help > Documentation opens the README in the install folder. Updates still come from the same place.
 
 **v0.7.9:** New launcher layout: a slim icon rail (Home, Settings, Activity) with the logo and version, a dark menu strip instead of Windows' white menu bar, icon buttons at the top right (check for updates, launcher update, workspace folder, documentation), and launch cards on Home (E-Sys with its version and main series, and the BimmerCode Backup Editor). An open drop-down list no longer lets the page move under it, wherever the mouse wheel is turned.
+
+**v0.8.0:** The Desktop and Start menu shortcuts show the new icon: on its first start after an update the launcher points them at an icon file named after the icon style and asks Explorer to redraw, because Windows otherwise keeps the old picture it cached for the shortcut. Create desktop shortcut uses the same file.

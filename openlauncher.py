@@ -144,6 +144,7 @@ class OpenLauncher(tk.Tk):
         self.after(800, lambda: self.check_updates(silent=True))
         self.after(1200, lambda: self.check_launcher(silent=True, auto=False))
         self.after(1500, self.refresh_definitions)
+        self.after(2500, self.refresh_shortcut_icons)
 
     # ---------------------------------------------------------------- layout
     def _fit_home(self):
@@ -1545,13 +1546,47 @@ class OpenLauncher(tk.Tk):
               "$s.Arguments='\"'+$env:OCM_A+'\"'; $s.WorkingDirectory=$env:OCM_W; $s.IconLocation=$env:OCM_I; "
               "$s.Description='ESYS_OpenLauncher_Free - ESYS_OpenLauncher_Free'; $s.Save(); Write-Output (Join-Path $d 'ESYS_OpenLauncher_Free.lnk')")
         env = dict(os.environ, OCM_T=pythonw(), OCM_A=os.path.join(ROOT, "openlauncher.py"), OCM_W=ROOT,
-                   OCM_I=appicon.ICO)
+                   OCM_I=appicon.shortcut_ico())
         r = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", ps], env=env,
                            capture_output=True, text=True, creationflags=esys.NO_WINDOW)
         if r.returncode == 0:
+            appicon.refresh_shell_icons()
             self.write(f"Shortcut created: {r.stdout.strip()}")
         else:
             messagebox.showerror("Desktop shortcut", r.stderr.strip() or "could not create the shortcut")
+
+    def refresh_shortcut_icons(self):
+        """Once per icon style: point this install's Desktop / Start menu shortcuts at the new icon, so they don't
+        keep the old picture Windows cached for them (runs in the background at start)."""
+        stamp = os.path.join(appicon.ASSETS, "shortcut_icon.txt")
+        try:
+            if open(stamp).read().strip() == appicon.ICON_STYLE:
+                return
+        except OSError:
+            pass
+
+        def work():
+            ico = appicon.shortcut_ico()
+            lnks = uninstall.shortcuts(ROOT)
+            ps = ("$w=New-Object -ComObject WScript.Shell; foreach ($l in ($env:OCM_LNKS -split '\\|')) "
+                  "{ if ($l) { $s=$w.CreateShortcut($l); $s.IconLocation=$env:OCM_I; $s.Save() } }")
+            ok = True
+            if lnks:
+                r = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", ps],
+                                   env=dict(os.environ, OCM_LNKS="|".join(lnks), OCM_I=ico),
+                                   capture_output=True, text=True, creationflags=esys.NO_WINDOW, timeout=60)
+                ok = r.returncode == 0
+                appicon.refresh_shell_icons()
+            if ok:
+                try:
+                    with open(stamp, "w") as f:
+                        f.write(appicon.ICON_STYLE + "\n")
+                except OSError:
+                    pass
+                if lnks:
+                    self.q.put(lambda: self.write(f"Shortcut icon updated: {len(lnks)} shortcut(s)"))
+
+        threading.Thread(target=work, daemon=True).start()
 
     def open_dir(self, path):
         os.makedirs(path, exist_ok=True)
