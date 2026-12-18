@@ -107,12 +107,31 @@ class OpenLauncher(tk.Tk):
         ui.dark_titlebar(self)
         self.refresh_status()
         self.show_page("home")
+        self._fit_home()
         self.after(100, self._drain)
         self.after(800, lambda: self.check_updates(silent=True))
         self.after(1200, lambda: self.check_launcher(silent=True, auto=False))
         self.after(1500, self.refresh_definitions)
 
     # ---------------------------------------------------------------- layout
+    def _fit_home(self):
+        """Open tall enough that Home shows without its scrollbar, as far as the screen allows (the taskbar and
+        title bar are left free); on a screen too short for it Home still scrolls."""
+        try:
+            self.update_idletasks()
+            outer = self.pages["home"]
+            canvas = [c for c in outer.winfo_children() if c.winfo_class() == "Canvas"][0]
+            inner = canvas.winfo_children()[0]
+            # everything around the page (title, progress slot, paddings) + what the page itself needs
+            around = outer.master.winfo_reqheight() - outer.winfo_reqheight()
+            need = around + inner.winfo_reqheight() + 8
+            sw, sh = self.winfo_screenwidth(), self.winfo_screenheight()
+            top = sh - 90                                   # the start size's limit (taskbar + title bar)
+            h = min(max(min(780, top), need), top)
+            self.geometry(f"{min(1120, sw - 40)}x{h}")
+        except (tk.TclError, IndexError, ValueError):
+            pass
+
     def _build(self):
         C = ui.C
         self._build_menu()
@@ -297,14 +316,13 @@ class OpenLauncher(tk.Tk):
 
     def _build_home(self, page):
         # hero: start E-Sys -------------------------------------------------------
-        hero = ui.card(page, padding=(22, 18))
+        hero = ui.card(page, padding=(22, 14))
         hero.outer.pack(fill="x")
         left = ttk.Frame(hero, style="Card.TFrame")
         left.pack(side="left", fill="x", expand=True)
         ttk.Label(left, text="Launch", style="CardH.TLabel").pack(anchor="w")
         self.launch_sub = tk.StringVar(value="Launch E-Sys or BimmerCode Backup Editor")   # E-Sys version: refresh_status
-        ttk.Label(left, textvariable=self.launch_sub, style="CardMuted.TLabel").pack(anchor="w", pady=(2, 12))
-        ttk.Label(left, text=f"Last installed/updated: {installed_date()}", style="CardMuted.TLabel").pack(anchor="w", pady=(0, 10))
+        ttk.Label(left, textvariable=self.launch_sub, style="CardMuted.TLabel").pack(anchor="w", pady=(2, 10))
         row = ttk.Frame(left, style="Card.TFrame")
         row.pack(anchor="w")
         self.btn_esys = ttk.Button(row, text="▶  Start E-Sys", style="Hero.TButton", command=self.start_esys)
@@ -317,11 +335,11 @@ class OpenLauncher(tk.Tk):
 
         # status cards ------------------------------------------------------------
         stats = ttk.Frame(page)
-        stats.pack(fill="x", pady=14)
+        stats.pack(fill="x", pady=10)
         self.stat = {}
         for i, (key, title) in enumerate((("esys", "E-SYS"), ("psdz", "PSDZDATA"), ("defs", "E-SYS LABELS"),
                                           ("db", "BACKUP EDITOR"))):
-            c = ui.card(stats, padding=(16, 12))
+            c = ui.card(stats, padding=(16, 10))
             c.outer.grid(row=0, column=i, sticky="nsew", padx=(0 if i == 0 else 7, 0 if i == 3 else 7))
             stats.columnconfigure(i, weight=1, uniform="stat")
             tl = ttk.Label(c, text=title, style="CardMuted.TLabel", justify="left")
@@ -343,7 +361,7 @@ class OpenLauncher(tk.Tk):
         cols.columnconfigure(1, weight=1, uniform="col")
         d = ui.card(cols)
         d.outer.grid(row=0, column=0, sticky="nsew", padx=(0, 7))
-        ttk.Label(d, text="Definitions", style="CardH.TLabel").pack(anchor="w", pady=(0, 8))
+        ttk.Label(d, text="Definitions", style="CardH.TLabel").pack(anchor="w", pady=(0, 4))
         self.btns = []
         for text, step, tip in (("Build definitions", "build", "Not needed: E-Sys and the BC Backup Editor build on demand"),
                                 ("Apply names", "names", "After editing names"),
@@ -359,7 +377,7 @@ class OpenLauncher(tk.Tk):
 
         u = ui.card(cols)
         u.outer.grid(row=0, column=1, sticky="nsew", padx=(7, 0))
-        ttk.Label(u, text="Updates", style="CardH.TLabel").pack(anchor="w", pady=(0, 8))
+        ttk.Label(u, text="Updates", style="CardH.TLabel").pack(anchor="w", pady=(0, 4))
         # each button has three states: "Check for updates" -> "Update now" | "... up to date"
         ttk.Label(u, text="DEFINITIONS (NAMES)", style="CardMuted.TLabel").pack(anchor="w")
         ur = ttk.Frame(u, style="Card.TFrame")
@@ -370,7 +388,7 @@ class OpenLauncher(tk.Tk):
         self.update_label = tk.StringVar()
         # under the button, not beside it: beside it the date was cut off in a half-width card
         ul = ttk.Label(u, textvariable=self.update_label, style="CardMuted.TLabel", justify="left")
-        ul.pack(anchor="w", after=ur, pady=(0, 10))
+        ul.pack(anchor="w", after=ur, pady=(0, 6))
         ui.autowrap(ul, u, reserve=lambda: 34)
         self.show_versions(None)
         ttk.Label(u, text="LAUNCHER", style="CardMuted.TLabel").pack(anchor="w")
@@ -390,24 +408,24 @@ class OpenLauncher(tk.Tk):
         ui.autowrap(ll, u, reserve=lambda: 34)
         # v0 preview (pre-release install or v0-testing clone): the way back to the stable release; a stable
         # install can try the newest preview instead
-        sr = ttk.Frame(u, style="Card.TFrame")
-        sr.pack(fill="x", pady=(8, 0))
+        # same row as the launcher button (keeps Home on one screen); a git clone's row already has Force update
+        sr = lr
+        if updater.is_git_clone():
+            sr = ttk.Frame(u, style="Card.TFrame")
+            sr.pack(fill="x", pady=(6, 0))
         if updater.is_preview():
             self.btn_stable = ttk.Button(sr, text="Back to stable", style="Ghost.TButton", command=self.back_to_stable)
             note = "You're on the v0 preview"
         else:
             self.btn_stable = ttk.Button(sr, text="Try the preview", style="Ghost.TButton", command=self.try_preview)
             note = "Test the next v0 version early; Back to stable returns any time"
-        self.btn_stable.pack(side="left")
-        # under the button, not beside it: with a longer translation of the button there was no room left
-        nl = ttk.Label(u, text=note, style="CardMuted.TLabel", justify="left")
-        nl.pack(anchor="w", after=sr, pady=(4, 0))
-        ui.autowrap(nl, u, reserve=lambda: 34)
+        self.btn_stable.pack(side="left", padx=(0 if sr is not lr else 6, 0))
+        ui.tooltip(self.btn_stable, i18n.tr(note))
         self.set_launcher_state("check")
 
         # folders + latest activity -----------------------------------------------
         fo = ui.card(page, padding=(16, 10))
-        fo.outer.pack(fill="x", pady=(14, 0))
+        fo.outer.pack(fill="x", pady=(10, 0))
         for text, cmd in (("Workspace", lambda: self.open_dir(config.paths().workspace)),
                           ("Names", lambda: self.open_dir(config.NAMES)),
                           ("Logs", lambda: self.open_dir(config.paths().logs)),
@@ -429,13 +447,16 @@ class OpenLauncher(tk.Tk):
         """Collapsible drop-down section for E-Sys launch options."""
         self.opt_vars = {k: tk.BooleanVar(value=esys.option(self.cfg, k)) for k in esys.OPTION_LABELS}
         row = ttk.Frame(parent, style="Card.TFrame")
-        row.pack(fill="x", anchor="w", pady=(12, 0))
+        row.pack(fill="x", anchor="w", pady=(8, 0))
         self.opt_open = False
         self.opt_toggle = ttk.Button(row, text="▸  Launch options", style="Ghost.TButton",
                                      command=self._toggle_launch_options)
-        self.opt_toggle.pack(anchor="w")
-        self.opt_summary = ttk.Label(row, style="CardMuted.TLabel")
-        self.opt_summary.pack(anchor="w", pady=(3, 0))
+        head_row = ttk.Frame(row, style="Card.TFrame")
+        head_row.pack(fill="x", anchor="w")
+        self.opt_toggle.pack(in_=head_row, side="left")
+        self.opt_toggle.lift(head_row)                 # created before head_row: keep it drawn above it
+        self.opt_summary = ttk.Label(head_row, style="CardMuted.TLabel")
+        self.opt_summary.pack(side="left", padx=(10, 0))
         self.opt_panel = ttk.Frame(row, style="Card.TFrame")
         panel_header = ttk.Frame(self.opt_panel, style="Card.TFrame")
         panel_header.pack(fill="x", pady=(8, 4))

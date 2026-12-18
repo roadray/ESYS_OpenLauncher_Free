@@ -280,3 +280,39 @@ def card(parent, padding=16):
     inner.pack(fill="both", expand=True, padx=1, pady=1)
     inner.outer = outer
     return inner
+
+
+def tooltip(widget, text):
+    """A small hint that shows while the pointer rests on widget (for notes there is no room for on the page)."""
+    state = {"win": None, "job": None}
+
+    def show():
+        state["job"] = None
+        if state["win"] or not widget.winfo_ismapped():
+            return
+        tw = tk.Toplevel(widget)
+        tw.wm_overrideredirect(True)
+        tw.attributes("-topmost", True)
+        tk.Label(tw, text=text, justify="left", wraplength=360, bg=C.get("card", "#1c2330"),
+                 fg=C.get("text", "#e6e6e6"), bd=1, relief="solid", padx=8, pady=5).pack()
+        tw.update_idletasks()
+        x = widget.winfo_rootx()
+        y = widget.winfo_rooty() + widget.winfo_height() + 4
+        tw.geometry(f"+{x}+{y}")
+        state["win"] = tw
+
+    def enter(_=None):
+        if not state["job"]:
+            state["job"] = widget.after(450, show)
+
+    def leave(_=None):
+        if state["job"]:
+            widget.after_cancel(state["job"])
+            state["job"] = None
+        if state["win"]:
+            state["win"].destroy()
+            state["win"] = None
+
+    widget.bind("<Enter>", enter, add="+")
+    widget.bind("<Leave>", leave, add="+")
+    widget.bind("<ButtonPress>", leave, add="+")

@@ -301,3 +301,5 @@ Code: MIT ([LICENSE](LICENSE)). Names in `names\`: CC0 ([names/LICENSE](names/LI
 **v0.5.7:** Open Connection (E-Sys 26.x, Swing) lists the chassis behind every target: "TargetSelector: Project=F001_26_03_550_V_004_000_000, VehicleInfo=F001 // Series F01, F02, F03, F04, F07, RR4, RR5, RR6" (from psdzdata's type-key tables, display only). The SWT dialog of older E-Sys versions shows the same text.
 
 **v0.5.8:** Open Connection: the `VehicleInfo=..._DIRECT` rows no longer get the "// Series ..." text; only the normal target rows do.
+
+**v0.5.9:** Home fits on one screen without its scrollbar: tighter spacing, the launch-option summary beside its toggle, the install date only once (in Updates), the preview button beside the launcher button (its note is a tooltip), and the window opens as tall as Home needs where the screen allows.
