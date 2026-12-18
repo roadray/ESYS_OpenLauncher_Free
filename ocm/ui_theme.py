@@ -255,6 +255,24 @@ def scrollable(parent):
     return inner
 
 
+def autowrap(label, ref=None, reserve=None, minimum=60):
+    """Wrap a label to the width it really gets instead of a fixed wraplength, so longer translations (Korean, ...)
+    wrap instead of being cut off at the card's edge. The width is ref's (default: the label's parent) minus
+    reserve() pixels: whatever else shares the row (a button, padding)."""
+    ref = ref or label.master
+
+    def fit(_=None):
+        width = ref.winfo_width() - (reserve() if reserve else 0)
+        if width > 1:
+            want = max(minimum, width)
+            if int(str(label.cget("wraplength") or 0)) != want:
+                label.configure(wraplength=want)
+
+    ref.bind("<Configure>", fit, add="+")
+    label.configure(wraplength=minimum * 3)   # a sane width until the first layout pass measures the real one
+    return label
+
+
 def card(parent, padding=16):
     """A flat card: a 1-px border around a padded surface. Returns the inner frame."""
     outer = tk.Frame(parent, bg=C["border"], highlightthickness=0, bd=0)

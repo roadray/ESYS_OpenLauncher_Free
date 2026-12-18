@@ -158,9 +158,18 @@ class OpenLauncher(tk.Tk):
                 w.bind("<Leave>", lambda e: lt.configure(style="SideLink.TLabel"))
 
         side_link("github-16.png", updater.UPDATE_REPO, f"https://github.com/{updater.UPDATE_REPO}", (6, 4))
-        ttk.Label(foot, text="ESYS_OpenLauncher_Free is free. If you paid for it, ask for a refund and download the verified "
-                             "release from GitHub.", style="SideNote.TLabel", wraplength=196,
-                  justify="left").pack(anchor="w")
+        note = ttk.Label(foot, text="ESYS_OpenLauncher_Free is free. If you paid for it, ask for a refund and download "
+                                    "the verified release from GitHub.", style="SideNote.TLabel", wraplength=196,
+                         justify="left")
+        note.pack(anchor="w")
+        # The sidebar is a fixed width; make it wide enough for the full name and the GitHub link (not cut off)
+        side.update_idletasks()
+        need = max(236, brand.winfo_reqwidth(), foot.winfo_reqwidth())
+        side.configure(width=need)
+        note.configure(wraplength=need - 40)
+        if need > 236:   # keep the content area as wide as before at the smallest window size
+            sw = self.winfo_screenwidth()
+            self.minsize(min(980 + need - 236, sw - 40), self.minsize()[1])
         tk.Frame(self, bg=C["border"], width=1).pack(side="left", fill="y")
 
         # main area ---------------------------------------------------------------
@@ -225,9 +234,12 @@ class OpenLauncher(tk.Tk):
             stats.columnconfigure(i, weight=1, uniform="stat")
             ttk.Label(c, text=title, style="CardMuted.TLabel").pack(anchor="w")
             v, d = tk.StringVar(), tk.StringVar()
-            ttk.Label(c, textvariable=v, style="Stat.TLabel").pack(anchor="w", pady=(2, 0))
-            dl = ttk.Label(c, textvariable=d, style="StatOk.TLabel")
+            vl = ttk.Label(c, textvariable=v, style="Stat.TLabel", justify="left")
+            vl.pack(anchor="w", pady=(2, 0))
+            ui.autowrap(vl, c, reserve=lambda: 34)
+            dl = ttk.Label(c, textvariable=d, style="StatOk.TLabel", justify="left")
             dl.pack(anchor="w")
+            ui.autowrap(dl, c, reserve=lambda: 34)   # the card's padding (16 + 16) and border
             self.stat[key] = (v, d, dl)
 
         # definitions + updates ---------------------------------------------------
@@ -246,7 +258,9 @@ class OpenLauncher(tk.Tk):
             r.pack(fill="x", pady=3)
             w = ttk.Button(r, text=text, width=20, command=lambda s=step: self.run_step(s))
             w.pack(side="left")
-            ttk.Label(r, text=tip, style="CardMuted.TLabel", wraplength=185, justify="left").pack(side="left", padx=10)
+            tl = ttk.Label(r, text=tip, style="CardMuted.TLabel", justify="left")
+            tl.pack(side="left", padx=10)
+            ui.autowrap(tl, r, reserve=lambda w=w: w.winfo_width() + 22)
             self.btns.append(w)
 
         u = ui.card(cols)
@@ -255,13 +269,15 @@ class OpenLauncher(tk.Tk):
         # each button has three states: "Check for updates" -> "Update now" | "... up to date"
         ttk.Label(u, text="DEFINITIONS (NAMES)", style="CardMuted.TLabel").pack(anchor="w")
         ur = ttk.Frame(u, style="Card.TFrame")
-        ur.pack(fill="x", pady=(2, 10))
+        ur.pack(fill="x", pady=(2, 4))
         self.btn_update = ttk.Button(ur, text="Check for updates", width=22, command=self.update_clicked)
         self.btn_update.pack(side="left")
         self.update_state = "check"
         self.update_label = tk.StringVar()
-        ttk.Label(ur, textvariable=self.update_label, style="CardMuted.TLabel", wraplength=230,
-                  justify="left").pack(side="left", padx=10)
+        # under the button, not beside it: beside it the date was cut off in a half-width card
+        ul = ttk.Label(u, textvariable=self.update_label, style="CardMuted.TLabel", justify="left")
+        ul.pack(anchor="w", after=ur, pady=(0, 10))
+        ui.autowrap(ul, u, reserve=lambda: 34)
         self.show_versions(None)
         ttk.Label(u, text="LAUNCHER", style="CardMuted.TLabel").pack(anchor="w")
         lr = ttk.Frame(u, style="Card.TFrame")
@@ -275,12 +291,13 @@ class OpenLauncher(tk.Tk):
         self.launcher_state = "check"
         self.launcher_new = None
         self.launcher_label = tk.StringVar()
-        ttk.Label(u, textvariable=self.launcher_label, style="CardMuted.TLabel", wraplength=380,
-                  justify="left").pack(anchor="w", pady=(6, 0))
+        ll = ttk.Label(u, textvariable=self.launcher_label, style="CardMuted.TLabel", justify="left")
+        ll.pack(anchor="w", pady=(6, 0))
+        ui.autowrap(ll, u, reserve=lambda: 34)
         # v0 preview (pre-release install or v0-testing clone): the way back to the stable release; a stable
         # install can try the newest preview instead
         sr = ttk.Frame(u, style="Card.TFrame")
-        sr.pack(anchor="w", pady=(8, 0))
+        sr.pack(fill="x", pady=(8, 0))
         if updater.is_preview():
             self.btn_stable = ttk.Button(sr, text="Back to stable", style="Ghost.TButton", command=self.back_to_stable)
             note = "You're on the v0 preview"
@@ -288,7 +305,9 @@ class OpenLauncher(tk.Tk):
             self.btn_stable = ttk.Button(sr, text="Try the preview", style="Ghost.TButton", command=self.try_preview)
             note = "Test the next v0 version early; Back to stable returns any time"
         self.btn_stable.pack(side="left")
-        ttk.Label(sr, text=note, style="CardMuted.TLabel").pack(side="left", padx=10)
+        nl = ttk.Label(sr, text=note, style="CardMuted.TLabel", justify="left")
+        nl.pack(side="left", padx=10)
+        ui.autowrap(nl, sr, reserve=lambda: self.btn_stable.winfo_width() + 22)
         self.set_launcher_state("check")
 
         # folders + latest activity -----------------------------------------------
@@ -335,8 +354,9 @@ class OpenLauncher(tk.Tk):
                                     onvalue=True, offvalue=False, style="Card.TCheckbutton",
                                     command=lambda k=key: self._set_option(k))
             check.pack(side="left", anchor="w")
-            ttk.Label(line, text=help_text, style="CardMuted.TLabel",
-                      wraplength=650, justify="left").pack(side="left", padx=(10, 0))
+            hl = ttk.Label(line, text=help_text, style="CardMuted.TLabel", justify="left")
+            hl.pack(side="left", padx=(10, 0))
+            ui.autowrap(hl, line, reserve=lambda c=check: c.winfo_width() + 12)
             self.opt_checks[key] = check
         clean_line = ttk.Frame(self.opt_panel, style="Card.TFrame")
         clean_line.pack(fill="x", anchor="w", pady=(4, 2))
@@ -421,8 +441,8 @@ class OpenLauncher(tk.Tk):
                            command=lambda k=key, t=kind: self.browse(k, t)).grid(row=r, column=2, padx=(8, 0))
             hl = ttk.Label(s, text=hlp[:1].upper() + hlp[1:], style="CardMuted.TLabel")
             hl.grid(row=r + 1, column=1, sticky="w", pady=(1, 8))
-            if key in ("series", "ista_db"):
-                hl.configure(wraplength=560, justify="left")
+            hl.configure(justify="left")
+            ui.autowrap(hl, s, reserve=lambda row=r: s.winfo_width() - s.grid_bbox(1, row)[2])   # column 1's width
             if key == "ista_db":              # live: decrypted (usable) or encrypted / not a DiagDocDb
                 self.ista_status = hl
                 v.trace_add("write", lambda *_: self._ista_status())
@@ -433,18 +453,21 @@ class OpenLauncher(tk.Tk):
         target.outer.pack(fill="x", pady=(14, 0))
         ttk.Label(target, text="Chassis lookup: main series and E-Sys connection target", style="CardH.TLabel"
                   ).pack(anchor="w", pady=(0, 4))
-        ttk.Label(target, text="BMW gives every chassis two codes that often look alike. The main series (setting "
+        intro = ttk.Label(target, text="BMW gives every chassis two codes that often look alike. The main series (setting "
                                "above) is what ESYS_OpenLauncher_Free works out value labels for. The E-Sys connection target is "
                                "what you select when connecting in E-Sys, the start of the car's I-step.",
-                  style="CardMuted.TLabel", wraplength=760, justify="left").pack(anchor="w", pady=(0, 8))
+                  style="CardMuted.TLabel", justify="left")
+        ui.autowrap(intro, target, reserve=lambda: 48)
+        intro.pack(anchor="w", pady=(0, 8))
         row = ttk.Frame(target, style="Card.TFrame")
         row.pack(fill="x")
         chassis = ttk.Combobox(row, values=list(CHASSIS_TARGET), state="readonly", width=12)
         chassis.pack(side="left")
         target_help = ttk.Label(row, text=("Choose your chassis code" if CHASSIS_TARGET else
                                            "No chassis list yet: Check for updates brings data\\fa"),
-                                style="CardMuted.TLabel", wraplength=620, justify="left")
+                                style="CardMuted.TLabel", justify="left")
         target_help.pack(side="left", padx=(12, 0))
+        ui.autowrap(target_help, row, reserve=lambda: chassis.winfo_width() + 14)
         chassis.bind("<<ComboboxSelected>>",
                      lambda _: target_help.configure(text=explain(chassis.get())))
 
@@ -482,9 +505,11 @@ class OpenLauncher(tk.Tk):
         self.experimental17 = tk.BooleanVar(value=bool(self.cfg.get("experimental_java17")))
         ttk.Checkbutton(o, text="Experimental: E-Sys 26.x (Java 17)", variable=self.experimental17,
                         style="Card.TCheckbutton").pack(anchor="w", pady=2)
-        ttk.Label(o, text="Enables Java 17 support using OpenJDK standalone Nashorn. This is experimental; "
+        exp_note = ttk.Label(o, text="Enables Java 17 support using OpenJDK standalone Nashorn. This is experimental; "
                           "verify coding changes in E-Sys before writing them to the vehicle.",
-                  style="CardMuted.TLabel", wraplength=620, justify="left").pack(anchor="w", padx=(22, 0), pady=(0, 4))
+                  style="CardMuted.TLabel", justify="left")
+        ui.autowrap(exp_note, o, reserve=lambda: 70)
+        exp_note.pack(anchor="w", padx=(22, 0), pady=(0, 4))
         # under the options, not beside them: on a narrow window it would cut their text off
         ttk.Button(o, text="Save settings", style="Accent.TButton", command=self.save).pack(anchor="e", pady=(10, 0))
 
