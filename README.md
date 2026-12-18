@@ -2,7 +2,7 @@
 
 **ESYS_OpenLauncher_Free** is a free, open-source launcher for BMW E-Sys. It restores readable coding names in F- and G-chassis CAFDs using your own psdzdata and community-maintained definitions, and adds a set of useful tools directly inside E-Sys.
 
-**Version:** `v0.6.8` · **Source / latest updates:** [GitHub main branch](https://github.com/roadray/ESYS_OpenLauncher_Free/tree/main) · **Releases:** [GitHub Releases](https://github.com/roadray/ESYS_OpenLauncher_Free/releases)
+**Version:** `v0.6.9` · **Source / latest updates:** [GitHub main branch](https://github.com/roadray/ESYS_OpenLauncher_Free/tree/main) · **Releases:** [GitHub Releases](https://github.com/roadray/ESYS_OpenLauncher_Free/releases)
 
 **v0.1.4 maintenance update:** preserves Java 9+ module-access options from the installed `E-Sys.bat` when launching newer E-Sys / Java runtimes. The setup PowerShell script is saved with a UTF-8 BOM for Windows PowerShell 5.1 Korean text, and setup errors now return a non-zero exit code.
 
@@ -316,3 +316,5 @@ Code: MIT ([LICENSE](LICENSE)). Names in `names\`: CC0 ([names/LICENSE](names/LI
 **v0.6.7:** The shipped cheat sheets were removed (`definitions\community-cheatsheets\` and the contributed FLM2 sheet): the Cheat Sheet window lists only the cheat sheets in your own folder (`cheat_sheets_dir`). A definitions update removes them from existing installs too (the previous files are kept under `workspace\updates\previous-...`).
 
 **v0.6.8:** The cheat code list's title is just "Available Cheat Codes" (the CAFD name and the counts after it were removed).
+
+**v0.6.9:** The cheat code pane docks next to E-Sys's own Editors & Viewers > FDL-Editor again (as in v0.6.5), and the ESYS_OpenLauncher_Free section keeps its Cheat Sheet button. v0.6.5 used a Java shorthand (`System`) that cheatsheet.js doesn't declare, so the file failed to load and both the button and the window were gone; it now uses `java.lang.System`, the auto-dock can't stop the window, and a test fails on any such shorthand. `-Docm.cheatAutoDock=0` turns the auto-dock off.

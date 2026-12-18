@@ -96,6 +96,34 @@ class CheatSheetLocalization(unittest.TestCase):
         self.assertIn('var tag = siShown() && !nodesInUse ? storageInfoTag(value) : null', agent)
         self.assertIn('tree.getClientProperty("ocm.siTagState") !== tagState', agent)
 
+    def test_cheat_sheet_docks_next_to_e_sys_fdl_editor(self):
+        root = Path(__file__).resolve().parents[1]
+        cheat = (root / "esys" / "cheatsheet.js").read_text(encoding="utf-8")
+        self.assertIn("function autoDock()", cheat)
+        self.assertIn('if (!st.fdl || st.shown !== st.fdl || String(st.inst.getCurrentModule()) !== "FDLEditor") return;', cheat)
+        self.assertIn("    try { autoDock(); } catch (eD) {}", cheat)
+
+    def test_cheat_sheet_uses_no_shorthand_it_does_not_declare(self):
+        # cheatsheet.js is load()ed into its own scope: Java shorthands declared in tools.js / agent.js (var System =
+        # java.lang.System, ...) don't exist there. Using one makes the file fail to load, and then the Cheat Sheet button
+        # and window are both missing (v0.6.5).
+        import re
+        root = Path(__file__).resolve().parents[1]
+        cheat = (root / "esys" / "cheatsheet.js").read_text(encoding="utf-8")
+        code = re.sub(r"//[^\n]*", "", cheat)
+        code = re.sub(r'"(?:[^"\\\n]|\\.)*"', '""', code)
+        code = re.sub(r"'(?:[^'\\\n]|\\.)*'", "''", code)
+        names = set()
+        for f in ("tools.js", "agent.js"):
+            src = (root / "esys" / f).read_text(encoding="utf-8")
+            names |= set(re.findall(r"\bvar\s+([A-Za-z_$][\w$]*)\s*=\s*(?:java|javax|Java\.type)\b", src))
+        declared = set(re.findall(r"\b(?:var|function)\s+([A-Za-z_$][\w$]*)", code))
+        declared |= set(re.findall(r"function\s*[\w$]*\s*\(([^)]*)\)", code) and
+                        [p.strip() for ps in re.findall(r"function\s*[\w$]*\s*\(([^)]*)\)", code)
+                         for p in ps.split(",") if p.strip()])
+        undeclared = sorted(n for n in names - declared if re.search(r"(?<![\w$.])" + re.escape(n) + r"\s*\.", code))
+        self.assertEqual(undeclared, [], "cheatsheet.js uses Java shorthands it doesn't declare")
+
     def test_cheat_sheet_layout_matches_available_cheat_codes_panel(self):
         root = Path(__file__).resolve().parents[1]
         cheat = (root / "esys" / "cheatsheet.js").read_text(encoding="utf-8")
