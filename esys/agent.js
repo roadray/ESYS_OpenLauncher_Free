@@ -967,13 +967,14 @@
   var swtQueued = false;
   // Target rows read "TargetSelector: Project=F001_26_03_550_V_004_000_000, VehicleInfo=F001"; we add the chassis
   // that connect with that target: "... VehicleInfo=F001 // Series F01, F02, F03, F04, F07, RR4, RR5, RR6".
+  // The VehicleInfo=..._DIRECT rows get nothing.
   var targetChassis = {};
   try { targetChassis = JSON.parse(String(System.getProperty("ocm.targetChassis") || "{}")); } catch (eTc) {}
   var TARGET_MARK = " // Series ";
   function targetSuffix(text) {
     var m = /(?:^|[, ]+)VehicleInfo=([^, ]+)/.exec(String(text || ""));
-    if (!m) return null;
-    var list = targetChassis[m[1].replace(/_DIRECT$/i, "")];
+    if (!m || /_DIRECT$/i.test(m[1])) return null;     // _DIRECT rows stay as E-Sys shows them
+    var list = targetChassis[m[1]];
     return list && list.length ? TARGET_MARK + list.join(", ") : null;
   }
   // E-Sys 26.x: Open Connection is Swing. Its target JList gets a renderer that appends the chassis to each row

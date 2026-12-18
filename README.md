@@ -299,3 +299,5 @@ Code: MIT ([LICENSE](LICENSE)). Names in `names\`: CC0 ([names/LICENSE](names/LI
 **v0.5.6:** Cheat Sheet: a check box in front of every entry picks several entries at once (ticks stay while you change the search or sheet filter, so entries from different searches can be combined); "Check all shown" ticks everything the list shows, and Space ticks the highlighted rows. Go to / Apply work on the ticked entries; with nothing ticked the highlighted rows count as before.
 
 **v0.5.7:** Open Connection (E-Sys 26.x, Swing) lists the chassis behind every target: "TargetSelector: Project=F001_26_03_550_V_004_000_000, VehicleInfo=F001 // Series F01, F02, F03, F04, F07, RR4, RR5, RR6" (from psdzdata's type-key tables, display only). The SWT dialog of older E-Sys versions shows the same text.
+
+**v0.5.8:** Open Connection: the `VehicleInfo=..._DIRECT` rows no longer get the "// Series ..." text; only the normal target rows do.
