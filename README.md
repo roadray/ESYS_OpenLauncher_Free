@@ -2,7 +2,7 @@
 
 **ESYS_OpenLauncher_Free** is a free, open-source launcher for BMW E-Sys. It restores readable coding names in F- and G-chassis CAFDs using your own psdzdata and community-maintained definitions, and adds a set of useful tools directly inside E-Sys.
 
-**Version:** `v0.6.1` · **Source / latest updates:** [GitHub main branch](https://github.com/roadray/ESYS_OpenLauncher_Free/tree/main) · **Releases:** [GitHub Releases](https://github.com/roadray/ESYS_OpenLauncher_Free/releases)
+**Version:** `v0.6.2` · **Source / latest updates:** [GitHub main branch](https://github.com/roadray/ESYS_OpenLauncher_Free/tree/main) · **Releases:** [GitHub Releases](https://github.com/roadray/ESYS_OpenLauncher_Free/releases)
 
 **v0.1.4 maintenance update:** preserves Java 9+ module-access options from the installed `E-Sys.bat` when launching newer E-Sys / Java runtimes. The setup PowerShell script is saved with a UTF-8 BOM for Windows PowerShell 5.1 Korean text, and setup errors now return a non-zero exit code.
 
@@ -305,3 +305,5 @@ Code: MIT ([LICENSE](LICENSE)). Names in `names\`: CC0 ([names/LICENSE](names/LI
 **v0.6.0:** Renamed everywhere to ESYS_OpenLauncher_Free: the release asset is now `ESYS_OpenLauncher_Free.zip` (+ `.sha256`), `Start-ESys-OpenCAFDMap.bat` is `Start-ESys-ESYS_OpenLauncher_Free.bat`, and window titles, E-Sys panels, logs and file headers say ESYS_OpenLauncher_Free. Links to the upstream project's repository and documentation and the original copyright notice are unchanged.
 
 **v0.6.1:** The rest of the old name is gone: Help → Documentation opens this README instead of the upstream project's docs site, the screenshots in `docs/images` show ESYS_OpenLauncher_Free, and the version line at the top of this README is current. The Nashorn download for Java 15+ E-Sys still comes from the upstream repository (a fixed commit, every file checked by SHA-256).
+
+**v0.6.2:** The Cheat Sheet pane is laid out as "Available Cheat Codes": a Select / Description list (status shown by the text colour and tooltip; a click on Select ticks all shown, a double click goes to the function), Filter, By Series and By Author (from the sheets' `series` and `author`), a message area, and Refresh / Apply / Review / Auto Fetch Codes. Review lists what the ticked codes would change without changing anything; with Auto Fetch Codes off a newly opened CAFD waits for Refresh.

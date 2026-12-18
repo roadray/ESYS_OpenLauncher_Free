@@ -25,7 +25,7 @@ set "REPO_API=https://api.github.com/repos/roadray/ESYS_OpenLauncher_Free/conten
 >>"%LOG%" echo Checking Windows tools
 
 echo ESYS Open Launcher Setup
-echo Version: v0.6.1
+echo Version: v0.6.2
 echo Log: "%LOG%"
 echo.
 
@@ -33,7 +33,7 @@ where powershell.exe >nul 2>&1
 if errorlevel 1 goto POWERSHELL_MISSING
 
 echo Checking latest installer script on GitHub...
->>"%LOG%" echo Installer version: v0.6.1
+>>"%LOG%" echo Installer version: v0.6.2
 >>"%LOG%" echo Checking GitHub main branch for the latest PS1
 
 del "%SCRIPT%" >nul 2>&1
@@ -44,7 +44,7 @@ if not exist "%SCRIPT%" goto DOWNLOAD_FAILED
 for %%F in ("%SCRIPT%") do if %%~zF LSS 1000 goto DOWNLOAD_FAILED
 
 echo Latest GitHub PS1 downloaded and verified.
-echo Installer version: v0.6.1
+echo Installer version: v0.6.2
 >>"%LOG%" echo Latest GitHub PS1 downloaded and Git blob SHA-1 verified.
 echo Starting PowerShell installer...
 >>"%LOG%" echo Starting PowerShell installer

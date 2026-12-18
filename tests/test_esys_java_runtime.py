@@ -83,13 +83,15 @@ class CheatSheetLocalization(unittest.TestCase):
         self.assertIn("state.selected = selected", cheat)
         self.assertIn("entries.forEach(function (entry)", cheat)
         self.assertIn("entry.results.forEach(function (r)", cheat)
-        self.assertIn("var selectedList = new Sw.JList(selectedModel)", cheat)
-        self.assertIn("selectedModel.addElement(entry.code.desc", cheat)
-        self.assertIn("selectedList.getSelectedIndex()", cheat)
-        self.assertIn('tr("Selected cheats")', cheat)
-        self.assertIn("selectedPanel.setPreferredSize(new Awt.Dimension(300, 126))", cheat)
-        self.assertIn("function updateSelectedList(entries)", cheat)
-        self.assertIn("selectedPanel.setBorder(Sw.BorderFactory.createTitledBorder(tr(\"Selected cheats\") + \" (\" + entries.length + \")\"))", cheat)
+
+    def test_cheat_sheet_layout_matches_available_cheat_codes_panel(self):
+        root = Path(__file__).resolve().parents[1]
+        cheat = (root / "esys" / "cheatsheet.js").read_text(encoding="utf-8")
+        for key in ('tr("Available Cheat Codes")', 'tr("Select")', 'tr("Filter:")', 'tr("By Series:")', 'tr("By Author:")',
+                    'tr("Review")', 'tr("Auto Fetch Codes")', 'tr("Select codes and press Apply or Review button...")'):
+            self.assertIn(key, cheat)
+        self.assertIn('series: String(ce.getAttribute("series") || "")', cheat)
+        self.assertIn("h.autoFetch === false && !forceLoad", cheat)
 
     def test_cheat_sheet_has_translation_pack_for_every_launcher_language(self):
         root = Path(__file__).resolve().parents[1]
@@ -146,11 +148,9 @@ class ESys2610Compatibility(unittest.TestCase):
     def test_cheat_sheet_details_aggregate_all_multi_selected_entries(self):
         root = Path(__file__).resolve().parents[1]
         cheat = (root / "esys" / "cheatsheet.js").read_text(encoding="utf-8")
-        self.assertIn("detailRows: []", cheat)
-        self.assertIn("return state.detailRows.length", cheat)
-        self.assertIn("state.detailRows.push({ entry: entry, result: result })", cheat)
-        self.assertIn("state.detailRows[r].result", cheat)
-        self.assertIn("state.detailRows[i]", cheat)
+        # Review lists every function of every selected entry in the message area
+        self.assertIn("state.selected.forEach(function (x) {", cheat)
+        self.assertIn("x.results.forEach(function (r) { lines.push(stepLine(r)); });", cheat)
 
 class ESysStartupSplash(unittest.TestCase):
     def test_parse_bat_preserves_e_sys_native_splash_argument(self):
