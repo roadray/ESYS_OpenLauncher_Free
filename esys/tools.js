@@ -4,6 +4,7 @@
 //
 //   Compare NCD   two NCD files side by side, with BMW / community names; differences in red; Save diff (TSV)
 //   Cheat Sheet   E-Sys's FDL Editor with cheat sheets (esys/cheatsheet.js)
+//   FDL Cheat Address  pick functions of an NCD's CAFD and their values, get the cheat sheet XML (esys/cheataddr.js)
 //   FA Helper     vehicle order editor checked against data\fa\ and E-Sys's PsdZ (esys/fahelper.js)
 //   DTC           read the car's faults and clear them after coding, texts from data\dtc\ (esys/dtc.js)
 //
@@ -135,6 +136,27 @@
       g.setColor(grey);
       g.drawLine(14 * s, y, 22 * s, y);
     }
+    g.dispose();
+    return new Sw.ImageIcon(img);
+  }
+
+  // FDL Cheat Address: a page with "</>" on it
+  function addrIcon(size) {
+    var img = new Awt.image.BufferedImage(size, size, Awt.image.BufferedImage.TYPE_INT_ARGB);
+    var g = img.createGraphics();
+    g.setRenderingHint(Awt.RenderingHints.KEY_ANTIALIASING, Awt.RenderingHints.VALUE_ANTIALIAS_ON);
+    var s = size / 32;
+    g.setColor(Awt.Color.WHITE);
+    g.fillRoundRect(4 * s, 4 * s, 24 * s, 24 * s, 4 * s, 4 * s);
+    g.setColor(new Awt.Color(0x55, 0x55, 0x55));
+    g.setStroke(new Awt.BasicStroke(1.2 * s));
+    g.drawRoundRect(4 * s, 4 * s, 24 * s, 24 * s, 4 * s, 4 * s);
+    g.setColor(new Awt.Color(0x2a, 0x78, 0xd6));
+    g.setStroke(new Awt.BasicStroke(2.2 * s, Awt.BasicStroke.CAP_ROUND, Awt.BasicStroke.JOIN_ROUND));
+    g.drawLine(12 * s, 11 * s, 8 * s, 16 * s); g.drawLine(8 * s, 16 * s, 12 * s, 21 * s);
+    g.drawLine(20 * s, 11 * s, 24 * s, 16 * s); g.drawLine(24 * s, 16 * s, 20 * s, 21 * s);
+    g.setColor(new Awt.Color(0xF0, 0x7A, 0x1A));
+    g.drawLine(17.5 * s, 10 * s, 14.5 * s, 22 * s);
     g.dispose();
     return new Sw.ImageIcon(img);
   }
@@ -518,6 +540,17 @@
     log("Cheat Sheet window not loaded: " + eC);
   }
 
+  // FDL Cheat Address (esys/cheataddr.js): cheat sheet XML from an NCD's functions, same NCD/definition code as Compare NCD
+  var cheatAddr = null;
+  try {
+    cheatAddr = load(new File(new File(String(System.getProperty("ocm.agent"))).getParentFile(), "cheataddr.js").getPath())({
+      log: log, parseNcd: parseNcd, definition: definition, extract: extract, cafDir: CAF_DIR,
+      cheatDir: System.getProperty("ocm.cheatdir") ? String(System.getProperty("ocm.cheatdir")) : null
+    });
+  } catch (eA) {
+    log("FDL Cheat Address not loaded: " + eA);
+  }
+
   // FA / VO Helper (esys/fahelper.js): vehicle order editor checked against data\fa\ and E-Sys's PsdZ.
   var faHelper = null;
   try {
@@ -653,6 +686,11 @@
       p.add(toolButton("cheat", "Cheat Sheet", sheetIcon(32), "FDL Editor with community cheat sheets, checked against the open CAFD",
                        function () { try { cheat.open(); selectTool("cheat"); } catch (e) { log("Cheat Sheet failed: " + e); } }));
     }
+    if (cheatAddr) {
+      p.add(Sw.Box.createVerticalStrut(10));
+      p.add(toolButton("cheataddr", "FDL Cheat Address", addrIcon(32), "Pick functions of an NCD's CAFD and their values: " +
+                       "get the cheat sheet XML (start / end / mask per function)", function () { openTool("cheataddr", cheatAddr.build); }));
+    }
     if (faHelper) {
       p.add(Sw.Box.createVerticalStrut(10));
       p.add(toolButton("fahelper", "FA Helper", faIcon(32), "Vehicle order (FA / VO) editor: options checked against the type key, " +
@@ -681,7 +719,7 @@
         outlook = ob;
         ob.addBar(BAR_NAME, sectionPanel(darkMode() ? new Awt.Color(0x3C, 0x3F, 0x41) : new Awt.Color(0xA0, 0xA0, 0xA3)));
         installed = true;
-        log("ESYS_OpenLauncher_Free section added to E-Sys (Compare NCD" + (cheat ? ", Cheat Sheet" : "") + (faHelper ? ", FA Helper" : "") +
+        log("ESYS_OpenLauncher_Free section added to E-Sys (Compare NCD" + (cheat ? ", Cheat Sheet" : "") + (cheatAddr ? ", FDL Cheat Address" : "") + (faHelper ? ", FA Helper" : "") +
             (dtc ? ", DTC" : "") + ")");
       } catch (e) {
         gaveUp = true;
@@ -721,5 +759,6 @@
     if (theme) { try { theme.tick(); } catch (eTt) {} }
   }
 
-  return { tick: tick, compare: compare, writeDiff: writeDiff, cheat: function () { return cheat; } };
+  return { tick: tick, compare: compare, writeDiff: writeDiff, cheat: function () { return cheat; },
+           cheatAddr: function () { return cheatAddr; } };
 });

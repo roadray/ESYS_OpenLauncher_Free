@@ -468,21 +468,16 @@ class OpenLauncher(tk.Tk):
         ll = ttk.Label(u, textvariable=self.launcher_label, style="CardMuted.TLabel", justify="left")
         ll.pack(anchor="w", pady=(6, 0))
         ui.autowrap(ll, u, reserve=lambda: 34)
-        # v0 preview (pre-release install or v0-testing clone): the way back to the stable release; a stable
-        # install can try the newest preview instead
-        # same row as the launcher button (keeps Home on one screen); a git clone's row already has Force update
-        sr = lr
-        if updater.is_git_clone():
-            sr = ttk.Frame(u, style="Card.TFrame")
-            sr.pack(fill="x", pady=(6, 0))
+        # v0 preview installs only: the way back to the stable release (Home has no "Try the preview" button)
+        self.btn_stable = None
         if updater.is_preview():
+            sr = lr
+            if updater.is_git_clone():
+                sr = ttk.Frame(u, style="Card.TFrame")
+                sr.pack(fill="x", pady=(6, 0))
             self.btn_stable = ttk.Button(sr, text="Back to stable", style="Ghost.TButton", command=self.back_to_stable)
-            note = "You're on the v0 preview"
-        else:
-            self.btn_stable = ttk.Button(sr, text="Try the preview", style="Ghost.TButton", command=self.try_preview)
-            note = "Test the next v0 version early; Back to stable returns any time"
-        self.btn_stable.pack(side="left", padx=(0 if sr is not lr else 6, 0))
-        ui.tooltip(self.btn_stable, i18n.tr(note))
+            self.btn_stable.pack(side="left", padx=(0 if sr is not lr else 6, 0))
+            ui.tooltip(self.btn_stable, i18n.tr("You're on the v0 preview"))
         self.set_launcher_state("check")
 
         # folders + latest activity -----------------------------------------------
@@ -995,7 +990,8 @@ class OpenLauncher(tk.Tk):
                                           "blocked": "Launcher updates off"}[state])
         self.btn_launcher.state(["disabled"] if state in ("busy", "blocked") else ["!disabled"])
         self.btn_force.state(["disabled"] if state in ("busy", "blocked") else ["!disabled"])
-        self.btn_stable.state(["disabled"] if state in ("busy", "blocked") else ["!disabled"])
+        if self.btn_stable is not None:
+            self.btn_stable.state(["disabled"] if state in ("busy", "blocked") else ["!disabled"])
         if updater.is_git_clone():
             g = git or {}
             text = "Installed launcher: git clone" + (f", {g['branch']} @ {g['head']}" if g else "")
