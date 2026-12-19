@@ -14,6 +14,7 @@ How the labelling gets into E-Sys
 """
 import datetime
 import functools
+import hashlib
 import json
 import os
 import re
@@ -378,6 +379,39 @@ def wizard_classpath(esys_dir, spec):
     return [jars[0]], True
 
 
+# E-Sys color theme (esys/theme.js) switches E-Sys's look with FlatLaf. E-Sys 25.x and 26.x ship it
+# (lib\3rd-party\flatlaf-*.jar); older ones (3.x, 22.x, 24.x) don't, so the launcher's own copy
+# (lib\flatlaf, FormDev's FlatLaf 3.5.2, Apache License 2.0) is put at the end of their classpath.
+FLATLAF_DIR = os.path.join(config.ROOT, "lib", "flatlaf")
+FLATLAF_JAR = re.compile(r"^flatlaf-\d[\w.\-]*\.jar$", re.I)
+FLATLAF_SHA256 = {"flatlaf-3.5.2.jar": "5eca889c0da57ea0278c41f270929c7354e4348cb5f6956db417afa6d86a9253"}
+
+
+def esys_has_flatlaf(esys_dir):
+    lib = os.path.join(esys_dir, "lib")
+    for current, dirs, files in os.walk(lib):
+        dirs[:] = [n for n in dirs if n.lower() not in ("jre", "data", "workspace", "logs")]
+        if any(FLATLAF_JAR.match(n) for n in files):
+            return True
+    return False
+
+
+def flatlaf_classpath(esys_dir):
+    """[] when this E-Sys has FlatLaf itself; else the launcher's checked copy (or [] if it's missing or changed)."""
+    if esys_has_flatlaf(esys_dir):
+        return []
+    out = []
+    for name, sha in FLATLAF_SHA256.items():
+        path = os.path.join(FLATLAF_DIR, name)
+        try:
+            with open(path, "rb") as f:
+                if hashlib.sha256(f.read()).hexdigest() == sha:
+                    out.append(path)
+        except OSError:
+            pass
+    return out
+
+
 def builtin_spec(esys_dir):
     props = config.esys_properties({"esys_dir": esys_dir})
     cacerts = os.path.join(esys_dir, "jre", "lib", "security", "cacerts")
@@ -655,12 +689,15 @@ def launch_command(cfg, spec=None):
     if wizard_cp:
         print(f"NOTE storage info: added {wizard_cp[0]} to E-Sys's classpath")
     props.append(f"-Docm.speicherInfo={'1' if wizard else '0'}")
+    flatlaf_cp = flatlaf_classpath(d)                     # E-Sys color theme on E-Sys without FlatLaf
+    if flatlaf_cp:
+        print(f"NOTE color theme: added {flatlaf_cp[0]} to E-Sys's classpath")
     # the launcher's start screen (esys/splash.js) as Java's first picture; until it has made one, E-Sys's own
     # (splash.js covers it and closes it as soon as it runs)
     splash = launcher_splash(p.workspace, esys_version(d)) or splash_image(spec, d)
     splash_args = [f"-splash:{splash}"] if splash else []
     return [javaw] + vm_options(cfg, spec) + props + [
-        "-cp", ";".join(extra_cp + swt_cp + spec["classpath"] + wizard_cp)] + splash_args + [
+        "-cp", ";".join(extra_cp + swt_cp + spec["classpath"] + wizard_cp + flatlaf_cp)] + splash_args + [
         shell, os.path.join(config.ESYS_SCRIPTS, "bootstrap.js")]
 
 

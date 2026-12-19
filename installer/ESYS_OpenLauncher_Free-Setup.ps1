@@ -14,7 +14,7 @@ $Langs = @('en', 'ko', 'ja', 'zh', 'es', 'fr', 'ru', 'de')
 $Texts = @{
     TitleInstall = @('ESYS_OpenLauncher_Free Setup', 'ESYS_OpenLauncher_Free 설치', 'ESYS_OpenLauncher_Free セットアップ', 'ESYS_OpenLauncher_Free 安装', 'Instalación de ESYS_OpenLauncher_Free', "Installation d'ESYS_OpenLauncher_Free", 'Установка ESYS_OpenLauncher_Free', 'ESYS_OpenLauncher_Free installieren')
     TitleUpdate = @('ESYS_OpenLauncher_Free Update', 'ESYS_OpenLauncher_Free 업데이트', 'ESYS_OpenLauncher_Free アップデート', 'ESYS_OpenLauncher_Free 更新', 'Actualización de ESYS_OpenLauncher_Free', "Mise à jour d'ESYS_OpenLauncher_Free", 'Обновление ESYS_OpenLauncher_Free', 'ESYS_OpenLauncher_Free aktualisieren')
-    Intro = @('Free, open-source launcher for BMW E-Sys. Setup downloads the latest version from GitHub.', 'BMW E-Sys용 무료 오픈 소스 런처입니다. GitHub에서 최신 버전을 받아 설치합니다.', 'BMW E-Sys 用の無料オープンソース ランチャーです。GitHub から最新版をダウンロードしてインストールします。', '适用于 BMW E-Sys 的免费开源启动器。安装程序会从 GitHub 下载最新版本。', 'Lanzador gratuito y de código abierto para BMW E-Sys. El instalador descarga la última versión desde GitHub.', "Lanceur gratuit et open source pour BMW E-Sys. L'installation télécharge la dernière version depuis GitHub.", 'Бесплатный лаунчер с открытым исходным кодом для BMW E-Sys. Установщик загружает последнюю версию с GitHub.', 'Kostenloser Open-Source-Launcher für BMW E-Sys. Setup lädt die neueste Version von GitHub herunter.')
+    Intro = @('Free, open-source launcher for BMW E-Sys. Setup downloads and installs the latest version.', 'BMW E-Sys용 무료 오픈 소스 런처입니다. 최신 버전을 받아 설치합니다.', 'BMW E-Sys 用の無料オープンソース ランチャーです。最新版をダウンロードしてインストールします。', '适用于 BMW E-Sys 的免费开源启动器。安装程序会下载并安装最新版本。', 'Lanzador gratuito y de código abierto para BMW E-Sys. El instalador descarga e instala la última versión.', 'Lanceur gratuit et open source pour BMW E-Sys. L''installation télécharge et installe la dernière version.', 'Бесплатный лаунчер с открытым исходным кодом для BMW E-Sys. Установщик загружает и устанавливает последнюю версию.', 'Kostenloser Open-Source-Launcher für BMW E-Sys. Setup lädt die neueste Version herunter und installiert sie.')
     IntroUpdate = @('Installing the new version. Your workspace and settings are kept.', '새 버전을 받아 설치하고 있습니다. 작업 폴더와 설정은 그대로 유지됩니다.', '新しいバージョンをインストールしています。作業フォルダーと設定はそのまま残ります。', '正在安装新版本。工作文件夹和设置将保留。', 'Instalando la nueva versión. Se conservan tu carpeta de trabajo y tus ajustes.', 'Installation de la nouvelle version. Votre dossier de travail et vos réglages sont conservés.', 'Устанавливается новая версия. Рабочая папка и настройки сохраняются.', 'Die neue Version wird installiert. Arbeitsordner und Einstellungen bleiben erhalten.')
     Folder = @('Install folder', '설치 폴더', 'インストール先フォルダー', '安装文件夹', 'Carpeta de instalación', "Dossier d'installation", 'Папка установки', 'Installationsordner')
     Browse = @('Browse...', '찾아보기...', '参照...', '浏览...', 'Examinar...', 'Parcourir...', 'Обзор...', 'Durchsuchen...')
@@ -55,23 +55,23 @@ $Texts = @{
     ErrPyExit = @('The Python 3.15.3 installer returned exit code {0}.', 'Python 3.15.3 설치 프로그램이 종료 코드 {0}를 반환했습니다.', 'Python 3.15.3 インストーラーが終了コード {0} を返しました。', 'Python 3.15.3 安装程序返回退出代码 {0}。', 'El instalador de Python 3.15.3 devolvió el código {0}.', "Le programme d'installation de Python 3.15.3 a renvoyé le code {0}.", 'Установщик Python 3.15.3 вернул код {0}.', 'Das Python-3.15.3-Installationsprogramm meldete Code {0}.')
     ErrPyAuto = @('Python 3.15 could not be installed automatically: {0}', 'Python 3.15을 자동으로 설치하지 못했습니다: {0}', 'Python 3.15 を自動でインストールできませんでした: {0}', '无法自动安装 Python 3.15: {0}', 'No se pudo instalar Python 3.15 automáticamente: {0}', "Impossible d'installer Python 3.15 automatiquement : {0}", 'Не удалось автоматически установить Python 3.15: {0}', 'Python 3.15 konnte nicht automatisch installiert werden: {0}')
     ErrPyRequired = @('Python 3.15 with tkinter is required, but it could not be found.', 'tkinter가 포함된 Python 3.15가 필요하지만 찾지 못했습니다.', 'tkinter を含む Python 3.15 が必要ですが、見つかりませんでした。', '需要带 tkinter 的 Python 3.15，但未找到。', 'Se necesita Python 3.15 con tkinter, pero no se encontró.', 'Python 3.15 avec tkinter est requis, mais il est introuvable.', 'Нужен Python 3.15 с tkinter, но он не найден.', 'Python 3.15 mit tkinter wird benötigt, wurde aber nicht gefunden.')
-    ApiLimit = @("GitHub's API limit for this network is used up for now: downloading without the API.", 'GitHub API 사용 한도가 이 네트워크에서 소진되어, API 없이 다운로드합니다.', 'このネットワークの GitHub API 制限に達したため、API を使わずにダウンロードします。', '此网络的 GitHub API 限额已用完，改为不经 API 下载。', 'Se agotó el límite de la API de GitHub para esta red: se descarga sin la API.', "La limite de l'API GitHub est atteinte pour ce réseau : téléchargement sans l'API.", 'Лимит GitHub API для этой сети исчерпан: загрузка без API.', 'Das GitHub-API-Limit für dieses Netzwerk ist aufgebraucht: Download ohne API.')
-    GhCheck = @('Checking the GitHub repository...', 'GitHub 저장소 확인 중...', 'GitHub リポジトリを確認しています...', '正在检查 GitHub 仓库...', 'Comprobando el repositorio de GitHub...', 'Vérification du dépôt GitHub...', 'Проверка репозитория GitHub...', 'GitHub-Repository wird geprüft...')
-    Err401 = @('GitHub refused the request (authentication error). Try again later.', 'GitHub API 요청이 인증 오류로 거부되었습니다. 잠시 후 다시 시도하세요.', 'GitHub が認証エラーで要求を拒否しました。しばらくしてから再試行してください。', 'GitHub 因身份验证错误拒绝了请求。请稍后重试。', 'GitHub rechazó la solicitud (error de autenticación). Inténtalo más tarde.', "GitHub a refusé la requête (erreur d'authentification). Réessayez plus tard.", 'GitHub отклонил запрос (ошибка аутентификации). Повторите попытку позже.', 'GitHub hat die Anfrage abgelehnt (Authentifizierungsfehler). Bitte später erneut versuchen.')
-    Err403 = @('GitHub access is limited right now. Try again later or check the network connection.', 'GitHub API 접근이 제한되었습니다. 잠시 후 다시 시도하거나 네트워크 연결을 확인하세요.', 'GitHub へのアクセスが制限されています。しばらくしてから再試行するか、ネットワーク接続を確認してください。', 'GitHub 访问受限。请稍后重试或检查网络连接。', 'El acceso a GitHub está limitado. Inténtalo más tarde o revisa la conexión de red.', "L'accès à GitHub est limité. Réessayez plus tard ou vérifiez la connexion réseau.", 'Доступ к GitHub ограничен. Повторите позже или проверьте подключение к сети.', 'Der Zugriff auf GitHub ist begrenzt. Später erneut versuchen oder Netzwerkverbindung prüfen.')
+    ApiLimit = @('The update server''s request limit for this network is used up for now: downloading another way.', '이 네트워크의 업데이트 서버 요청 한도가 소진되어 다른 방법으로 다운로드합니다.', 'このネットワークの更新サーバーの要求上限に達したため、別の方法でダウンロードします。', '此网络的更新服务器请求限额已用完，改用其他方式下载。', 'Se agotó el límite de solicitudes del servidor de actualizaciones para esta red: se descarga de otra forma.', 'La limite de requêtes du serveur de mise à jour est atteinte pour ce réseau : téléchargement par un autre moyen.', 'Лимит запросов к серверу обновлений для этой сети исчерпан: загрузка другим способом.', 'Das Anfragelimit des Update-Servers für dieses Netzwerk ist aufgebraucht: Download auf anderem Weg.')
+    GhCheck = @('Checking for the latest version...', '최신 버전 확인 중...', '最新バージョンを確認しています...', '正在检查最新版本...', 'Buscando la última versión...', 'Recherche de la dernière version...', 'Проверка последней версии...', 'Neueste Version wird geprüft...')
+    Err401 = @('The update server refused the request (authentication error). Try again later.', '업데이트 서버가 인증 오류로 요청을 거부했습니다. 잠시 후 다시 시도하세요.', '更新サーバーが認証エラーで要求を拒否しました。しばらくしてから再試行してください。', '更新服务器因身份验证错误拒绝了请求。请稍后重试。', 'El servidor de actualizaciones rechazó la solicitud (error de autenticación). Inténtalo más tarde.', 'Le serveur de mise à jour a refusé la requête (erreur d''authentification). Réessayez plus tard.', 'Сервер обновлений отклонил запрос (ошибка аутентификации). Повторите попытку позже.', 'Der Update-Server hat die Anfrage abgelehnt (Authentifizierungsfehler). Bitte später erneut versuchen.')
+    Err403 = @('Access to the update server is limited right now. Try again later or check the network connection.', '업데이트 서버 접근이 제한되었습니다. 잠시 후 다시 시도하거나 네트워크 연결을 확인하세요.', '更新サーバーへのアクセスが制限されています。しばらくしてから再試行するか、ネットワーク接続を確認してください。', '更新服务器访问受限。请稍后重试或检查网络连接。', 'El acceso al servidor de actualizaciones está limitado. Inténtalo más tarde o revisa la conexión de red.', 'L''accès au serveur de mise à jour est limité. Réessayez plus tard ou vérifiez la connexion réseau.', 'Доступ к серверу обновлений ограничен. Повторите позже или проверьте подключение к сети.', 'Der Zugriff auf den Update-Server ist begrenzt. Später erneut versuchen oder Netzwerkverbindung prüfen.')
     Err404 = @('The repository was not found. Check the repository address.', '저장소를 찾을 수 없습니다. 저장소 주소를 확인하세요.', 'リポジトリが見つかりません。リポジトリのアドレスを確認してください。', '找不到仓库。请检查仓库地址。', 'No se encontró el repositorio. Comprueba la dirección.', 'Dépôt introuvable. Vérifiez son adresse.', 'Репозиторий не найден. Проверьте адрес.', 'Repository nicht gefunden. Bitte Adresse prüfen.')
-    ErrRepo = @('Could not reach the GitHub repository. Check the network connection. {0}', 'GitHub 저장소에 연결하지 못했습니다. 네트워크 연결을 확인하세요. {0}', 'GitHub リポジトリに接続できませんでした。ネットワーク接続を確認してください。{0}', '无法连接 GitHub 仓库。请检查网络连接。{0}', 'No se pudo conectar con el repositorio de GitHub. Revisa la conexión de red. {0}', 'Impossible de joindre le dépôt GitHub. Vérifiez la connexion réseau. {0}', 'Не удалось подключиться к репозиторию GitHub. Проверьте подключение к сети. {0}', 'GitHub-Repository nicht erreichbar. Bitte Netzwerkverbindung prüfen. {0}')
+    ErrRepo = @('Could not reach the update server. Check the network connection. {0}', '업데이트 서버에 연결하지 못했습니다. 네트워크 연결을 확인하세요. {0}', '更新サーバーに接続できませんでした。ネットワーク接続を確認してください。{0}', '无法连接更新服务器。请检查网络连接。{0}', 'No se pudo conectar con el servidor de actualizaciones. Revisa la conexión de red. {0}', 'Impossible de joindre le serveur de mise à jour. Vérifiez la connexion réseau. {0}', 'Не удалось подключиться к серверу обновлений. Проверьте подключение к сети. {0}', 'Update-Server nicht erreichbar. Bitte Netzwerkverbindung prüfen. {0}')
     UseZip = @('Using the given ZIP file.', '지정한 ZIP 파일을 사용합니다.', '指定された ZIP ファイルを使用します。', '使用指定的 ZIP 文件。', 'Usando el archivo ZIP indicado.', 'Utilisation du fichier ZIP indiqué.', 'Используется указанный ZIP-файл.', 'Die angegebene ZIP-Datei wird verwendet.')
     ErrBranch = @('This update branch is not allowed.', '허용되지 않은 업데이트 브랜치입니다.', '許可されていない更新ブランチです。', '不允许的更新分支。', 'Esta rama de actualización no está permitida.', "Cette branche de mise à jour n'est pas autorisée.", 'Эта ветка обновления не разрешена.', 'Dieser Update-Branch ist nicht erlaubt.')
-    ErrSha = @('The GitHub commit ID is not valid.', 'GitHub 커밋 SHA 형식이 올바르지 않습니다.', 'GitHub のコミット ID が正しくありません。', 'GitHub 提交 ID 无效。', 'El ID de commit de GitHub no es válido.', "L'identifiant de commit GitHub n'est pas valide.", 'Недопустимый идентификатор коммита GitHub.', 'Die GitHub-Commit-ID ist ungültig.')
-    DlCommit = @('Downloading GitHub commit {0}...', 'GitHub 커밋 {0} 다운로드 중...', 'GitHub コミット {0} をダウンロードしています...', '正在下载 GitHub 提交 {0}...', 'Descargando el commit {0} de GitHub...', 'Téléchargement du commit GitHub {0}...', 'Загрузка коммита GitHub {0}...', 'GitHub-Commit {0} wird heruntergeladen...')
+    ErrSha = @('The version ID is not valid.', '버전 ID 형식이 올바르지 않습니다.', 'バージョン ID が正しくありません。', '版本 ID 无效。', 'El ID de versión no es válido.', 'L''identifiant de version n''est pas valide.', 'Недопустимый идентификатор версии.', 'Die Versions-ID ist ungültig.')
+    DlCommit = @('Downloading version {0}...', '버전 {0} 다운로드 중...', 'バージョン {0} をダウンロードしています...', '正在下载版本 {0}...', 'Descargando la versión {0}...', 'Téléchargement de la version {0}...', 'Загрузка версии {0}...', 'Version {0} wird heruntergeladen...')
     ErrTag = @('This version tag is not supported: {0}', '지원하지 않는 버전 태그입니다: {0}', 'サポートされていないバージョン タグです: {0}', '不支持的版本标签: {0}', 'Etiqueta de versión no compatible: {0}', 'Étiquette de version non prise en charge : {0}', 'Неподдерживаемый тег версии: {0}', 'Nicht unterstütztes Versions-Tag: {0}')
     DlTag = @('Downloading version {0}...', '{0} 버전을 다운로드합니다...', 'バージョン {0} をダウンロードしています...', '正在下载版本 {0}...', 'Descargando la versión {0}...', 'Téléchargement de la version {0}...', 'Загрузка версии {0}...', 'Version {0} wird heruntergeladen...')
-    ErrTagAccess = @('Could not reach the GitHub tag. Check the internet connection or GitHub API limits. {0}', 'GitHub 태그에 접근할 수 없습니다. 인터넷 연결 또는 GitHub API 제한을 확인하세요. {0}', 'GitHub のタグにアクセスできません。インターネット接続または GitHub API の制限を確認してください。{0}', '无法访问 GitHub 标签。请检查网络连接或 GitHub API 限制。{0}', 'No se pudo acceder a la etiqueta de GitHub. Revisa la conexión o los límites de la API de GitHub. {0}', "Impossible d'accéder à l'étiquette GitHub. Vérifiez la connexion ou les limites de l'API GitHub. {0}", 'Не удалось получить тег GitHub. Проверьте подключение или ограничения API GitHub. {0}', 'GitHub-Tag nicht erreichbar. Internetverbindung oder GitHub-API-Limits prüfen. {0}')
-    DlMain = @('Downloading the latest version from GitHub (main)...', 'GitHub main 브랜치의 최신 소스를 받는 중...', 'GitHub (main) から最新版をダウンロードしています...', '正在从 GitHub (main) 下载最新版本...', 'Descargando la última versión desde GitHub (main)...', 'Téléchargement de la dernière version depuis GitHub (main)...', 'Загрузка последней версии с GitHub (main)...', 'Neueste Version wird von GitHub (main) heruntergeladen...')
-    ErrMain = @('Could not reach the GitHub main branch. {0}', 'GitHub main 브랜치에 접근할 수 없습니다. {0}', 'GitHub の main ブランチにアクセスできません。{0}', '无法访问 GitHub main 分支。{0}', 'No se pudo acceder a la rama main de GitHub. {0}', "Impossible d'accéder à la branche main de GitHub. {0}", 'Не удалось получить ветку main на GitHub. {0}', 'GitHub-Branch main nicht erreichbar. {0}')
-    ErrMainSha = @('Could not read the latest GitHub commit.', 'GitHub 최신 커밋 정보를 확인하지 못했습니다.', 'GitHub の最新コミットを確認できませんでした。', '无法读取 GitHub 最新提交。', 'No se pudo leer el último commit de GitHub.', 'Impossible de lire le dernier commit GitHub.', 'Не удалось прочитать последний коммит GitHub.', 'Der neueste GitHub-Commit konnte nicht gelesen werden.')
-    ErrSmall = @('The source ZIP from GitHub is too small.', 'GitHub에서 받은 소스 ZIP 파일이 너무 작습니다.', 'GitHub から受け取ったソース ZIP が小さすぎます。', '从 GitHub 下载的源码 ZIP 太小。', 'El ZIP de código fuente de GitHub es demasiado pequeño.', 'Le ZIP source reçu de GitHub est trop petit.', 'ZIP-архив с GitHub слишком мал.', 'Das Quell-ZIP von GitHub ist zu klein.')
+    ErrTagAccess = @('Could not reach this version. Check the internet connection. {0}', '이 버전에 접근할 수 없습니다. 인터넷 연결을 확인하세요. {0}', 'このバージョンにアクセスできません。インターネット接続を確認してください。{0}', '无法获取此版本。请检查网络连接。{0}', 'No se pudo acceder a esta versión. Revisa la conexión a internet. {0}', 'Impossible d''accéder à cette version. Vérifiez la connexion internet. {0}', 'Не удалось получить эту версию. Проверьте подключение к интернету. {0}', 'Diese Version ist nicht erreichbar. Internetverbindung prüfen. {0}')
+    DlMain = @('Downloading the latest version...', '최신 버전을 받는 중...', '最新版をダウンロードしています...', '正在下载最新版本...', 'Descargando la última versión...', 'Téléchargement de la dernière version...', 'Загрузка последней версии...', 'Neueste Version wird heruntergeladen...')
+    ErrMain = @('Could not reach the latest version. {0}', '최신 버전에 접근할 수 없습니다. {0}', '最新版にアクセスできません。{0}', '无法获取最新版本。{0}', 'No se pudo acceder a la última versión. {0}', 'Impossible d''accéder à la dernière version. {0}', 'Не удалось получить последнюю версию. {0}', 'Neueste Version nicht erreichbar. {0}')
+    ErrMainSha = @('Could not read the latest version.', '최신 버전 정보를 확인하지 못했습니다.', '最新バージョンを確認できませんでした。', '无法读取最新版本。', 'No se pudo leer la última versión.', 'Impossible de lire la dernière version.', 'Не удалось прочитать последнюю версию.', 'Die neueste Version konnte nicht gelesen werden.')
+    ErrSmall = @('The downloaded ZIP is too small.', '받은 ZIP 파일이 너무 작습니다.', 'ダウンロードした ZIP が小さすぎます。', '下载的 ZIP 太小。', 'El ZIP descargado es demasiado pequeño.', 'Le ZIP téléchargé est trop petit.', 'Загруженный ZIP-архив слишком мал.', 'Das heruntergeladene ZIP ist zu klein.')
     DlDone = @('Download complete ({0:N1} MB)', '다운로드 완료 ({0:N1} MB)', 'ダウンロード完了 ({0:N1} MB)', '下载完成 ({0:N1} MB)', 'Descarga completa ({0:N1} MB)', 'Téléchargement terminé ({0:N1} Mo)', 'Загрузка завершена ({0:N1} МБ)', 'Download abgeschlossen ({0:N1} MB)')
     Extract = @('Extracting...', '압축을 푸는 중...', '展開しています...', '正在解压...', 'Descomprimiendo...', 'Extraction...', 'Распаковка...', 'Wird entpackt...')
     ErrMissingFile = @('{0} was not found in the downloaded ZIP.', '다운로드한 ZIP에서 {0}을(를) 찾지 못했습니다.', 'ダウンロードした ZIP に {0} が見つかりません。', '下载的 ZIP 中找不到 {0}。', 'No se encontró {0} en el ZIP descargado.', '{0} est introuvable dans le ZIP téléchargé.', 'В загруженном ZIP нет {0}.', '{0} wurde im heruntergeladenen ZIP nicht gefunden.')
@@ -177,14 +177,56 @@ $script:NewVersion = $null
 # Keep the window responsive between (and during) the long steps, and stop at the next step after Cancel.
 function Pump {
     if (-not $script:Form) { return }
+    if ($script:BarBusy) { Show-Bar }
     [System.Windows.Forms.Application]::DoEvents()
     if ($script:CancelRequested -and -not $script:NoCancel) { throw (L 'Cancelled') }
 }
+# The launcher's colors (ocm/ui_theme.py, "blue")
+function Rgb([string]$hex) { return [System.Drawing.ColorTranslator]::FromHtml($hex) }
+$script:Col = @{}
+if ($Gui) {
+    $script:Col = @{ bg = (Rgb '#0f1218'); card = (Rgb '#141a24'); card2 = (Rgb '#1c2330'); border = (Rgb '#263042')
+                     text = (Rgb '#eef2f8'); muted = (Rgb '#a3adbc'); faint = (Rgb '#697586'); accent = (Rgb '#2f7bff')
+                     accentHi = (Rgb '#4d8dff'); ok = (Rgb '#39c98a'); bad = (Rgb '#ff6b76'); log = (Rgb '#0b0e14') }
+}
+$script:BarValue = 0
+$script:BarBusy = $false
+$script:BarTick = 0
+# The bar: a track with a fill. Busy (a download): a short segment runs along the track, moved by Pump.
+function Show-Bar {
+    if (-not $script:Form) { return }
+    $w = $script:BarTrack.ClientSize.Width
+    if ($script:BarBusy) {
+        $seg = [int]($w * 0.22)
+        $script:BarTick = ($script:BarTick + [int](6 * $script:Scale)) % ($w + $seg)
+        $script:BarFill.SetBounds($script:BarTick - $seg, 0, $seg, $script:BarTrack.ClientSize.Height)
+    } else {
+        $script:BarFill.SetBounds(0, 0, [int]($w * $script:BarValue / 100), $script:BarTrack.ClientSize.Height)
+    }
+}
+function Set-BarBusy([bool]$busy) {
+    $script:BarBusy = $busy
+    $script:BarTick = 0
+    Show-Bar
+}
 function Set-Progress([int]$pct) {
     if (-not $script:Form) { return }
-    $script:Bar.Style = 'Continuous'
-    $script:Bar.Value = [Math]::Max(0, [Math]::Min(100, $pct))
+    $script:BarBusy = $false
+    $script:BarValue = [Math]::Max(0, [Math]::Min(100, $pct))
+    $script:Pct.Text = "$($script:BarValue)%"
+    Show-Bar
     Pump
+}
+# The end of a run: the top line, the bar and the percentage turn green (done) or red (failed).
+function Set-Outcome([bool]$ok) {
+    if (-not $script:Form) { return }
+    $c = if ($ok) { $script:Col.ok } else { $script:Col.bad }
+    $script:BarBusy = $false
+    if ($ok) { $script:BarValue = 100; $script:Pct.Text = [string][char]0x2713 } else { $script:Pct.Text = '!' }
+    $script:Pct.ForeColor = $c
+    $script:TopLine.BackColor = $c
+    $script:BarFill.BackColor = $c
+    Show-Bar
 }
 
 # The version line: this setup, the version in the install folder and the version being installed.
@@ -217,9 +259,9 @@ function Say($t, $c = 'Gray') {
         if ($line) {
             $script:LogBox.AppendText($line + "`r`n")
             $script:Status.Text = ($line -split "`n")[0]
-            $script:Status.ForeColor = if ($c -in @('Red')) { [System.Drawing.Color]::Firebrick }
-                                       elseif ($c -in @('Green')) { [System.Drawing.Color]::ForestGreen }
-                                       else { [System.Drawing.SystemColors]::ControlText }
+            $script:Status.ForeColor = if ($c -in @('Red')) { $script:Col.bad }
+                                       elseif ($c -in @('Green')) { $script:Col.ok }
+                                       else { $script:Col.text }
         }
         Pump
     }
@@ -242,7 +284,7 @@ function Save-Url([string]$Url, [string]$OutFile, $Headers) {
     $wc = New-Object System.Net.WebClient
     if ($Headers) { foreach ($k in $Headers.Keys) { $wc.Headers[$k] = $Headers[$k] } }
     $task = $wc.DownloadFileTaskAsync([Uri]$Url, $OutFile)
-    $script:Bar.Style = 'Marquee'
+    Set-BarBusy $true
     try {
         while (-not $task.IsCompleted) {
             try {
@@ -259,7 +301,7 @@ function Save-Url([string]$Url, [string]$OutFile, $Headers) {
         if ($task.IsCanceled) { throw (L 'Cancelled') }
     } finally {
         $wc.Dispose()
-        $script:Bar.Style = 'Continuous'
+        Set-BarBusy $false
     }
 }
 
@@ -433,7 +475,7 @@ function Install-Python315 {
 # Returns @{ Dir; Version; Pyw }. Throws on any error (the window shows it, the console trap logs it).
 function Invoke-Setup([string]$dir, [bool]$MakeShortcuts) {
     Say ((L 'LogHeader') -f $SetupVersion) 'Cyan'
-    Say ((L 'LogRepo') -f $RepoUrl)
+    Write-Host ((L 'LogRepo') -f $RepoUrl)      # log file only: the window doesn't name the host
     Say ((L 'LogFolder') -f $dir)
     Set-Progress 3
     if (Test-Path (Join-Path $dir '.git')) { Fail (L 'ErrGit') }
@@ -727,58 +769,123 @@ function Show-SetupWindow {
     $form.StartPosition = 'CenterScreen'
     $H = if ($update) { 410 } else { 510 }
     $form.ClientSize = (Z 640 $H)
-    $form.BackColor = [System.Drawing.Color]::White
+    # not $C: PowerShell names ignore case, and the run's foreach ($c in ...) would replace it
+    $Pal = $script:Col
+    $form.BackColor = $Pal.bg
+    $form.ForeColor = $Pal.text
     try {
         $iconPath = Join-Path $default 'assets\openlauncher.ico'
         if (Test-Path -LiteralPath $iconPath) { $form.Icon = New-Object System.Drawing.Icon($iconPath) }
     } catch { }
+    # a dark title bar, like the launcher's (Windows 10 2004 and later; older Windows keep their own)
+    $form.Add_HandleCreated({
+        try {
+            Add-Type -Namespace OcmSetup -Name Dwm -MemberDefinition '[DllImport("dwmapi.dll")] public static extern int DwmSetWindowAttribute(IntPtr h, int a, ref int v, int s);'
+            $on = 1
+            if ([OcmSetup.Dwm]::DwmSetWindowAttribute($this.Handle, 20, [ref]$on, 4) -ne 0) {
+                [void][OcmSetup.Dwm]::DwmSetWindowAttribute($this.Handle, 19, [ref]$on, 4)
+            }
+        } catch { }
+    })
+    function New-FlatButton([string]$text, [bool]$primary) {
+        $b = New-Object System.Windows.Forms.Button
+        $b.Text = $text
+        $b.FlatStyle = 'Flat'
+        $b.UseVisualStyleBackColor = $false
+        $b.Cursor = [System.Windows.Forms.Cursors]::Hand
+        if ($primary) {
+            $b.BackColor = $Pal.accent; $b.ForeColor = [System.Drawing.Color]::White
+            $b.FlatAppearance.BorderColor = $Pal.accent
+            $b.FlatAppearance.MouseOverBackColor = $Pal.accentHi
+            $b.Font = New-Object System.Drawing.Font($fontName, 9, [System.Drawing.FontStyle]::Bold)
+        } else {
+            $b.BackColor = $Pal.card2; $b.ForeColor = $Pal.muted
+            $b.FlatAppearance.BorderColor = $Pal.border
+            $b.FlatAppearance.MouseOverBackColor = $Pal.border
+        }
+        return $b
+    }
 
+    # the header card: a blue line on top, the E tile, the title, the intro, the versions and the percentage
+    $topLine = New-Object System.Windows.Forms.Panel
+    $topLine.BackColor = $Pal.accent
+    $topLine.Location = (P 16 14)
+    $topLine.Size = (Z 608 3)
+    $form.Controls.Add($topLine)
+    $head = New-Object System.Windows.Forms.Panel
+    $head.BackColor = $Pal.card
+    $head.Location = (P 16 17)
+    $head.Size = (Z 608 96)
+    $form.Controls.Add($head)
+    $tile = New-Object System.Windows.Forms.Label
+    $tile.Text = 'E'
+    $tile.TextAlign = 'MiddleCenter'
+    $tile.BackColor = $Pal.card2
+    $tile.ForeColor = $Pal.accentHi
+    $tile.Font = New-Object System.Drawing.Font('Segoe UI', 24, [System.Drawing.FontStyle]::Bold)
+    $tile.Location = (P 14 18)
+    $tile.Size = (Z 58 58)
+    $head.Controls.Add($tile)
     $title = New-Object System.Windows.Forms.Label
     $title.Text = $heading
-    $title.Font = New-Object System.Drawing.Font($fontName, 15, [System.Drawing.FontStyle]::Bold)
-    $title.Location = (P 24 18)
-    $title.Size = (Z 592 34)
+    $title.ForeColor = $Pal.text
+    $title.Font = New-Object System.Drawing.Font($fontName, 14, [System.Drawing.FontStyle]::Bold)
+    $title.Location = (P 86 12)
+    $title.Size = (Z 400 30)
     $title.AutoEllipsis = $true
-    $form.Controls.Add($title)
+    $head.Controls.Add($title)
     $intro = New-Object System.Windows.Forms.Label
     $intro.Text = if ($update) { L 'IntroUpdate' } else { L 'Intro' }
-    $intro.ForeColor = [System.Drawing.Color]::DimGray
-    $intro.Location = (P 26 56)
-    $intro.Size = (Z 590 40)
-    $form.Controls.Add($intro)
+    $intro.ForeColor = $Pal.muted
+    $intro.Location = (P 88 42)
+    $intro.Size = (Z 506 30)
+    $head.Controls.Add($intro)
     $verLabel = New-Object System.Windows.Forms.Label
-    $verLabel.ForeColor = [System.Drawing.Color]::FromArgb(0, 90, 158)
-    $verLabel.Location = (P 26 100)
-    $verLabel.Size = (Z 590 22)
+    $verLabel.ForeColor = $Pal.accentHi
+    $verLabel.Font = New-Object System.Drawing.Font($fontName, 9, [System.Drawing.FontStyle]::Bold)
+    $verLabel.Location = (P 88 72)
+    $verLabel.Size = (Z 506 20)
     $verLabel.AutoEllipsis = $true
-    $form.Controls.Add($verLabel)
+    $head.Controls.Add($verLabel)
+    $pct = New-Object System.Windows.Forms.Label
+    $pct.Text = ''
+    $pct.TextAlign = 'TopRight'
+    $pct.ForeColor = $Pal.accentHi
+    $pct.Font = New-Object System.Drawing.Font('Segoe UI', 17, [System.Drawing.FontStyle]::Bold)
+    $pct.Location = (P 488 8)
+    $pct.Size = (Z 108 34)
+    $head.Controls.Add($pct)
+    $pct.BringToFront()
     $script:VerLabel = $verLabel
     $script:InstalledVersion = Get-InstalledVersion $default
     $script:NewVersion = $env:OCM_SETUP_TAG
     Update-VersionLine
 
-    $y = 132
+    $y = 128
     $folderBox = $null; $shortcutBox = $null; $launchBox = $null; $browse = $null
     if (-not $update) {
         $folderLabel = New-Object System.Windows.Forms.Label
         $folderLabel.Text = L 'Folder'
+        $folderLabel.ForeColor = $Pal.muted
         $folderLabel.Font = New-Object System.Drawing.Font($fontName, 9, [System.Drawing.FontStyle]::Bold)
-        $folderLabel.Location = (P 24 $y)
+        $folderLabel.Location = (P 16 $y)
         $folderLabel.AutoSize = $true
         $form.Controls.Add($folderLabel)
         $folderBox = New-Object System.Windows.Forms.TextBox
         $folderBox.Text = $default
-        $folderBox.Location = (P 24 ($y + 24))
-        $folderBox.Size = (Z 462 26)
+        $folderBox.BorderStyle = 'FixedSingle'
+        $folderBox.BackColor = $Pal.card2
+        $folderBox.ForeColor = $Pal.text
+        $folderBox.Location = (P 16 ($y + 24))
+        $folderBox.Size = (Z 470 26)
         $folderBox.Add_TextChanged({
             $script:InstalledVersion = Get-InstalledVersion $folderBox.Text.Trim()
             Update-VersionLine
         })
         $form.Controls.Add($folderBox)
-        $browse = New-Object System.Windows.Forms.Button
-        $browse.Text = L 'Browse'
+        $browse = New-FlatButton (L 'Browse') $false
         $browse.Location = (P 494 ($y + 22))
-        $browse.Size = (Z 122 29)
+        $browse.Size = (Z 130 29)
         $browse.Add_Click({
             $dlg = New-Object System.Windows.Forms.FolderBrowserDialog
             $dlg.Description = L 'PickFolder'
@@ -795,65 +902,75 @@ function Show-SetupWindow {
         $form.Controls.Add($browse)
         $shortcutBox = New-Object System.Windows.Forms.CheckBox
         $shortcutBox.Text = L 'Shortcuts'
+        $shortcutBox.ForeColor = $Pal.text
+        $shortcutBox.FlatStyle = 'Flat'
         $shortcutBox.Checked = $env:OCM_SETUP_NO_SHORTCUTS -ne '1'
-        $shortcutBox.Location = (P 26 ($y + 62))
+        $shortcutBox.Location = (P 18 ($y + 62))
         $shortcutBox.AutoSize = $true
         $form.Controls.Add($shortcutBox)
         $launchBox = New-Object System.Windows.Forms.CheckBox
         $launchBox.Text = L 'Launch'
+        $launchBox.ForeColor = $Pal.text
+        $launchBox.FlatStyle = 'Flat'
         $launchBox.Checked = $env:OCM_SETUP_NO_LAUNCH -ne '1'
-        $launchBox.Location = (P 26 ($y + 88))
+        $launchBox.Location = (P 18 ($y + 88))
         $launchBox.AutoSize = $true
         $form.Controls.Add($launchBox)
         $y += 124
     }
 
-    $bar = New-Object System.Windows.Forms.ProgressBar
-    $bar.Location = (P 24 $y)
-    $bar.Size = (Z 592 20)
-    $bar.Minimum = 0; $bar.Maximum = 100; $bar.MarqueeAnimationSpeed = 30
-    $form.Controls.Add($bar)
+    # the bar: a thin track and its fill (Set-Progress, Set-BarBusy, Set-Outcome)
+    $barTrack = New-Object System.Windows.Forms.Panel
+    $barTrack.BackColor = $Pal.card2
+    $barTrack.Location = (P 16 $y)
+    $barTrack.Size = (Z 608 6)
+    $form.Controls.Add($barTrack)
+    $barFill = New-Object System.Windows.Forms.Panel
+    $barFill.BackColor = $Pal.accent
+    $barFill.SetBounds(0, 0, 0, $barTrack.ClientSize.Height)
+    $barTrack.Controls.Add($barFill)
     $status = New-Object System.Windows.Forms.Label
     $status.Text = if ($update) { '' } else { L 'Ready' }
-    $status.Location = (P 24 ($y + 26))
-    $status.Size = (Z 592 22)
+    $status.ForeColor = $Pal.text
+    $status.Location = (P 16 ($y + 14))
+    $status.Size = (Z 608 22)
     $status.AutoEllipsis = $true
     $form.Controls.Add($status)
     $logBox = New-Object System.Windows.Forms.TextBox
     $logBox.Multiline = $true
     $logBox.ReadOnly = $true
     $logBox.ScrollBars = 'Vertical'
-    $logBox.BackColor = [System.Drawing.Color]::FromArgb(248, 248, 248)
+    $logBox.BorderStyle = 'FixedSingle'
+    $logBox.BackColor = $Pal.log
+    $logBox.ForeColor = $Pal.muted
     # Consolas has no CJK glyphs: Korean, Japanese and Chinese logs use the window's font
     $logFont = if ($Langs[$LangIdx] -in @('ko', 'ja', 'zh')) { $fontName } else { 'Consolas' }
     $logBox.Font = New-Object System.Drawing.Font($logFont, 8.5)
-    $logBox.Location = (P 24 ($y + 52))
-    $logBox.Size = (Z 592 ($H - $y - 52 - 58))
+    $logBox.Location = (P 16 ($y + 42))
+    $logBox.Size = (Z 608 ($H - $y - 42 - 58))
     $form.Controls.Add($logBox)
 
     $btnY = $H - 44
-    $openLog = New-Object System.Windows.Forms.Button
-    $openLog.Text = L 'OpenLog'
-    $openLog.Location = (P 24 $btnY)
+    $openLog = New-FlatButton (L 'OpenLog') $false
+    $openLog.Location = (P 16 $btnY)
     $openLog.Size = (Z 140 30)
     $openLog.Visible = $false
     $openLog.Add_Click({ if (Test-Path -LiteralPath $SetupLog) { Start-Process notepad.exe -ArgumentList ('"' + $SetupLog + '"') } })
     $form.Controls.Add($openLog)
-    $install = New-Object System.Windows.Forms.Button
-    $install.Text = L 'Install'
-    $install.Location = (P 364 $btnY)
-    $install.Size = (Z 122 30)
+    $install = New-FlatButton (L 'Install') $true
+    $install.Location = (P 356 $btnY)
+    $install.Size = (Z 130 30)
     $install.Visible = -not $update
     $form.Controls.Add($install)
-    $close = New-Object System.Windows.Forms.Button
-    $close.Text = L 'Cancel'
+    $close = New-FlatButton (L 'Cancel') $false
     $close.Location = (P 494 $btnY)
-    $close.Size = (Z 122 30)
+    $close.Size = (Z 130 30)
     $close.Add_Click({ $form.Close() })
     $form.Controls.Add($close)
     $form.AcceptButton = $install
 
-    $script:Form = $form; $script:Bar = $bar; $script:Status = $status; $script:LogBox = $logBox
+    $script:Form = $form; $script:BarTrack = $barTrack; $script:BarFill = $barFill; $script:Pct = $pct
+    $script:TopLine = $topLine; $script:Status = $status; $script:LogBox = $logBox
     $script:Failed = $false; $script:Result = $null
 
     $form.Add_FormClosing({
@@ -878,7 +995,8 @@ function Show-SetupWindow {
         foreach ($c in @($folderBox, $browse, $shortcutBox, $launchBox, $install)) { if ($c) { $c.Enabled = $false } }
         $openLog.Visible = $false
         $logBox.Clear()
-        $status.ForeColor = [System.Drawing.SystemColors]::ControlText
+        $status.ForeColor = $Pal.text
+        $topLine.BackColor = $Pal.accent; $barFill.BackColor = $Pal.accent; $pct.ForeColor = $Pal.accentHi
         $makeShortcuts = if ($shortcutBox) { $shortcutBox.Checked } else { $env:OCM_SETUP_NO_SHORTCUTS -ne '1' }
         $launch = if ($launchBox) { $launchBox.Checked } else { $env:OCM_SETUP_NO_LAUNCH -ne '1' }
         $target = if ($folderBox) { $folderBox.Text.Trim() } else { $default }
@@ -886,7 +1004,8 @@ function Show-SetupWindow {
             $script:Result = Invoke-Setup ([IO.Path]::GetFullPath($target)) $makeShortcuts
             $script:Failed = $false
             $status.Text = if ($update) { L 'DoneUpdate' } else { L 'Done' }
-            $status.ForeColor = [System.Drawing.Color]::ForestGreen
+            $status.ForeColor = $Pal.ok
+            Set-Outcome $true
             Save-Snapshot '-2'
             if ($launch) {
                 $status.Text = $status.Text + ' ' + (L 'Starting')
@@ -907,8 +1026,8 @@ function Show-SetupWindow {
             Write-Host "$(L 'ErrPrefix') $msg" -ForegroundColor Red
             $logBox.AppendText("[" + (L 'Failed') + "] " + $msg + "`r`n")
             $status.Text = (L 'Failed') + ': ' + $msg
-            $status.ForeColor = [System.Drawing.Color]::Firebrick
-            $bar.Style = 'Continuous'
+            $status.ForeColor = $Pal.bad
+            Set-Outcome $false
             $openLog.Visible = $true
             Save-Snapshot '-2'
             if ($env:OCM_SETUP_SNAPSHOT) { $script:Installing = $false; $form.Close() }
@@ -920,11 +1039,16 @@ function Show-SetupWindow {
             $script:Installing = $false
             $close.Text = L 'Close'
             $close.Enabled = $true
+            if (-not $script:Failed) {           # done: Close becomes the main button
+                $close.BackColor = $Pal.accent; $close.ForeColor = [System.Drawing.Color]::White
+                $close.FlatAppearance.BorderColor = $Pal.accent; $close.FlatAppearance.MouseOverBackColor = $Pal.accentHi
+            }
         }
     }
     $install.Add_Click($run)
     $form.Add_Shown({
         $form.Activate()
+        if ($folderBox) { $folderBox.Select($folderBox.Text.Length, 0) }   # no highlighted path
         Save-Snapshot '-1'
         if ($update) {
             # an update starts by itself; a short delay lets the window draw first

@@ -30,9 +30,9 @@ Everything above ships with the repo, so a fresh install sees every shared name.
 BMW gives every chassis two codes, and they often look alike. They come from different BMW data and go in
 different places:
 
-- **Main series** groups the CAFDs and vehicle profiles a chassis uses. Set it under **Main series** in
-  ESYS_OpenLauncher_Free's Settings: value labels, the option codes behind each value (`wert_02 aktiv [SA5AC]`), are worked
-  out for it. Names don't depend on it.
+- **Main series** groups the CAFDs and vehicle profiles a chassis uses. E-Sys labels each CAFD you open for
+  the main series of the car you are connected to: value labels, the option codes behind each value
+  (`wert_02 aktiv [SA5AC]`), are worked out for it. **Build definitions** uses `"series"` in `config.json` (default `G020`). Names don't depend on it.
 - **E-Sys connection target** is what you select in E-Sys when connecting. It's the first part of the car's I-step
   (`S18A-26-11-520` → `S18A`).
 
@@ -78,18 +78,45 @@ It also includes a **BimmerCode Backup Editor**: edit parameters inside BimmerCo
 
 > ESYS_OpenLauncher_Free is not affiliated with BMW. Contributed files in `definitions\` come from their contributors. Coding a car is at your own risk.
 
-## Appearance
+## The launcher
 
-Choose the interface theme in **Settings → Appearance**. Changes apply immediately and are saved automatically:
+![ESYS_OpenLauncher_Free home: the E-Sys card with its version, Start E-Sys and the launch options as switches (name injection, labels on demand, additional utilities, FA / SVT auto-backup, clean boot), then status cards for psdzdata, E-Sys labels and the Backup Editor, and the BimmerCode, definitions and launcher cards](docs/images/launcher_home.png)
 
-- **System default** follows the Windows app light/dark preference.
-- **Light** for a bright workspace.
-- **Dark** for the default charcoal interface with ESYS red accents.
-- **Midnight** for a deep navy interface with blue accents.
-- **Graphite** for a neutral graphite interface with warm accents.
-- **Ocean** for a blue-green interface.
+- **Home:** the E-Sys version and folder with **Start E-Sys**. The launcher closes as soon as E-Sys starts. E-Sys
+  started from the launcher shows the launcher's own start screen and taskbar icon; started on its own, it looks as
+  it always did.
+- **Launch options** are switches, open on the first start; the launcher remembers whether you closed them.
+  **Clean boot** starts `E-Sys.bat` as-is, without any launcher feature, for troubleshooting.
+- **Status cards** for psdzdata, the E-Sys labels and the Backup Editor, and the **Launcher** card: the installed
+  version and, when there is one, the update.
 
-The interface follows the current ESYS_OpenLauncher_Free documentation layout: a compact navigation sidebar, a prominent E-Sys launch area, status cards, definitions and update panels.
+![ESYS_OpenLauncher_Free settings: the E-Sys card (folder, psdzdata, E-Sys language, window scale and color theme), cards for the workspace, BimmerCode backups, cheat sheets and ISTA DiagDocDb, the appearance swatches with the UI language, the chassis lookup and the advanced switches](docs/images/launcher_settings.png)
+
+**Settings** are saved as soon as you change them (`config.json`):
+
+- **E-Sys:** its folder, the psdzdata folder, E-Sys's language, and the **window scale and color theme** of the
+  E-Sys window (dark or light, with a red, blue, green, orange or purple accent). The color theme works on every
+  E-Sys version: E-Sys 3.x, 22.x and 24.x get the launcher's own copy of FlatLaf (`lib\flatlaf`, Apache 2.0).
+- **Folders:** the workspace, BimmerCode backups, your own cheat sheets and an ISTA DiagDocDb, as cards: green when
+  found, grey when not set, red when missing.
+- **Appearance:** the launcher's theme (Blue is the default; Carbon, Light, Midnight and more) and its language
+  (English, 한국어, 日本語, 中文, Español, Français, Русский, Deutsch). Tools inside E-Sys follow the same language.
+- **Chassis lookup:** pick a chassis code to see its E-Sys connection target and main series.
+- **Advanced:** export every CAFD version, try untested E-Sys versions, and E-Sys 26.x (Java 17) support.
+
+E-Sys 3.x, 22.x, 24.x, 25.x and 26.x are all supported: every tool below, the cheat sheet window, FA options,
+storage info and the SVT offline load work on each of them.
+
+<table>
+<tr>
+<td><img src="docs/images/setup.png" alt="ESYS_OpenLauncher_Free setup: one dark window with the install folder, shortcut and start options, a blue progress bar and the log"></td>
+<td><img src="docs/images/esys_splash.png" alt="The start screen E-Sys shows when it is started from ESYS_OpenLauncher_Free"></td>
+</tr>
+<tr>
+<td>Setup and updates: one window in the launcher's colors</td>
+<td>E-Sys's start screen when started from the launcher</td>
+</tr>
+</table>
 
 ## Requirements
 - Windows with **E-Sys** and its **psdzdata** (the psdzdata folder E-Sys is set up with)
@@ -103,14 +130,19 @@ The interface follows the current ESYS_OpenLauncher_Free documentation layout: a
    - downloads the latest release, verifies its SHA-256 checksum and installs it
    - creates **ESYS_OpenLauncher_Free** shortcuts on your Desktop and in the Start menu
 
-**Upgrading:** run setup again. Your `workspace\` and settings are kept. If the GitHub repository is private, sign in first with `gh auth login` (GitHub CLI) or Windows Git Credential Manager; the installer uses that existing login and does not save your token.
+**Offline setup:** each release can also be built as `ESYS_OpenLauncher_Free-Setup-vX.exe`, which installs without
+an internet connection (Python, the standalone Nashorn and FlatLaf are inside). Run it again on a PC where the
+launcher is installed to **reinstall, update or remove** it; it is also listed under *Apps* / *Programs and Features*.
+
+**Upgrading:** press **Update launcher** in the launcher, or run setup again. Your `workspace\` and settings are kept. If the GitHub repository is private, sign in first with `gh auth login` (GitHub CLI) or Windows Git Credential Manager; the installer uses that existing login and does not save your token.
 **Manual install:** extract `ESYS_OpenLauncher_Free.zip` from the release (or clone the repo) anywhere and double-click `OpenLauncher.bat`. ESYS_OpenLauncher_Free's **Desktop shortcut** button adds the icon shortcut.
-**Uninstall:** delete the install folder and the ESYS_OpenLauncher_Free shortcuts.
+**Uninstall:** *Apps* / *Programs and Features* → ESYS_OpenLauncher_Free, or run the setup EXE again and press
+**Remove**. A setup.bat install: delete the install folder and the ESYS_OpenLauncher_Free shortcuts.
 
 ## Quick start
 1. Open **ESYS_OpenLauncher_Free** (the shortcut, or `OpenLauncher.bat`).
-2. Check the **E-Sys folder** (found automatically if it's in the usual place) and the **Main series** of your car (`F030` for an F82, not the E-Sys target; the dropdown lists the chassis in each). Leave psdzdata empty to use the one E-Sys is set up with. Press **Save settings**.
-3. Pick your chassis in the **chassis lookup** in Settings to see its E-Sys connection target (`F020` for an F82, listed as `F20` in E-Sys). Press **Start E-Sys with ESYS_OpenLauncher_Free**, select the target in E-Sys when connecting, and open a CAFD. The tree shows names and labels without a full build.
+2. Check the **E-Sys folder** (found automatically if it's in the usual place) in Settings. Leave psdzdata empty to use the one E-Sys is set up with. Settings are saved as you change them.
+3. Pick your chassis in the **chassis lookup** in Settings to see its E-Sys connection target (`F020` for an F82, listed as `F20` in E-Sys). Press **Start E-Sys**, select the target in E-Sys when connecting, and open a CAFD. The tree shows names and labels without a full build.
    - The first start reads your psdzdata's FA→FP mapping once (about 20 seconds) so option codes like `SA5AC` show up.
    - A CAFD opened for the first time shows BMW's untrimmed names straight away. Within a few seconds its full definition is built in the background (every shared name, value labels from the coding rules, your `my_names.tsv`) and the tree updates by itself. Later opens are instant.
 4. You don't need **Build definitions**: E-Sys builds each CAFD's definition when you open it, and the **BimmerCode Backup Editor** builds definitions for just the CAFDs in your backups (usually under a minute). A full build (half an hour or more) is only for the command-line search tools.
@@ -120,7 +152,6 @@ Optional settings:
 | Setting | Use |
 |---|---|
 | **BimmerCode backups** folder | Your car's exact CAFD versions are always exported, and the Backup Editor can import the backups. |
-| **Reference vehicle** | Shortens labels to what matters for that vehicle class (series, market, LCI, engine). |
 | **Cheat sheets** folder | Extra FDL cheat-sheet XMLs you have (the public community sheets are already included). Imported locally only, never shared. |
 | **Export every CAFD version** | Exports all versions instead of the newest 3 plus the versions in your E-Sys SVT/CAF/NCD folders and your backups. |
 

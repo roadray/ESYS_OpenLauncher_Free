@@ -1,6 +1,7 @@
 // E-Sys color theme, chosen in ESYS_OpenLauncher_Free > Settings > E-Sys color theme (config.json "esys_theme").
 //
-// E-Sys 26.x draws its Swing window with FlatLaf (lib\3rd-party\flatlaf-*.jar) and picks Light or Dark once while it
+// E-Sys 25.x and 26.x draw their Swing window with FlatLaf (lib\3rd-party\flatlaf-*.jar; older E-Sys get the
+// launcher's own lib\flatlaf) and pick Light or Dark once while it
 // starts. FlatLaf can switch its look while the program runs, so the theme is applied to the open E-Sys window and
 // changed again whenever it is changed in the launcher: no restart. "" (E-Sys default) leaves E-Sys's own look alone;
 // choosing it after another theme puts E-Sys's own look back. Only the colors change, never E-Sys's data.
@@ -49,6 +50,8 @@
   function apply(name) {
     var UIManager = javax.swing.UIManager;
     var flat = h.cls("com.formdev.flatlaf.FlatLaf");
+    // E-Sys 3.x, 22.x and 24.x have no FlatLaf: the launcher adds its own (lib\flatlaf) when it starts E-Sys
+    if (!flat) throw "FlatLaf is not on E-Sys's classpath (start E-Sys from the launcher again)";
     if (original === null) {
       var laf = UIManager.getLookAndFeel();
       original = laf ? String(laf.getClass().getName()) : LIGHT;

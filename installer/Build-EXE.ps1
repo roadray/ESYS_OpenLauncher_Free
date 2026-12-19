@@ -149,6 +149,8 @@ print("Generated:", appicon.ICO)
 
     # the launcher's own Python files ship as plain files and load from _internal exactly like a source install
     $PyInstallerArgs += @('--add-data', ("$NashornDir;" + 'lib\nashorn'))
+    # FlatLaf for the E-Sys color theme on E-Sys versions without it (ocm/esys.py flatlaf_classpath)
+    $PyInstallerArgs += @('--add-data', ((Join-Path $Root 'lib\flatlaf') + ';' + 'lib\flatlaf'))
     $PyInstallerArgs += @('--add-data', ("$ModuleList;" + 'ocm'))
 
     foreach ($file in @('openlauncher.py', 'VERSION', 'definitions.json', 'config.example.json', 'LICENSE')) {
