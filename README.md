@@ -2,7 +2,7 @@
 
 **ESYS_OpenLauncher_Free** is a free, open-source launcher for BMW E-Sys. It restores readable coding names in F- and G-chassis CAFDs using your own psdzdata and community-maintained definitions, and adds a set of useful tools directly inside E-Sys.
 
-**Version:** `v0.9.11` · **Source / latest updates:** [GitHub main branch](https://github.com/roadray/ESYS_OpenLauncher_Free/tree/main) · **Releases:** [GitHub Releases](https://github.com/roadray/ESYS_OpenLauncher_Free/releases)
+**Version:** `v0.9.12` · **Source / latest updates:** [GitHub main branch](https://github.com/roadray/ESYS_OpenLauncher_Free/tree/main) · **Releases:** [GitHub Releases](https://github.com/roadray/ESYS_OpenLauncher_Free/releases)
 
 **v0.1.4 maintenance update:** preserves Java 9+ module-access options from the installed `E-Sys.bat` when launching newer E-Sys / Java runtimes. The setup PowerShell script is saved with a UTF-8 BOM for Windows PowerShell 5.1 Korean text, and setup errors now return a non-zero exit code.
 
@@ -421,6 +421,8 @@ Code: MIT ([LICENSE](LICENSE)). Names in `names\`: CC0 ([names/LICENSE](names/LI
 **v0.9.2:** The launcher's taskbar button (and Alt+Tab) shows the ESYS_OpenLauncher_Free icon instead of Python's: the window gets the icon itself (Tk only set its window class's icon).
 **v0.9.3:** Start E-Sys closes the launcher at once. An E-Sys started by the launcher shows the launcher icon and its own start screen (from the very first start: a still picture ships in assets); E-Sys started on its own keeps its icon and splash. New launcher start screen and rounded buttons that follow the theme.
 **v0.9.4:** The E-Sys start screen (when started by the launcher) reads "Copyright(C) ESYS_OpenLauncher_Free, powered by Edward".
+**v0.9.12:** Update launcher (and Try the preview / Back to stable) asks in the launcher's own window: no title bar, the blue top line, "Install the new version?", the installed and the new version as badges (the version number at a commit, not the commit code), the install folder, what is kept, and Later / Update. GitHub is gone from the launcher's texts: the Launcher card no longer lists the commit it would install, the status line shows the version number, and update errors say "update server". The window's height follows the page: it fits Home or Settings when the page opens and when a card gets taller or shorter, up to the screen's height; a size set by dragging the window's edge is kept until another page opens. The scrollbar keeps its place while hidden, so a page that just fits no longer shows and hides it in a loop (the page jumped up and down).
+
 **v0.9.11:** Setup and updates use one dark window in the launcher's blue look: a header card with a blue top line, the installed and new version and the percentage, a thin progress bar, a dark log, and green when done or red when it failed. Its texts no longer mention GitHub. The E-Sys color theme now works on E-Sys 3.x, 22.x and 24.x too: they have no FlatLaf of their own, so the launcher ships FlatLaf 3.5.2 (`lib\flatlaf`, Apache 2.0) and adds it when it starts them (the offline EXE includes it). The README has new screenshots of the launcher, setup, the start screen, the Cheat Sheet, FA options and Open Connection.
 
 **v0.9.10:** Every E-Sys version the launcher supports (3.x, 22.x, 24.x, 25.x, 26.x) counts as tested: Cheat Sheet and FA Apply work on all of them without "Try anyway". Home's Additional tools card lists FDL Cheat Address too.
