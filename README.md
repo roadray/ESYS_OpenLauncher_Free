@@ -227,6 +227,21 @@ E-Sys started by ESYS_OpenLauncher_Free has an **ESYS_OpenLauncher_Free** sectio
 - **Go to** selects the function in the FDL tree.
 - **Apply** sets the entry's values in the FDL editor through E-Sys's own edit path. A preset value is picked from the value list; a custom value is entered in the raw value field (`Werte=`), and E-Sys's parsed result is checked byte for byte. Only the NCD open in the editor changes, and E-Sys marks it as modified. Saving and coding stay with you, as usual. Steps that don't fit are skipped and listed.
 
+**FDL Cheat Address.** Make your own cheat sheet entry from an NCD.
+
+![FDL Cheat Address in E-Sys 26.10: a BDC_BODY3 NCD as a tree (group 3001 EnergyManager with each function's byte / mask = current value and its values), the chosen functions with their values on the right, and the OUTPUT with description, author, series and the cheat sheet XML, Copy and Save XML](docs/images/esys_fdl_cheat_address.png)
+
+- **NCD file → Load:** the CAFD as a tree like E-Sys's FDL Editor: CAF > Daten > group (`3001 EnergyManager, 4A`) >
+  function with its byte / mask and current value > its values, with **Search for** above it.
+- **Add** takes the selected functions (or a whole group); double-clicking a value adds the function with that value.
+  Pick or change each function's value in **Chosen functions**; **Remove** and **Clear** take them out again.
+- **OUTPUT** writes the cheat sheet XML as you go (`<cafd>` / `<code description>` / `<group>` /
+  `<function start end mask>value</function>`), with your description, author and series.
+  **Copy** puts it on the clipboard; **Save XML...** writes a cheat sheet file into your cheat sheets folder, which the
+  Cheat Sheet window reads.
+- Read-only for the NCD: it is never changed. The window follows the launcher's language; CAFD, function and value
+  names stay as the definition has them.
+
 **FA Helper.** A vehicle order (FA / VO) editor: options (SALAPA), HO-words and E-words as tick lists with their titles, checked as you edit.
 
 ![FA Helper in E-Sys: a G20 FA with two conflicts flagged in red (two sound systems, two transmissions) and Check CAFDs listing the CAFDs this psdzdata doesn't have](docs/images/fa_helper.png)
