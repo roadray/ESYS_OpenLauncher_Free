@@ -967,11 +967,12 @@
   }
   var swtQueued = false;
   // Target rows read "TargetSelector: Project=F001_26_03_550_V_004_000_000, VehicleInfo=F001"; we add the chassis
-  // that connect with that target: "... VehicleInfo=F001 // Series F01, F02, F03, F04, F07, RR4, RR5, RR6".
+  // that connect with that target: "... VehicleInfo=F001 // Series = F01, F02, F03, F04, F07, RR4, RR5, RR6".
   // The VehicleInfo=..._DIRECT rows get nothing.
   var targetChassis = {};
   try { targetChassis = JSON.parse(String(System.getProperty("ocm.targetChassis") || "{}")); } catch (eTc) {}
-  var TARGET_MARK = " // Series ";
+  var TARGET_MARK = " // Series = ";
+  var TARGET_SEEN = " // Series";        // also rows marked by an older agent before a hot reload
   function targetSuffix(text) {
     var m = /(?:^|[, ]+)VehicleInfo=([^, ]+)/.exec(String(text || ""));
     if (!m || /_DIRECT$/i.test(m[1])) return null;     // _DIRECT rows stay as E-Sys shows them
@@ -991,7 +992,7 @@
           var lbl = firstLabel(c);
           if (lbl) {
             var txt = String(lbl.getText() || "");
-            if (txt.indexOf(TARGET_MARK) < 0) {
+            if (txt.indexOf(TARGET_SEEN) < 0) {
               var suf = targetSuffix(txt) || targetSuffix(String(value));
               if (suf) lbl.setText(/<\/html>\s*$/i.test(txt) ? txt.replace(/<\/html>\s*$/i, suf + "</html>") : txt + suf);
             }
@@ -1031,7 +1032,7 @@
         var n = control.getItemCount();
         for (var i = 0; i < n; i++) {
           var oldText = String(control.getItem(i));
-          if (oldText.indexOf("TargetSelector:") !== 0 || oldText.indexOf(", Series=") >= 0 || oldText.indexOf(TARGET_MARK) >= 0) continue;
+          if (oldText.indexOf("TargetSelector:") !== 0 || oldText.indexOf(", Series=") >= 0 || oldText.indexOf(TARGET_SEEN) >= 0) continue;
           var suf = targetSuffix(oldText), values = suf ? null : seriesForTargetRow(oldText);
           if (suf || values) {
             control.setItem(i, oldText + (suf || ", Series=" + values.join(", ")));
@@ -1042,7 +1043,7 @@
         var items = control.getItems();
         for (var j = 0; j < items.length; j++) {
           var itemText = String(items[j].getText(0));
-          if (itemText.indexOf("TargetSelector:") !== 0 || itemText.indexOf(", Series=") >= 0 || itemText.indexOf(TARGET_MARK) >= 0) continue;
+          if (itemText.indexOf("TargetSelector:") !== 0 || itemText.indexOf(", Series=") >= 0 || itemText.indexOf(TARGET_SEEN) >= 0) continue;
           var tSuf = targetSuffix(itemText), tableValues = tSuf ? null : seriesForTargetRow(itemText);
           if (tSuf || tableValues) items[j].setText(0, itemText + (tSuf || ", Series=" + tableValues.join(", ")));
         }
