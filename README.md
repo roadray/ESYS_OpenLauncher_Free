@@ -2,7 +2,7 @@
 
 **ESYS_OpenLauncher_Free** is a free, open-source launcher for BMW E-Sys. It restores readable coding names in F- and G-chassis CAFDs using your own psdzdata and community-maintained definitions, and adds a set of useful tools directly inside E-Sys.
 
-**Version:** `v0.9.5` · **Source / latest updates:** [GitHub main branch](https://github.com/roadray/ESYS_OpenLauncher_Free/tree/main) · **Releases:** [GitHub Releases](https://github.com/roadray/ESYS_OpenLauncher_Free/releases)
+**Version:** `v0.9.6` · **Source / latest updates:** [GitHub main branch](https://github.com/roadray/ESYS_OpenLauncher_Free/tree/main) · **Releases:** [GitHub Releases](https://github.com/roadray/ESYS_OpenLauncher_Free/releases)
 
 **v0.1.4 maintenance update:** preserves Java 9+ module-access options from the installed `E-Sys.bat` when launching newer E-Sys / Java runtimes. The setup PowerShell script is saved with a UTF-8 BOM for Windows PowerShell 5.1 Korean text, and setup errors now return a non-zero exit code.
 
@@ -363,6 +363,8 @@ Code: MIT ([LICENSE](LICENSE)). Names in `names\`: CC0 ([names/LICENSE](names/LI
 **v0.9.2:** The launcher's taskbar button (and Alt+Tab) shows the ESYS_OpenLauncher_Free icon instead of Python's: the window gets the icon itself (Tk only set its window class's icon).
 **v0.9.3:** Start E-Sys closes the launcher at once. An E-Sys started by the launcher shows the launcher icon and its own start screen (from the very first start: a still picture ships in assets); E-Sys started on its own keeps its icon and splash. New launcher start screen and rounded buttons that follow the theme.
 **v0.9.4:** The E-Sys start screen (when started by the launcher) reads "Copyright(C) ESYS_OpenLauncher_Free, powered by Edward".
+**v0.9.6:** New blue look: blue theme (the new default) and blue icon; the launcher and E-Sys start screens in a new design. Home shows the launch options as switch cards. Settings is grouped into sections with a section list, saves every change at once, and no longer has the main series and reference vehicle fields. The offline setup program is one page and, on a PC where the launcher is installed, offers Reinstall / Update and Remove; its Programs and Features entry shows install date and size. The Storage Info filter box is also in E-Sys 22.06 to 25.10 and 3.40.
+
 **v0.9.5:** The E-Sys tools (Compare NCD, FA Helper, DTC, tool names, the FA tree right-click item) follow the launcher language and change with it live. Option titles in 7 languages in the FA Helper and the Options window (which has its own title language). The FA tree shows titles for HO-Wort and E-Wort codes too; the FA tree and Vehicle Profile stay English.
 
 **v0.8.7:** Cheat Sheet **Review** opens a "Cheat Sheet Review" window listing every function of the ticked codes (FDL group and function / Current Value / New Value / Comment); **Apply** writes one blue line per function ("3221 PfFesMaster, 24 > FesSportWorldMode1 |> 02") and then "Done.". The vehicle order trees (Coding > Vehicle Order, VCM > Vehicle Order (File), the FA editor) show each SALAPA option with its title ("1CB - CO2 content"), from `data\fa\codes.tsv.gz` or `data\sa_titles.tsv`; display only, the FA is unchanged.
