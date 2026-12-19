@@ -285,6 +285,8 @@ class OpenLauncher(tk.Tk):
         strip.pack(side="top", fill="x")
         tk.Frame(self, bg=C["border"], height=1).pack(side="top", fill="x")
         for i in range(bar.index("end") + 1):
+            if bar.type(i) != "cascade":       # Tk 8.6 (Python 3.14 and older) puts a tear-off entry first
+                continue
             menu = bar.nametowidget(bar.entrycget(i, "menu"))
             menu.configure(bg=C["card"], fg=C["text"], activebackground=C["accent"], activeforeground="#ffffff",
                            bd=0, relief="flat")

@@ -78,7 +78,7 @@ try {
         throw "Launcher entry point is missing: $EntryPoint"
     }
     $EntryText = Get-Content -LiteralPath $EntryPoint -Raw
-    if ($EntryText -match 'runpy\.run_path\s*\(') {
+    if ($EntryText -notmatch 'def load_launcher') {
         throw 'Obsolete launcher_start.py detected. Download the latest GitHub source ZIP and extract it to a NEW folder.'
     }
     $EntryHash = (Get-FileHash -LiteralPath $EntryPoint -Algorithm SHA256).Hash
@@ -114,6 +114,15 @@ print("Generated:", appicon.ICO)
     }
     Write-Step "Using ESYS EXE icon: $Icon"
 
+    # Offline EXE: the standalone Nashorn (E-Sys on Java 17) is bundled, and every standard-library module the
+    # launcher's tools import is listed, so the EXE never downloads anything and runs every helper script itself.
+    Write-Step 'Preparing offline files (Nashorn, module list)...'
+    $PrepRoot = Join-Path $WorkRoot 'exe_prepare'
+    & $PyExe (Join-Path $Root 'installer\exe_prepare.py') $PrepRoot
+    if ($LASTEXITCODE -ne 0) { throw "Preparing the offline files failed with exit code $LASTEXITCODE." }
+    $NashornDir = Join-Path $PrepRoot 'nashorn'
+    $ModuleList = Join-Path $PrepRoot 'exe_modules.txt'
+
     Write-Step 'Checking PyInstaller...'
     & $PyExe -m pip install --upgrade 'pyinstaller>=6.10,<7'
     if ($LASTEXITCODE -ne 0) { throw "Could not install PyInstaller (exit code $LASTEXITCODE)." }
@@ -125,7 +134,6 @@ print("Generated:", appicon.ICO)
         '-m', 'PyInstaller',
         '--noconfirm', '--clean', '--windowed', '--onedir',
         '--name', $AppName,
-        '--paths', (Join-Path $Root 'ocm'),
         '--distpath', $DistRoot,
         '--workpath', $WorkRoot,
         '--specpath', $SpecRoot,
@@ -139,25 +147,21 @@ print("Generated:", appicon.ICO)
         }
     }
 
-    foreach ($file in @('VERSION', 'definitions.json', 'config.example.json', 'LICENSE')) {
+    # the launcher's own Python files ship as plain files and load from _internal exactly like a source install
+    $PyInstallerArgs += @('--add-data', ("$NashornDir;" + 'lib\nashorn'))
+    $PyInstallerArgs += @('--add-data', ("$ModuleList;" + 'ocm'))
+
+    foreach ($file in @('openlauncher.py', 'VERSION', 'definitions.json', 'config.example.json', 'LICENSE')) {
         $source = Join-Path $Root $file
         if (Test-Path -LiteralPath $source -PathType Leaf) {
             $PyInstallerArgs += @('--add-data', ("$source;."))
         }
     }
 
-    $PyInstallerArgs += @(
-        '--collect-submodules', 'ocm',
-        '--hidden-import', 'config',
-        '--hidden-import', 'esys',
-        '--hidden-import', 'esys_targets',
-        '--hidden-import', 'pipeline',
-        '--hidden-import', 'updater',
-        '--hidden-import', 'appicon',
-        '--hidden-import', 'ui_theme',
-        '--hidden-import', 'i18n',
-        $EntryPoint
-    )
+    foreach ($module in (Get-Content -LiteralPath $ModuleList | Where-Object { $_.Trim() })) {
+        $PyInstallerArgs += @('--hidden-import', $module.Trim())
+    }
+    $PyInstallerArgs += @($EntryPoint)
 
     Write-Step 'Building the standalone Windows application...'
     & $PyExe @PyInstallerArgs
@@ -181,13 +185,22 @@ print("Generated:", appicon.ICO)
         "Built=$(Get-Date -Format o)"
         'EntryPoint=launcher_start.py'
         'Mode=onedir'
+        'Offline=yes (standalone Nashorn bundled)'
     )
     $Info | Set-Content -LiteralPath (Join-Path (Split-Path $Exe) 'BUILD_INFO.txt') -Encoding UTF8
+
+    Write-Step 'Packing the offline zip...'
+    $Zip = Join-Path $DistRoot "$AppName-$Version-Windows-EXE.zip"
+    Remove-Item -LiteralPath $Zip -Force -ErrorAction SilentlyContinue
+    Compress-Archive -Path (Split-Path $Exe) -DestinationPath $Zip -CompressionLevel Optimal
+    $ZipHash = (Get-FileHash -LiteralPath $Zip -Algorithm SHA256).Hash.ToLower()
+    Set-Content -LiteralPath "$Zip.sha256" -Value "$ZipHash  $(Split-Path -Leaf $Zip)" -Encoding ASCII
 
     Write-Host ''
     Write-Host 'BUILD SUCCESS' -ForegroundColor Green
     Write-Host "EXE: $Exe" -ForegroundColor Green
-    Write-Host 'Copy the complete ESYS_OpenLauncher_Free folder; do not copy the EXE alone.'
+    Write-Host "Offline zip: $Zip" -ForegroundColor Green
+    Write-Host 'Copy the zip (or the complete ESYS_OpenLauncher_Free folder) to the PC; do not copy the EXE alone.'
     Write-Host "Build log: $Log"
     Stop-Transcript | Out-Null
     exit 0

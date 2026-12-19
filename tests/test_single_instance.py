@@ -46,7 +46,7 @@ class SingleInstance(unittest.TestCase):
     def test_every_entry_point_goes_through_the_check(self):
         start = (ROOT / "launcher_start.py").read_text(encoding="utf-8")
         main = (ROOT / "openlauncher.py").read_text(encoding="utf-8")
-        self.assertIn("return openlauncher.run()", start)
+        self.assertIn("return load_launcher().run()", start)
         self.assertIn("if not single_instance.acquire():", main)
         self.assertIn("single_instance.RESTART_ENV", main)
 

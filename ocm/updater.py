@@ -255,6 +255,9 @@ def is_git_clone():
 
 def launcher_blocker(cfg=None):
     """Why this install can't be updated from inside ESYS_OpenLauncher_Free, or None."""
+    if getattr(sys, "frozen", False):
+        # the Windows EXE (installer/Build-EXE.ps1): its Python and modules are built in; a new release EXE replaces it
+        return "Windows EXE build: download the new EXE zip and replace this folder to update"
     if is_git_clone():
         return None if shutil.which("git") else "this is a git clone, but git isn't on PATH"
     if launcher_installed() is None:

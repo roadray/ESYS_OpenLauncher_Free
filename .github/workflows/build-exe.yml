@@ -28,11 +28,20 @@ jobs:
           Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value '## Windows EXE build completed'
           Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value ''
           Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value 'Download **ESYS_OpenLauncher_Free-Windows-EXE** from this workflow run Artifacts section.'
-          Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value 'The artifact contains the complete onedir application folder; do not copy the EXE alone.'
+          Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value 'The artifact contains the complete onedir application folder (offline: the standalone Nashorn is bundled); do not copy the EXE alone.'
       - name: Upload EXE folder
         uses: actions/upload-artifact@v4
         with:
           name: ESYS_OpenLauncher_Free-Windows-EXE
           path: dist/exe/ESYS_OpenLauncher_Free/
+          if-no-files-found: error
+          retention-days: 14
+      - name: Upload offline EXE zip
+        uses: actions/upload-artifact@v4
+        with:
+          name: ESYS_OpenLauncher_Free-Windows-EXE-zip
+          path: |
+            dist/exe/*-Windows-EXE.zip
+            dist/exe/*-Windows-EXE.zip.sha256
           if-no-files-found: error
           retention-days: 14
