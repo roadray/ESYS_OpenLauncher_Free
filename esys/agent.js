@@ -1601,7 +1601,16 @@
   function installStorageInfoFilter(panel) {
     if (!SI_NODES || panel.getClientProperty("ocm.siFilter")) return;
     var dv = null, getter = SI_FILTER_PANELS[String(panel.getClass().getName())] || "getCheckBoxDeliveryValue";
-    try { dv = panel[getter](); } catch (eDv2) { return; }
+    try { dv = panel[getter](); } catch (eDv2) {}
+    if (!dv) {
+      // E-Sys 3.x and 22.x to 25.x declare getJCheckBoxAnlieferungswert package-private: a script cannot call it as
+      // panel[getter](), which threw and left these versions without the box. Reflection can.
+      try {
+        var gm = panel.getClass().getDeclaredMethod(getter);
+        gm.setAccessible(true);
+        dv = gm.invoke(panel);
+      } catch (eDv3) { log("Storage info: no Default Values box in " + panel.getClass().getName() + ": " + eDv3); return; }
+    }
     var box = dv ? dv.getParent() : null;
     if (!box) return;
     var cb = new javax.swing.JCheckBox(siCheckBoxText(panel), siShown());
