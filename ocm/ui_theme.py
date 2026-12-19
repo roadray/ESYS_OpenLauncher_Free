@@ -166,11 +166,15 @@ def hide_titlebar(win):
 
 
 def start_move(win):
-    """Let Windows move the window as if its title bar was dragged (snap and double-click rules included)."""
+    """Let Windows move the window as if its title bar was dragged (snap and double-click rules included).
+
+    Posted, not sent: SendMessage would run Windows' move loop inside this Python callback with the GIL released
+    by ctypes, and any Tk callback during the drag (a tooltip, a hover colour) then aborts Python. Posted, the loop
+    runs from Tk's own event loop, as a drag of a real title bar does."""
     try:
         hwnd = _hwnd(win)
         ctypes.windll.user32.ReleaseCapture()
-        ctypes.windll.user32.SendMessageW(hwnd, 0x00A1, 2, 0)    # WM_NCLBUTTONDOWN, HTCAPTION
+        ctypes.windll.user32.PostMessageW(hwnd, 0x00A1, 2, 0)    # WM_NCLBUTTONDOWN, HTCAPTION
     except Exception:
         pass
 
