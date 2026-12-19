@@ -862,7 +862,7 @@ _FRAGMENTS = [
         "Import new backups from source folder",
         "원본 폴더에서 새 백업 가져오기"
     ],
-    ["GitHub latest", "GitHub 최신 커밋"],
+    [", latest ", ", 최신 "],
     ["Launcher: installed", "런처 설치 버전:"],
     ["Installed launcher:", "설치된 런처:"],
     ["Available:", "최신 버전:"],
@@ -873,7 +873,6 @@ _FRAGMENTS = [
     ["Update launcher", "런처 업데이트"],
     ["Check for launcher update", "런처 업데이트 확인"],
     ["Launcher up to date", "런처가 최신 상태입니다"],
-    ["GitHub 최신 커밋", "GitHub 최신 커밋"],
     ["BMW 진단 · 코딩 런처", "BMW 진단 · 코딩 런처"]
 ]
 

@@ -476,6 +476,16 @@ def _wheel(event):
     return None
 
 
+def _user_sizing(widget):
+    """True while the left mouse button is down (the window's edge being dragged)."""
+    if sys.platform != "win32":
+        return False
+    try:
+        return bool(ctypes.windll.user32.GetAsyncKeyState(0x01) & 0x8000)
+    except Exception:
+        return False
+
+
 def scrollable(parent):
     """A page that scrolls when it doesn't fit (short laptop screens). Returns the frame to build into; pack
     `frame.outer`. The scrollbar only shows while the content is taller than the window, and the content fills the
@@ -483,25 +493,112 @@ def scrollable(parent):
     outer = ttk.Frame(parent)
     canvas = tk.Canvas(outer, bg=C["bg"], highlightthickness=0, bd=0)
     bar = ttk.Scrollbar(outer, orient="vertical", command=canvas.yview)
+    # the scrollbar's place is always kept (an empty strip while it's hidden), so showing or hiding it never changes
+    # the page's width: a narrower page rewraps its text taller, which used to show and hide the bar in a loop
+    spacer = tk.Frame(outer, bg=C["bg"], width=bar.winfo_reqwidth() + 6)
+    spacer.pack(side="right", fill="y")
     inner = ttk.Frame(canvas)
     win = canvas.create_window(0, 0, window=inner, anchor="nw")
     canvas.configure(yscrollcommand=bar.set)
     canvas.pack(side="left", fill="both", expand=True)
 
+    pending = {"id": None, "grow": False, "need": None}
+
+    def grow(need, have, exact=False):
+        """Make the window taller so the page fits, as far as the screen allows (not when maximized or hidden);
+        exact (a page opening): also shorter, so the window is just the page's size. True if it changed."""
+        root = outer.winfo_toplevel()
+        try:
+            if not outer.winfo_ismapped() or root.state() == "zoomed":
+                return False
+            limit = root.winfo_screenheight() - 90          # taskbar + a margin
+            h = root.winfo_height()
+            new = min(limit, h + (need - have) + 4)
+            if exact:
+                new = max(new, min(480, limit))                # never smaller than the launcher's minimum
+                if abs(new - h) <= 4:
+                    return False
+            elif new <= h:
+                return False
+            y = root.winfo_y()
+            y = min(y, max(0, limit - new + 40))              # keep the bottom on the screen (above the taskbar)
+            root.geometry(f"{root.winfo_width()}x{new}+{root.winfo_x()}+{y}")
+            root._auto_h = new                                # the height the launcher chose (not the user)
+            return True
+        except tk.TclError:
+            return False
+
     def layout(_=None):
+        root = outer.winfo_toplevel()
+        # a resize the launcher asked for that hasn't reached the window yet: measuring now would read the old
+        # height and overshoot (the window then bounced between two sizes); look again once it has
+        asked = getattr(root, "_auto_h", None)
+        if asked and abs(root.winfo_height() - asked) > 2 and pending.get("waits", 0) < 20:
+            pending["waits"] = pending.get("waits", 0) + 1
+            pending["id"] = canvas.after(30, layout)
+            return
+        pending["waits"] = 0
+        try:
+            root.update_idletasks()                         # the page's own size, after that resize
+        except tk.TclError:
+            return
         need, have = inner.winfo_reqheight(), canvas.winfo_height()
+        hand = getattr(root, "_sized_by_hand", False)
+        changed = pending["grow"] == "content" and need != pending["need"]
+        # a page opening, or its content getting taller or shorter, fits the window to it exactly, until the
+        # window is resized by hand; after that it only grows when the content no longer fits
+        if pending["grow"] == "map":
+            root._sized_by_hand = hand = False              # opening a page fits it again
+        pending_exact = not hand                            # fit the page exactly (the window follows it)
+        may_grow = changed
+        pending["id"], pending["grow"], pending["need"] = None, False, need
         canvas.itemconfigure(win, width=canvas.winfo_width(), height=max(need, have))
         canvas.configure(scrollregion=(0, 0, canvas.winfo_width(), max(need, have)))
+        # need > 100: a page that has just been shown may not have measured its content yet
+        if pending_exact and have > 1 and need > 100 and abs(need - have) > 4 and grow(need, have, exact=True):
+            return                                          # the window's <Configure> lays out again
         if need > have > 1:
+            if may_grow and grow(need, have):
+                return                                      # the window's <Configure> lays out again
             if not bar.winfo_ismapped():
-                bar.pack(side="right", fill="y", padx=(6, 0))
+                spacer.pack_forget()
+                bar.pack(side="right", fill="y", padx=(6, 0), before=canvas)
         else:
             if bar.winfo_ismapped():
                 bar.pack_forget()
-            canvas.yview_moveto(0)
+                spacer.pack(side="right", fill="y", before=canvas)
+                canvas.yview_moveto(0)
 
-    canvas.bind("<Configure>", layout)
-    inner.bind("<Configure>", layout)
+    def schedule(_=None, may_grow=False):
+        # one layout after the burst of <Configure> events (rewrapping labels fire many), not one per event
+        if may_grow and pending["grow"] != "map":
+            pending["grow"] = may_grow
+        if pending["id"] is None:
+            pending["id"] = canvas.after(30, layout)
+
+    # the window grows to fit only when a page opens or its content changes; resizing the window by hand never
+    # makes it grow back (that fought the mouse: the window jumped back and forth while being resized)
+    def resized(e):
+        root = outer.winfo_toplevel()
+        # the window's edge dragged: the mouse is down and the height isn't the one the launcher set
+        if _user_sizing(outer) and abs(root.winfo_height() - getattr(root, "_auto_h", root.winfo_height())) > 4:
+            root._sized_by_hand = True
+        schedule(e)
+
+    def watch():
+        # the page's frame has a fixed height inside the canvas, so a card getting taller or shorter fires no
+        # <Configure>: look at what the content needs a few times a second instead
+        try:
+            if outer.winfo_ismapped() and pending["need"] is not None and inner.winfo_reqheight() != pending["need"]:
+                schedule(None, may_grow=False if _user_sizing(outer) else "content")
+            canvas.after(300, watch)
+        except tk.TclError:
+            pass                                            # the window is gone
+    canvas.after(1000, watch)
+
+    canvas.bind("<Configure>", resized)
+    inner.bind("<Configure>", lambda e: schedule(e, may_grow=False if _user_sizing(outer) else "content"))
+    outer.bind("<Map>", lambda e: schedule(e, may_grow="map"))
     if not _SCROLLERS:
         root = parent.winfo_toplevel()
         root.bind_all("<MouseWheel>", _wheel, add="+")

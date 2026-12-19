@@ -40,7 +40,7 @@ FIELDS = [  # key, label, kind, help
     ("esys_language", "E-Sys language", "esyslang", "E-Sys's menus and messages, for E-Sys started by ESYS_OpenLauncher_Free"),
     ("esys_theme", "E-Sys color theme", "esystheme",
      "E-Sys 26.x window colors; applied to the open E-Sys within a few seconds, no restart"),
-    ("workspace", "Workspace", "dir", "DB, decrypted cache, definitions, logs (never committed)"),
+    ("workspace", "Workspace", "dir", "DB, decrypted cache, definitions, logs (kept on this PC)"),
     ("bimmercode_backups_dir", "BimmerCode backups", "dir", "optional: folder with your .cod (iOS) or .dat (Android) backups"),
     ("cheat_sheets_dir", "Cheat sheets", "dir", "optional: FDL cheat-sheet XMLs (imported locally only)"),
     ("ista_db", "ISTA DiagDocDb", "file", "optional: decrypted DiagDocDb .sqlite (option-code titles)"),
@@ -1238,8 +1238,7 @@ class OpenLauncher(tk.Tk):
                     text += f"     local: {', '.join(local)}"
         else:
             cur = updater.launcher_installed()
-            text = (f"Installed launcher: {('v' + cur) if cur else 'source checkout'}"
-                    + (f"\nAvailable: {available}" if available and state == "available" else ""))
+            text = f"Installed launcher: {('v' + cur) if cur else 'source checkout'}"
         if state == "available":
             text = "Update available. " + text
         self.launcher_label.set(text + (f"     ({why})" if why else ""))
@@ -1271,7 +1270,7 @@ class OpenLauncher(tk.Tk):
                 cur, new, avail = updater.launcher_check()
                 self.q.put(lambda: self.set_launcher_state("available" if avail else "current", new))
                 if not silent or avail:
-                    self.q.put(f"Launcher: installed v{cur}, GitHub latest {new}"
+                    self.q.put(f"Launcher: installed v{cur}, latest {self._version_label(new, cur) or new}"
                                + (" - update available" if avail else ""))
                 if avail and auto:
                     self.q.put(lambda: self.auto_update_launcher(new))
@@ -1311,7 +1310,7 @@ class OpenLauncher(tk.Tk):
                 if changed:
                     bdir = updater.backup_local_changes(changed, "launcher-auto-update")
                     self.q.put(f"Backed up {len(changed)} edited shared file(s) to {bdir}")
-                self.q.put("A launcher update was found. Installing the latest verified GitHub commit...")
+                self.q.put("A launcher update was found. Installing the latest verified version...")
                 updater.launcher_update(self.cfg, self.q.put, version=version)
                 self.q.put("Launcher update started; the installer will restart the launcher when finished.")
                 self.q.put(lambda: self.after(300, self.destroy))
@@ -1376,19 +1375,130 @@ class OpenLauncher(tk.Tk):
             self._git_update(force=False)
             return
         new = self.launcher_new
-        target = (f"GitHub 최신 커밋 {new.split('@', 1)[1][:8]}" if isinstance(new, str) and "@" in new
-                  else f"ESYS_OpenLauncher_Free v{new}" if new else "GitHub 최신 버전")
-        self._install_release("Update launcher", target, "Update now?", version=new)
+        self._install_release("Update launcher", "Install the new version?", "Update", version=new)
 
-    def _install_release(self, title, what, question, version=None, extra=""):
+    @staticmethod
+    def _version_label(v, cur=None):
+        """'v0.9.11' for a release. A branch install (main@<sha>) shows the VERSION at that commit, plus the short
+        commit when it is the same version as the installed one ('v0.9.11 · 9ddd1980'); '' if unknown."""
+        if not v:
+            return ""
+        v = str(v)
+        if "@" in v:
+            sha = v.split("@", 1)[1][:8]
+            ver = updater.version_at(v)
+            if not ver:
+                return sha
+            return f"v{ver} · {sha}" if cur and ver == str(cur).lstrip("v") else "v" + ver
+        return v if v.startswith("v") else "v" + v
+
+    def confirm_install(self, title, heading, new, yes, changed=0, extra=""):
+        """The launcher's own confirm window (blue dark, like Setup) before setup replaces this install. True = go."""
+        C, f = ui.C, self.f
+        win = tk.Toplevel(self)
+        win.withdraw()
+        win.title(i18n.tr(title))
+        win.overrideredirect(True)                 # no title bar: the card itself is the window
+        win.configure(bg=C["border"])
+        win.resizable(False, False)
+        win.transient(self)
+        try:
+            appicon.set_window_icon(win)
+        except Exception:
+            pass
+        answer = {"ok": False}
+
+        def close(ok):
+            answer["ok"] = ok
+            win.destroy()
+
+        outer = tk.Frame(win, bg=C["bg"], padx=18, pady=16)
+        outer.pack(fill="both", expand=True, padx=1, pady=1)
+
+        def start_drag(e):
+            win._drag = (e.x_root - win.winfo_x(), e.y_root - win.winfo_y())
+
+        def drag(e):
+            dx, dy = getattr(win, "_drag", (0, 0))
+            win.geometry(f"+{e.x_root - dx}+{e.y_root - dy}")
+        tk.Frame(outer, bg=C["accent"], height=3).pack(fill="x")
+        head = tk.Frame(outer, bg=C["card"], padx=16, pady=14)
+        head.pack(fill="x")
+        tile = tk.Label(head, text=ICONS.get("download", "\u2193"), bg=C["card2"], fg=C["accent_hi"], width=3, height=1,
+                        font=(ICON_FONT, 18) if ICON_FONT else f["big"], pady=8)
+        tile.grid(row=0, column=0, rowspan=3, sticky="n", padx=(0, 14))
+        tk.Label(head, text=i18n.tr(heading), bg=C["card"], fg=C["text"], font=f["h2"], anchor="w").grid(
+            row=0, column=1, sticky="w")
+        pills = tk.Frame(head, bg=C["card"])
+        pills.grid(row=1, column=1, sticky="w", pady=(8, 6))
+        installed = updater.launcher_installed()
+        cur = self._version_label(installed)
+        nxt = self._version_label(new, installed)
+        if cur:
+            tk.Label(pills, text=cur, bg=C["card2"], fg=C["muted"], font=f["small"], padx=10, pady=2).pack(side="left")
+            tk.Label(pills, text="\u2192", bg=C["card"], fg=C["faint"], font=f["small"], padx=8).pack(side="left")
+        tk.Label(pills, text=nxt or i18n.tr("latest version"), bg=C["accent_lo"], fg="#ffffff", font=f["small"],
+                 padx=10, pady=2).pack(side="left")
+        parts = ROOT.split(os.sep)
+        where = ROOT if len(parts) <= 3 else os.sep.join([parts[0], "\u2026"] + parts[-1:])
+        tk.Label(head, text=i18n.tr("Install folder:") + " " + where, bg=C["card"], fg=C["faint"], font=f["small"],
+                 anchor="w").grid(row=2, column=1, sticky="w")
+
+        lines = [(C["ok"], "Your workspace and settings are kept."),
+                 (C["accent_hi"], "The launcher closes, installs it and starts again when it's done.")]
+        if changed:
+            lines.append((C["warn"], i18n.tr("Files you changed in names / definitions / data are backed up first:")
+                          + f" {changed}"))
+        for line in [x for x in extra.split("\n") if x.strip()]:
+            lines.append((C["faint"], line))
+        body = tk.Frame(outer, bg=C["bg"], pady=12)
+        body.pack(fill="x")
+        for color, text in lines:
+            row = tk.Frame(body, bg=C["bg"])
+            row.pack(fill="x", pady=3)
+            dot = tk.Canvas(row, width=10, height=10, bg=C["bg"], highlightthickness=0, bd=0)
+            dot.create_oval(1, 1, 9, 9, outline="", fill=color)
+            dot.pack(side="left", padx=(2, 10))
+            tk.Label(row, text=i18n.tr(text), bg=C["bg"], fg=C["text"] if color != C["faint"] else C["muted"],
+                     font=f["body"], anchor="w", justify="left", wraplength=470).pack(side="left", fill="x")
+
+        btns = tk.Frame(outer, bg=C["bg"])
+        btns.pack(fill="x", pady=(6, 0))
+
+        def button(text, primary, cmd):
+            bg, fg = (C["accent"], "#ffffff") if primary else (C["card2"], C["muted"])
+            b = tk.Label(btns, text=i18n.tr(text), bg=bg, fg=fg, font=f["bold"] if primary else f["body"],
+                         padx=22, pady=7, cursor="hand2", highlightthickness=1,
+                         highlightbackground=C["accent"] if primary else C["border"])
+            b.bind("<Button-1>", lambda _e: cmd())
+            b.bind("<Enter>", lambda _e: b.configure(bg=C["accent_hi"] if primary else C["border"]))
+            b.bind("<Leave>", lambda _e: b.configure(bg=bg))
+            return b
+        button(yes, True, lambda: close(True)).pack(side="right")
+        button("Later", False, lambda: close(False)).pack(side="right", padx=(0, 8))
+        for w in (head, pills, tile, outer):
+            w.bind("<ButtonPress-1>", start_drag)
+            w.bind("<B1-Motion>", drag)
+        win.bind("<Return>", lambda _e: close(True))
+        win.bind("<Escape>", lambda _e: close(False))
+        win.protocol("WM_DELETE_WINDOW", lambda: close(False))
+
+        win.update_idletasks()
+        x = self.winfo_rootx() + max(0, (self.winfo_width() - win.winfo_reqwidth()) // 2)
+        y = self.winfo_rooty() + max(0, (self.winfo_height() - win.winfo_reqheight()) // 3)
+        win.geometry(f"+{x}+{y}")
+        win.deiconify()
+        win.lift()
+        win.attributes("-topmost", True)
+        win.grab_set()
+        win.focus_force()
+        self.wait_window(win)
+        return answer["ok"]
+
+    def _install_release(self, title, heading, yes, version=None, extra=""):
         """Confirm, back up edited shared files, then run setup for this folder (latest release, or version)."""
         changed = updater.local_changes()
-        note = (f"\n\nYou changed or added {len(changed)} file(s) in names/definitions/data (e.g. {changed[0]}); "
-                "setup replaces those folders, so they are backed up to workspace\\backups first." if changed else "")
-        if not messagebox.askyesno(
-                title, f"ESYS_OpenLauncher_Free closes and {what} is installed into\n{ROOT}\n"
-                       "Your workspace and settings are kept. ESYS_OpenLauncher_Free starts again when it's done."
-                       + extra + note + "\n\n" + question):
+        if not self.confirm_install(title, heading, version, yes, changed=len(changed), extra=extra):
             return
         try:
             if changed:
@@ -1430,8 +1540,8 @@ class OpenLauncher(tk.Tk):
                 self.q.put(lambda: messagebox.showinfo(title, "There's no preview newer than this version right now. "
                                                               "Check again later."))
                 return
-            self.q.put(lambda: self._install_release(title, f"the ESYS_OpenLauncher_Free v{ver} preview",
-                                                     "Install the preview now?", version=ver, extra=back))
+            self.q.put(lambda: self._install_release(title, "Install the preview?", "Install", version=ver,
+                                                     extra=back))
         threading.Thread(target=work, daemon=True).start()
 
     def back_to_stable(self):
@@ -1461,7 +1571,7 @@ class OpenLauncher(tk.Tk):
             if not ver:
                 self.q.put(lambda: messagebox.showinfo(title, "No stable release was found. Check again later."))
                 return
-            self.q.put(lambda: self._install_release(title, f"ESYS_OpenLauncher_Free v{ver}", "Go back to stable now?",
+            self.q.put(lambda: self._install_release(title, "Go back to the stable version?", "Install",
                                                      version=ver))
         threading.Thread(target=work, daemon=True).start()
 

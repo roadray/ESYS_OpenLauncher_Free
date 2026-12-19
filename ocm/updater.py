@@ -103,11 +103,11 @@ def _get(url, limit, timeout=30):
     except urllib.error.HTTPError as e:
         hint = ("; if this is a private repository, sign in with 'gh auth login' or configure Git Credential Manager"
                 if e.code in (401, 403, 404) else "")
-        raise UpdateError(f"{url}: HTTP {e.code}{hint}") from e
+        raise UpdateError(f"update server: HTTP {e.code}{hint}") from e
     except (urllib.error.URLError, TimeoutError, OSError) as e:
-        raise UpdateError(f"can't reach GitHub ({e})") from e
+        raise UpdateError(f"can't reach the update server ({e})") from e
     if len(data) > limit:
-        raise UpdateError(f"{url}: download larger than expected")
+        raise UpdateError("update download larger than expected")
     return data
 
 
@@ -169,7 +169,7 @@ def update(cfg, out=print):
         return installed().get("version")
 
     repo, branch = source(cfg)
-    out(f"Downloading definitions {new_v} from github.com/{repo} ({branch}) ...")
+    out(f"Downloading definitions {new_v} ...")
     zdata = _get(f"https://codeload.github.com/{repo}/zip/refs/heads/{branch}", MAX_ZIP, timeout=120)
     z = zipfile.ZipFile(io.BytesIO(zdata))
     names = z.namelist()
@@ -231,6 +231,22 @@ def update(cfg, out=print):
 SETUP_URL = f"https://raw.githubusercontent.com/{UPDATE_REPO}/{UPDATE_BRANCH}/installer/ESYS_OpenLauncher_Free-Setup.bat"
 SETUP_PS1_URL = f"https://raw.githubusercontent.com/{UPDATE_REPO}/{UPDATE_BRANCH}/installer/ESYS_OpenLauncher_Free-Setup.ps1"
 SOURCE_MARKER = os.path.join(config.ROOT, ".source_commit")
+_VERSION_AT = {}
+
+
+def version_at(ref):
+    """'0.9.11': the VERSION file at a commit or branch of the update repository ('' if it can't be read)."""
+    ref = str(ref or "").split("@", 1)[-1]
+    if not ref:
+        return ""
+    if ref not in _VERSION_AT:
+        try:
+            raw = _get(f"https://raw.githubusercontent.com/{UPDATE_REPO}/{ref}/VERSION", 1024, timeout=6)
+            v = raw.decode("utf-8", "replace").strip().lstrip("v")
+            _VERSION_AT[ref] = v if re.match(r"^\d+(\.\d+)+", v) else ""
+        except (UpdateError, OSError):
+            _VERSION_AT[ref] = ""
+    return _VERSION_AT[ref]
 COMMIT_RE = re.compile(r"^[0-9a-f]{40}$")
 KEEP = ("workspace", "config.json")             # what setup keeps on an upgrade (must match OpenLauncher-Setup.bat)
 
@@ -288,10 +304,10 @@ def git_refs():
     except urllib.error.HTTPError as e:
         raise UpdateError(f"{GIT_REFS_URL}: HTTP {e.code}") from e
     except (urllib.error.URLError, TimeoutError, OSError) as e:
-        raise UpdateError(f"can't reach GitHub ({e})") from e
+        raise UpdateError(f"can't reach the update server ({e})") from e
     refs = {ref: sha for sha, ref in REF_RE.findall(data.decode("ascii", "replace"))}
     if not refs:
-        raise UpdateError("GitHub's git refs were not understood")
+        raise UpdateError("the update server's version list was not understood")
     return refs
 
 
@@ -317,7 +333,7 @@ def releases():
             raise ValueError(str(data.get("message") if isinstance(data, dict) else data)[:200])
         rels = [(str(r["tag_name"]), bool(r.get("prerelease"))) for r in data if not r.get("draft")]
     except (ValueError, KeyError, TypeError, AttributeError) as e:
-        raise UpdateError("GitHub's release list was not understood") from e
+        raise UpdateError("the update server's release list was not understood") from e
     return [(t, p) for t, p in rels if TAG_RE.match(t)]
 
 
@@ -364,9 +380,9 @@ def latest_branch_commit(branch=None):
         if not sha:
             raise api_error
     except (ValueError, KeyError, TypeError) as e:
-        raise UpdateError("GitHub did not return a valid latest commit SHA") from e
+        raise UpdateError("the update server did not return a valid latest version") from e
     if not isinstance(sha, str) or not COMMIT_RE.fullmatch(sha):
-        raise UpdateError("GitHub returned an invalid commit SHA")
+        raise UpdateError("the update server returned an invalid version")
     return sha
 
 
@@ -416,7 +432,7 @@ def launcher_update(cfg=None, out=print, version=None):
     else:
         version = version or launcher_latest()
         if not version:
-            raise UpdateError("GitHub has no tagged release and no branch update target was supplied")
+            raise UpdateError("no released version was found and no update target was given")
         tag = f"v{version.lstrip('v')}"
         if not TAG_RE.match(tag):
             raise UpdateError(f"not a release tag: {tag}")
@@ -431,7 +447,7 @@ def launcher_update(cfg=None, out=print, version=None):
     ps1_data = _get(SETUP_PS1_URL, 1024 * 1024, timeout=60)
     ps1_text = ps1_data.decode("utf-8-sig", "replace")
     if "OCM_SETUP_COMMIT" not in ps1_text or "OCM_SETUP_TAG" not in ps1_text:
-        raise UpdateError("the current PowerShell installer cannot install a pinned GitHub commit; nothing was changed")
+        raise UpdateError("the current setup can't install this exact version; nothing was changed")
     tmp = os.path.join(os.environ.get("TEMP") or config.ROOT, "ESYS_OpenLauncher_Free-update")
     os.makedirs(tmp, exist_ok=True)
     bat = os.path.join(tmp, "ESYS_OpenLauncher_Free-Setup.bat")
