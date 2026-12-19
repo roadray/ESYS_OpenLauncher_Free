@@ -173,6 +173,8 @@ def main() -> int:
     script, args = split_args(sys.argv[1:])
     if "--self-test" in args and script is None:
         return self_test()
+    if "--uninstall" in args and script is None:     # Settings > Apps > Uninstall (EXE install, setup_gui.py)
+        return load_launcher().uninstall_from_apps()
     if script and os.path.basename(script).lower() != "openlauncher.py":
         return run_script(script, args)
     # the launcher window (also for "<exe> openlauncher.py": restart and desktop shortcuts)

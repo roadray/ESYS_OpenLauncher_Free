@@ -196,9 +196,37 @@ print("Generated:", appicon.ICO)
     $ZipHash = (Get-FileHash -LiteralPath $Zip -Algorithm SHA256).Hash.ToLower()
     Set-Content -LiteralPath "$Zip.sha256" -Value "$ZipHash  $(Split-Path -Leaf $Zip)" -Encoding ASCII
 
+    # One-file setup program: carries the zip above, installs it for the current user (no admin, no internet)
+    Write-Step 'Building the offline setup program...'
+    $SetupRoot = Join-Path $WorkRoot 'setup'
+    Remove-Item -LiteralPath $SetupRoot -Recurse -Force -ErrorAction SilentlyContinue
+    New-Item -ItemType Directory -Path $SetupRoot -Force | Out-Null
+    Copy-Item -LiteralPath $Zip -Destination (Join-Path $SetupRoot 'payload.zip')
+    Copy-Item -LiteralPath (Join-Path $Root 'assets\openlauncher-40.png') -Destination (Join-Path $SetupRoot 'logo.png')
+    (@{ version = $Version } | ConvertTo-Json) | Set-Content -LiteralPath (Join-Path $SetupRoot 'setup_info.json') -Encoding UTF8
+    $SetupName = "$AppName-Setup-$Version"
+    $SetupArgs = @(
+        '-m', 'PyInstaller', '--noconfirm', '--clean', '--windowed', '--onefile',
+        '--name', $SetupName, '--distpath', $DistRoot,
+        '--workpath', (Join-Path $SetupRoot 'work'), '--specpath', $SetupRoot,
+        '--icon', $Icon,
+        '--add-data', ((Join-Path $SetupRoot 'payload.zip') + ';.'),
+        '--add-data', ((Join-Path $SetupRoot 'logo.png') + ';.'),
+        '--add-data', ((Join-Path $SetupRoot 'setup_info.json') + ';.'),
+        '--add-data', ($Icon + ';.'),
+        (Join-Path $Root 'installer\setup_gui.py')
+    )
+    & $PyExe @SetupArgs
+    if ($LASTEXITCODE -ne 0) { throw "Building the setup program failed with exit code $LASTEXITCODE." }
+    $Setup = Join-Path $DistRoot "$SetupName.exe"
+    if (-not (Test-Path -LiteralPath $Setup -PathType Leaf)) { throw "Setup program was not found: $Setup" }
+    $SetupHash = (Get-FileHash -LiteralPath $Setup -Algorithm SHA256).Hash.ToLower()
+    Set-Content -LiteralPath "$Setup.sha256" -Value "$SetupHash  $SetupName.exe" -Encoding ASCII
+
     Write-Host ''
     Write-Host 'BUILD SUCCESS' -ForegroundColor Green
     Write-Host "EXE: $Exe" -ForegroundColor Green
+    Write-Host "Offline setup: $Setup" -ForegroundColor Green
     Write-Host "Offline zip: $Zip" -ForegroundColor Green
     Write-Host 'Copy the zip (or the complete ESYS_OpenLauncher_Free folder) to the PC; do not copy the EXE alone.'
     Write-Host "Build log: $Log"

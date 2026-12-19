@@ -339,41 +339,9 @@ class OpenLauncher(tk.Tk):
     def uninstall_clicked(self):
         """Help > Uninstall: after the user confirms, ESYS_OpenLauncher_Free closes and a helper deletes the install
         folder (settings, names, definitions, logs, workspace) and its Desktop / Start menu shortcuts."""
-        t, title = i18n.tr, i18n.tr("Uninstall")
-        why = uninstall.check(ROOT)
-        if why == "git":
-            messagebox.showinfo(title, t("This is a git clone (a source checkout), not an installed copy: delete the "
-                                         "folder yourself if you don't need it.") + f"\n\n{ROOT}")
-            return
-        if why:
-            messagebox.showerror(title, t("This folder doesn't look like an ESYS_OpenLauncher_Free install, so nothing "
-                                          "was deleted:") + f"\n\n{ROOT}")
-            return
-        if self.busy or esys_running():
-            messagebox.showwarning(title, t("Close E-Sys first: it is using files in the install folder."))
-            return
-        lnks = uninstall.shortcuts(ROOT)
-        lines = [t("Uninstall ESYS_OpenLauncher_Free and delete everything it installed?"), "",
-                 t("This deletes:"), f"  • {t('the install folder, with your settings, names (my_names.tsv), definitions, logs and workspace')}",
-                 f"     {ROOT}"]
-        if lnks:
-            lines.append(f"  • {t('the Desktop and Start menu shortcuts')}")
-        ws = config.paths().workspace
-        if ws and not uninstall.inside(ws, ROOT):
-            lines += ["", t("Your workspace is outside the install folder and is kept:"), f"     {ws}"]
-        lines += ["", t("Kept: E-Sys, psdzdata, Python, E-Sys's FA / SVT backups and your BimmerCode backups."), "",
-                  t("This can't be undone. ESYS_OpenLauncher_Free closes and the files are deleted.")]
-        if not messagebox.askokcancel(title, "\n".join(lines), icon="warning", default="cancel"):
-            return
-        try:
-            uninstall.start(ROOT, lnks, os.getpid(), "ESYS_OpenLauncher_Free",
-                            t("ESYS_OpenLauncher_Free has been uninstalled."),
-                            t("Some files couldn't be deleted (in use?). Delete this folder yourself:"))
-        except OSError as e:
-            messagebox.showerror(title, t("Uninstall couldn't start:") + f"\n{e}")
-            return
-        self.write("Uninstalling: ESYS_OpenLauncher_Free closes now.")
-        self.destroy()
+        if confirm_uninstall(self, self.busy):
+            self.write("Uninstalling: ESYS_OpenLauncher_Free closes now.")
+            self.destroy()
 
     def show_page(self, key):
         self.page_key = key                  # kept across a language switch
@@ -1471,6 +1439,77 @@ class OpenLauncher(tk.Tk):
 
 def esys_ready(cfg):
     return os.path.exists(os.path.join(cfg.get("esys_dir") or "", "jre", "bin", "java.exe"))
+
+
+def confirm_uninstall(parent=None, busy=False):
+    """Ask, then start the helper that deletes this install once the launcher has exited (uninstall.start). True if
+    it started. Help > Uninstall, and Settings > Apps for the EXE install ("ESYS_OpenLauncher_Free.exe --uninstall")."""
+    t, title = i18n.tr, i18n.tr("Uninstall")
+    why = uninstall.check(ROOT)
+    target = uninstall.install_root(ROOT)
+    if why == "git":
+        messagebox.showinfo(title, t("This is a git clone (a source checkout), not an installed copy: delete the "
+                                     "folder yourself if you don't need it.") + f"\n\n{ROOT}", parent=parent)
+        return False
+    if why:
+        messagebox.showerror(title, t("This folder doesn't look like an ESYS_OpenLauncher_Free install, so nothing "
+                                      "was deleted:") + f"\n\n{target}", parent=parent)
+        return False
+    if busy or esys_running():
+        messagebox.showwarning(title, t("Close E-Sys first: it is using files in the install folder."), parent=parent)
+        return False
+    keep = ()
+    if uninstall.is_exe():
+        # the EXE install can keep its settings and workspace for a later reinstall into the same folder
+        ans = messagebox.askyesnocancel(title, t("Also delete your settings and workspace (config.json, my_names.tsv, "
+                                                 "workspace)?") + "\n\n" +
+                                        t("Yes: delete them too.  No: keep them in the install folder for a later "
+                                          "reinstall."), parent=parent)
+        if ans is None:
+            return False
+        keep = () if ans else uninstall.KEEP_EXE
+    lnks = uninstall.shortcuts(target)
+    lines = [t("Uninstall ESYS_OpenLauncher_Free and delete everything it installed?"), "", t("This deletes:")]
+    if keep:
+        lines.append(f"  • {t('the program files (your settings and workspace are kept)')}")
+    else:
+        lines.append(f"  • {t('the install folder, with your settings, names (my_names.tsv), definitions, logs and workspace')}")
+    lines.append(f"     {target}")
+    if lnks:
+        lines.append(f"  • {t('the Desktop and Start menu shortcuts')}")
+    ws = config.paths().workspace
+    if ws and not uninstall.inside(ws, target):
+        lines += ["", t("Your workspace is outside the install folder and is kept:"), f"     {ws}"]
+    lines += ["", t("Kept: E-Sys, psdzdata, Python, E-Sys's FA / SVT backups and your BimmerCode backups."), "",
+              t("This can't be undone. ESYS_OpenLauncher_Free closes and the files are deleted.")]
+    if not messagebox.askokcancel(title, "\n".join(lines), icon="warning", default="cancel", parent=parent):
+        return False
+    try:
+        uninstall.start(target, lnks, os.getpid(), "ESYS_OpenLauncher_Free",
+                        t("ESYS_OpenLauncher_Free has been uninstalled."),
+                        t("Some files couldn't be deleted (in use?). Delete this folder yourself:"), keep=keep)
+    except OSError as e:
+        messagebox.showerror(title, t("Uninstall couldn't start:") + f"\n{e}", parent=parent)
+        return False
+    if uninstall.is_exe():
+        uninstall.forget_exe()
+    return True
+
+
+def uninstall_from_apps():
+    """Settings > Apps > Uninstall of the EXE install: the same questions as Help > Uninstall, without the window."""
+    appicon.set_app_id()
+    root = tk.Tk()
+    root.withdraw()
+    appicon.set_window_icon(root)
+    if not single_instance.acquire():
+        messagebox.showwarning(i18n.tr("Uninstall"), i18n.tr("Close ESYS_OpenLauncher_Free first, then uninstall "
+                                                             "again."), parent=root)
+        root.destroy()
+        return 1
+    ok = confirm_uninstall(root)
+    root.destroy()
+    return 0 if ok else 1
 
 
 def esys_running():

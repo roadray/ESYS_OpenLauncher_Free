@@ -45,3 +45,12 @@ jobs:
             dist/exe/*-Windows-EXE.zip.sha256
           if-no-files-found: error
           retention-days: 14
+      - name: Upload offline setup program
+        uses: actions/upload-artifact@v4
+        with:
+          name: ESYS_OpenLauncher_Free-Setup-EXE
+          path: |
+            dist/exe/*-Setup-*.exe
+            dist/exe/*-Setup-*.exe.sha256
+          if-no-files-found: error
+          retention-days: 14

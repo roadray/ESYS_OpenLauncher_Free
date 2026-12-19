@@ -56,5 +56,43 @@ class Builder(unittest.TestCase):
         self.assertIn("def load_launcher", (ROOT / "launcher_start.py").read_text(encoding="utf-8"))
 
 
+class SetupProgram(unittest.TestCase):
+    """installer/setup_gui.py: reinstalling replaces the program files and keeps settings, names and workspace."""
+
+    def test_reinstall_keeps_settings_and_workspace(self):
+        import zipfile
+        sys.path.insert(0, str(ROOT / "installer"))
+        import setup_gui as S
+        with tempfile.TemporaryDirectory() as d:
+            payload = os.path.join(d, "payload.zip")
+            with zipfile.ZipFile(payload, "w") as z:      # backslashes, as Windows PowerShell 5 writes them
+                z.writestr("ESYS_OpenLauncher_Free\\ESYS_OpenLauncher_Free.exe", b"exe")
+                z.writestr("ESYS_OpenLauncher_Free\\_internal\\ocm\\config.py", b"new")
+                z.writestr("ESYS_OpenLauncher_Free\\_internal\\config.json", b"{}")
+            target = os.path.join(d, "app")
+            with mock.patch.object(S, "HERE", d):
+                S.extract(target, lambda f: None)
+                self.assertTrue(S.is_install(target))
+                open(os.path.join(target, "_internal", "config.json"), "w").write('{"mine": 1}')
+                os.makedirs(os.path.join(target, "_internal", "workspace"))
+                open(os.path.join(target, "_internal", "workspace", "a.txt"), "w").write("x")
+                open(os.path.join(target, "_internal", "old.py"), "w").write("old")
+                S.clear_old(target)
+                S.extract(target, lambda f: None)
+            self.assertEqual(open(os.path.join(target, "_internal", "config.json")).read(), '{"mine": 1}')
+            self.assertTrue(os.path.isfile(os.path.join(target, "_internal", "workspace", "a.txt")))
+            self.assertFalse(os.path.exists(os.path.join(target, "_internal", "old.py")))
+            self.assertTrue(os.path.isfile(os.path.join(target, "_internal", "ocm", "config.py")))
+            self.assertIsNone(S.folder_problem(target))
+            self.assertIsNone(S.folder_problem(os.path.join(d, "new")))
+            self.assertEqual(S.folder_problem(d), "not_empty")   # someone else's folder: never cleared
+
+    def test_every_setup_text_has_eight_languages(self):
+        sys.path.insert(0, str(ROOT / "installer"))
+        import setup_gui as S
+        for key, row in S.T.items():
+            self.assertEqual(len(row), 8, key)
+
+
 if __name__ == "__main__":
     unittest.main()

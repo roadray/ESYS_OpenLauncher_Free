@@ -10,12 +10,39 @@ for this process to exit, deletes, and shows the result.
 import base64
 import os
 import subprocess
+import sys
 
 SHORTCUT = "ESYS_OpenLauncher_Free.lnk"
 MARKERS = ("openlauncher.py", "launcher_start.py", os.path.join("ocm", "uninstall.py"))
 NO_WINDOW = 0x08000000      # a console of its own, never shown (DETACHED_PROCESS would make PowerShell quit at once)
 NEW_GROUP = 0x00000200      # not stopped by a Ctrl+C / close sent to the launcher's console
 BREAKAWAY = 0x01000000      # outlives the launcher even when it runs inside a job (some shells use one)
+
+
+# The Windows EXE install (installer/setup_gui.py): the EXE and its _internal folder (config.ROOT) in one folder,
+# listed under Settings > Apps by this key. Uninstalling it deletes the whole folder, or all but KEEP_EXE.
+EXE_NAME = "ESYS_OpenLauncher_Free.exe"
+EXE_REG_KEY = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\ESYS_OpenLauncher_Free_EXE"
+KEEP_EXE = (os.path.join("_internal", "config.json"), os.path.join("_internal", "workspace"),
+            os.path.join("_internal", "names", "my_names.tsv"))
+
+
+def is_exe():
+    return bool(getattr(sys, "frozen", False))
+
+
+def install_root(root):
+    """The folder to delete: root (config.ROOT) for a script install, the EXE's folder for the EXE."""
+    return os.path.dirname(os.path.abspath(sys.executable)) if is_exe() else root
+
+
+def forget_exe():
+    """Remove the EXE install from Settings > Apps (HKCU; nothing to do if it isn't there)."""
+    try:
+        import winreg
+        winreg.DeleteKey(winreg.HKEY_CURRENT_USER, EXE_REG_KEY)
+    except OSError:
+        pass
 
 
 def _norm(p):
@@ -31,8 +58,12 @@ def check(root):
     """None if root can be uninstalled, else why not: 'git' (a source checkout) or 'notinstall'."""
     if os.path.isdir(os.path.join(root, ".git")):
         return "git"
-    if not all(os.path.isfile(os.path.join(root, m)) for m in MARKERS):
+    markers = [m for m in MARKERS if m != "launcher_start.py"] if is_exe() else MARKERS   # built into the EXE
+    if not all(os.path.isfile(os.path.join(root, m)) for m in markers):
         return "notinstall"
+    if is_exe() and not os.path.isfile(os.path.join(install_root(root), EXE_NAME)):
+        return "notinstall"
+    root = install_root(root)          # the folder that gets deleted is the one checked below
     # never a drive root or a whole profile / system folder, whatever the markers say
     home = os.path.expanduser("~")
     if _norm(root) in {_norm(os.path.splitdrive(root)[0] + os.sep), _norm(home)} or len(_norm(root)) < 8:
@@ -82,14 +113,33 @@ try { Wait-Process -Id ([int]$env:OCM_PID) -Timeout 120 } catch {}
 Start-Sleep -Milliseconds 700
 Set-Location -LiteralPath ([IO.Path]::GetTempPath())
 $root = $env:OCM_ROOT
-for ($i = 0; $i -lt 10 -and (Test-Path -LiteralPath $root); $i++) {
-    Remove-Item -LiteralPath $root -Recurse -Force
-    if (Test-Path -LiteralPath $root) { Start-Sleep -Seconds 1 }
+$gone = $root
+if ($env:OCM_KEEP) {
+    # delete everything but the kept paths (settings and workspace of an EXE install)
+    $keep = @($env:OCM_KEEP -split '\|' | Where-Object { $_ } | ForEach-Object { (Join-Path $root $_).TrimEnd('\') })
+    function Remove-AllBut([string]$dir) {
+        foreach ($c in Get-ChildItem -LiteralPath $dir -Force) {
+            $f = $c.FullName.TrimEnd('\')
+            if ($keep -contains $f) { continue }
+            if (@($keep | Where-Object { $_.StartsWith($f + '\') }).Count) { Remove-AllBut $f }
+            else { Remove-Item -LiteralPath $f -Recurse -Force }
+        }
+    }
+    $gone = Join-Path $root $env:OCM_EXE
+    for ($i = 0; $i -lt 10 -and (Test-Path -LiteralPath $gone); $i++) {
+        Remove-AllBut $root
+        if (Test-Path -LiteralPath $gone) { Start-Sleep -Seconds 1 }
+    }
+} else {
+    for ($i = 0; $i -lt 10 -and (Test-Path -LiteralPath $root); $i++) {
+        Remove-Item -LiteralPath $root -Recurse -Force
+        if (Test-Path -LiteralPath $root) { Start-Sleep -Seconds 1 }
+    }
 }
 foreach ($l in ($env:OCM_LNKS -split '\|')) { if ($l) { Remove-Item -LiteralPath $l -Force } }
 if ($env:OCM_QUIET -eq '1') { exit 0 }
 Add-Type -AssemblyName PresentationFramework
-if (Test-Path -LiteralPath $root) {
+if (Test-Path -LiteralPath $gone) {
     [System.Windows.MessageBox]::Show($env:OCM_MSG_FAIL + "`n`n" + $root, $env:OCM_TITLE, 'OK', 'Warning') | Out-Null
 } else {
     [System.Windows.MessageBox]::Show($env:OCM_MSG_DONE, $env:OCM_TITLE, 'OK', 'Information') | Out-Null
@@ -102,10 +152,12 @@ def encoded():
     return base64.b64encode(_SCRIPT.encode("utf-16-le")).decode("ascii")
 
 
-def start(root, lnks, pid, title, msg_done, msg_fail, quiet=False):
-    """Start the hidden PowerShell that deletes root and lnks once process pid has exited. Returns the Popen."""
+def start(root, lnks, pid, title, msg_done, msg_fail, quiet=False, keep=()):
+    """Start the hidden PowerShell that deletes root and lnks once process pid has exited. Returns the Popen.
+    keep: paths under root to leave (an EXE install's settings and workspace); the EXE is gone when it's done."""
     env = dict(os.environ, OCM_ROOT=os.path.abspath(root), OCM_LNKS="|".join(lnks), OCM_PID=str(pid),
-               OCM_TITLE=title, OCM_MSG_DONE=msg_done, OCM_MSG_FAIL=msg_fail, OCM_QUIET="1" if quiet else "0")
+               OCM_TITLE=title, OCM_MSG_DONE=msg_done, OCM_MSG_FAIL=msg_fail, OCM_QUIET="1" if quiet else "0",
+               OCM_KEEP="|".join(keep), OCM_EXE=EXE_NAME)
     cmd = ["powershell", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden",
            "-EncodedCommand", encoded()]
     kw = dict(env=env, cwd=os.environ.get("TEMP") or None, close_fds=True, stdin=subprocess.DEVNULL,
