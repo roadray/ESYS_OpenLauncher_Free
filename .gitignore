@@ -11,3 +11,12 @@ venv/
 build/
 dist/
 *.log
+
+# Approval keys: never commit an issuer's private key, admin token or server settings.
+license.json
+license.seen
+private.key
+server.json
+server/node_modules/
+server/.wrangler/
+server/wrangler.toml

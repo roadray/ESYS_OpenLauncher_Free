@@ -169,12 +169,33 @@ def self_test() -> int:
     return 0
 
 
+def approved() -> bool:
+    """An EXE built with -RequireLicense runs only with a valid approval key for this PC (ocm/pclicense.py: checked
+    with the approval server at each start, the saved period counts offline). Other builds: always True."""
+    if not FROZEN:
+        return True
+    sys.path.insert(0, str(ROOT / "ocm"))
+    import pclicense
+    lang = ""
+    try:
+        import json
+        lang = json.loads((ROOT / "config.json").read_text(encoding="utf-8")).get("ui_language") or ""
+    except (OSError, ValueError):
+        pass
+    if lang not in pclicense.LANGS:
+        lang = pclicense.windows_lang()
+    icon = ROOT / "assets" / "openlauncher.ico"
+    return pclicense.ensure(str(ROOT), lang, icon=str(icon) if icon.is_file() else None)
+
+
 def main() -> int:
     script, args = split_args(sys.argv[1:])
     if "--self-test" in args and script is None:
         return self_test()
     if "--uninstall" in args and script is None:     # Settings > Apps > Uninstall (EXE install, setup_gui.py)
         return load_launcher().uninstall_from_apps()
+    if not approved():
+        return 1
     if script and os.path.basename(script).lower() != "openlauncher.py":
         return run_script(script, args)
     # the launcher window (also for "<exe> openlauncher.py": restart and desktop shortcuts)

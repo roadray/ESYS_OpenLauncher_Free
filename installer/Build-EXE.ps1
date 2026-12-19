@@ -1,7 +1,10 @@
 [CmdletBinding()]
 param(
     [string]$PythonPath = '',
-    [switch]$Clean
+    [switch]$Clean,
+    # setup and launcher run only with an approval key, one PC per key (ocm\pclicense.py, installer\license_tool.py)
+    [switch]$RequireLicense,
+    [string]$LicenseDir = ''
 )
 
 $ErrorActionPreference = 'Stop'
@@ -92,6 +95,19 @@ try {
     }
     New-Item -ItemType Directory -Path $DistRoot, $WorkRoot, $SpecRoot -Force | Out-Null
 
+    $LicenseInfo = $null
+    if ($RequireLicense) {
+        Write-Step 'Approval keys required: adding the approval server and its public key...'
+        $LicenseInfo = Join-Path $WorkRoot 'license_required.json'
+        $ToolArgs = @((Join-Path $Root 'installer\license_tool.py'), 'build-info', $LicenseInfo)
+        if ($LicenseDir) { $ToolArgs += @('--dir', $LicenseDir) }
+        $Shown = & $PyExe @ToolArgs
+        if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $LicenseInfo)) {
+            throw 'No approval server for -RequireLicense: run  python installer\license_tool.py init  and  deploy  first.'
+        }
+        Write-Step "Approval server and public key: $Shown"
+    }
+
     Write-Step 'Generating ESYS application icon...'
     $IconGenerator = @'
 import os, sys
@@ -152,6 +168,7 @@ print("Generated:", appicon.ICO)
     # FlatLaf for the E-Sys color theme on E-Sys versions without it (ocm/esys.py flatlaf_classpath)
     $PyInstallerArgs += @('--add-data', ((Join-Path $Root 'lib\flatlaf') + ';' + 'lib\flatlaf'))
     $PyInstallerArgs += @('--add-data', ("$ModuleList;" + 'ocm'))
+    if ($LicenseInfo) { $PyInstallerArgs += @('--add-data', ("$LicenseInfo;.")) }
 
     foreach ($file in @('openlauncher.py', 'VERSION', 'definitions.json', 'config.example.json', 'LICENSE')) {
         $source = Join-Path $Root $file
@@ -216,8 +233,10 @@ print("Generated:", appicon.ICO)
         '--add-data', ((Join-Path $SetupRoot 'logo.png') + ';.'),
         '--add-data', ((Join-Path $SetupRoot 'setup_info.json') + ';.'),
         '--add-data', ($Icon + ';.'),
+        '--paths', (Join-Path $Root 'ocm'),
         (Join-Path $Root 'installer\setup_gui.py')
     )
+    if ($LicenseInfo) { $SetupArgs = @($SetupArgs[0..($SetupArgs.Count - 2)]) + @('--add-data', ("$LicenseInfo;.")) + @($SetupArgs[-1]) }
     & $PyExe @SetupArgs
     if ($LASTEXITCODE -ne 0) { throw "Building the setup program failed with exit code $LASTEXITCODE." }
     $Setup = Join-Path $DistRoot "$SetupName.exe"

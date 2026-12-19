@@ -140,6 +140,19 @@ launcher is installed to **reinstall, update or remove** it; it is also listed u
 **Uninstall:** *Apps* / *Programs and Features* → ESYS_OpenLauncher_Free, or run the setup EXE again and press
 **Remove**. A setup.bat install: delete the install folder and the ESYS_OpenLauncher_Free shortcuts.
 
+**Approval keys (optional, EXE builds only):** `installer\Build-EXE.ps1 -RequireLicense` makes a setup EXE and
+launcher that run only with an approval key (`EOLF-XXXX-XXXX-XXXX-XXXX`), checked by your own approval server
+(`server\worker.js`, a free Cloudflare Worker):
+- a key works on one PC, the first it is entered on (identified by a hash of its BIOS and system disk IDs); that PC
+  may remove and reinstall, any other PC is refused
+- each key has a usage period (or none); the launcher asks the server at every start, so a period changed on the
+  server applies at the next start; offline, the period it last received counts (signed, so it can't be edited)
+- `python installer\license_tool.py init`, then `deploy` (after `npx wrangler login`) puts the server up;
+  `license_tool.py shortcut` adds a Desktop shortcut to the key manager window (issue keys, change periods,
+  release a PC, pause a key)
+- the private key, admin token and server address stay in `Documents\ESYS_OpenLauncher_Free_license\`, never in
+  the repository. Source and Setup.bat installs never ask for a key.
+
 ## Quick start
 1. Open **ESYS_OpenLauncher_Free** (the shortcut, or `OpenLauncher.bat`).
 2. Check the **E-Sys folder** (found automatically if it's in the usual place) in Settings. Leave psdzdata empty to use the one E-Sys is set up with. Settings are saved as you change them.
@@ -325,6 +338,8 @@ docs\                      Backup Editor guide, examples
 assets\                    ESYS_OpenLauncher_Free icon (make_icon.py redraws it)
 lib\flatlaf\                FlatLaf (Apache-2.0): E-Sys color themes on E-Sys versions that don't ship it
 installer\                 ESYS_OpenLauncher_Free-Setup.bat/.ps1, release builder, offline setup EXE builder (Build-EXE.ps1)
+                           and approval keys (license_tool.py)
+server\                    approval server for -RequireLicense builds (worker.js; dev_server.mjs runs it locally)
 workspace\                 (created locally, git-ignored) DB, decrypted cache, definitions, runtime_cafd, logs, backups
 ```
 

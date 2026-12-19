@@ -8,7 +8,9 @@ It carries the EXE folder as payload.zip and installs it for the current user, w
 Installing again into the same folder replaces the program files and keeps config.json, my_names.tsv and the
 workspace (KEEP). The window speaks the Windows display language (one of the launcher's eight, else English).
 
-Standalone on purpose: only the standard library, nothing from ocm\ (the setup EXE has no launcher files of its own).
+Standalone on purpose: only the standard library, nothing from ocm\ (the setup EXE has no launcher files of its own)
+except ocm\pclicense.py: a build made with -RequireLicense installs only with an approval key (one PC per key,
+checked by the approval server).
 """
 import json
 import os
@@ -21,10 +23,16 @@ import winreg
 import zipfile
 from tkinter import filedialog, messagebox
 
+if not getattr(sys, "frozen", False):                  # source run; the setup EXE bundles it (Build-EXE.ps1 --paths)
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "ocm"))
+import pclicense  # noqa: E402
+
 APP = "ESYS_OpenLauncher_Free"
 EXE = APP + ".exe"
 REG_KEY = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\ESYS_OpenLauncher_Free_EXE"
-KEEP = ("_internal/config.json", "_internal/workspace", "_internal/names/my_names.tsv")
+KEEP = ("_internal/config.json", "_internal/workspace", "_internal/names/my_names.tsv", "_internal/license.json",
+        "_internal/license.seen")
+APPROVED = None                        # (key, token) approved for this PC in this run (a -RequireLicense build)
 NO_WINDOW = 0x08000000
 HERE = getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__)))
 C = {"bg": "#0f1218", "side": "#0a0d13", "card": "#141a24", "card2": "#1c2330", "border": "#263042",
@@ -327,6 +335,8 @@ def install(folder, desktop, startmenu, progress):
     if is_install(folder):
         clear_old(folder)
     size = extract(folder, progress)
+    if APPROVED:
+        pclicense.write_license(os.path.join(folder, "_internal"), *APPROVED)
     shortcuts(folder, desktop, startmenu)
     register(folder, size)
 
@@ -678,8 +688,26 @@ def main():
         ctypes.windll.shcore.SetProcessDpiAwareness(1)
     except Exception:
         pass
+    if not approve():
+        return 1
     Setup().mainloop()
     return 0
+
+
+def approve():
+    """A -RequireLicense build: True once this PC has a valid approval key (the installed one, or one entered now,
+    which install() then saves). Other builds: always True."""
+    global APPROVED
+    if pclicense.required(HERE) is None:
+        return True
+    found, _ver = installed()
+    store = os.path.join(found, "_internal") if found else os.path.join(
+        os.environ.get("TEMP") or os.path.expanduser("~"), APP + "-setup-license")
+    got = pclicense.check(HERE, LANG, icon=os.path.join(HERE, "openlauncher.ico"), store=store)
+    if not got:
+        return False
+    APPROVED = got
+    return True
 
 
 if __name__ == "__main__":
