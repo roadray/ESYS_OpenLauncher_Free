@@ -4,7 +4,6 @@
 
 **Version:** `v0.9.12` · **Source / latest updates:** [GitHub main branch](https://github.com/roadray/ESYS_OpenLauncher_Free/tree/main) · **Releases:** [GitHub Releases](https://github.com/roadray/ESYS_OpenLauncher_Free/releases)
 
-**v0.1.4 maintenance update:** preserves Java 9+ module-access options from the installed `E-Sys.bat` when launching newer E-Sys / Java runtimes. The setup PowerShell script is saved with a UTF-8 BOM for Windows PowerShell 5.1 Korean text, and setup errors now return a non-zero exit code.
 
 > **Documentation:** this README (setup, every ESYS_OpenLauncher_Free feature, the tools inside E-Sys, updating and contributing) and the [docs folder](https://github.com/roadray/ESYS_OpenLauncher_Free/tree/main/docs) ([BimmerCode Backup Editor](docs/BC_EDITOR.md)). The launcher's **Help → Documentation** menu opens this page.
 
@@ -14,7 +13,7 @@ Current psdzdata ships CAFDs with every FDL name trimmed to `.`. E-Sys then show
 - **Names from the community.** `names\*.tsv` holds group, function and value names people have found: BimmerCode, screenshots, coding tables, backup diffs. Each name is keyed by CAFD id + datagroup + byte + mask, so it applies to every software version that has that function.
 - **Contributed definition XMLs and cheat sheets.** `definitions\` holds definition files and cheat sheets people have shared, including the public community cheat sheets (GPL-3.0). `names\cheatsheet\` adds BMW names from a cheat sheet whose file can't be shipped. Their names are merged in the same way. A contributed definition is also used directly when your psdzdata doesn't have that CAFD version.
 - **BMW's untrimmed names.** `definitions\untrimmed\bmw\` holds BMW's own group, function and value names (including the `aktiv` / `nicht_aktiv` labels of on/off options) from psdzdata old enough to still carry them: about 100,000 functions and 257,000 values across 249 CAFD ids. They're keyed by each datagroup's exact function layout, so they apply to every software version with that layout and never land where bits moved.
-- **Names from E-Sys Plus's reference CAFDs.** E-Sys Plus shows names for newer, trimmed CAFD versions by looking them up by position in reference CAFDs of its own, so wherever BMW inserted a function, every later name lands on the wrong field. `definitions\untrimmed\transferred\` holds these names put back on the fields they belong to (`untrimmed.py realign`), for 317 CAFD ids: E-Sys 3.35.3 dumps plus Inspelning's E-Sys Plus 3.8.1 reads of every CAFD version ([discussion #9](https://github.com/roadray/ESYS_OpenLauncher_Free/discussions/9)). A version gets one only where the field, all of its value codes and, for on/off flags, its coding rules and neighbouring fields match. Against BMW's own names, 99.5% agree. They're still always shown as unverified (see below).
+- **Names from E-Sys Plus's reference CAFDs.** E-Sys Plus shows names for newer, trimmed CAFD versions by looking them up by position in reference CAFDs of its own, so wherever BMW inserted a function, every later name lands on the wrong field. `definitions\untrimmed\transferred\` holds these names put back on the fields they belong to (`untrimmed.py realign`), for 317 CAFD ids: E-Sys 3.35.3 dumps plus Inspelning's E-Sys Plus 3.8.1 reads of every CAFD version ([discussion #9](https://github.com/shamair28/OpenCAFDMap/discussions/9)). A version gets one only where the field, all of its value codes and, for on/off flags, its coding rules and neighbouring fields match. Against BMW's own names, 99.5% agree. They're still always shown as unverified (see below).
 
   Both kinds are used twice: built into your definition DB (Backup Editor and E-Sys), and applied by the E-Sys agent at runtime, so even CAFD versions that were never exported get named when you open them.
 - **Option titles.** FP criteria show the factory option's title (`SA5AC High-beam assistant`), from `data\sa_titles.tsv` or your own decrypted ISTA database.
@@ -171,7 +170,7 @@ New names and definition files are merged into the repo all the time; you don't 
 
 Your workspace (DB, settings, `my_names.tsv`) is never touched.
 
-**Launcher updates** are checked automatically shortly after ESYS_OpenLauncher_Free opens. Existing `v0.1.0` installs should run the current setup script once to install this updater; `workspace\` and `config.json` are preserved. A normal install follows the latest commit on GitHub's `main` branch (preview installs follow `v0-testing`), so new commits are detected even before a tagged Release is published. **Update launcher** downloads the exact commit archive and the current setup script, then updates this install folder in place. ESYS_OpenLauncher_Free closes and starts again after setup. Your `workspace\` and `config.json` are kept. Close E-Sys first. Any edits you made in `names\`, `definitions\` or `data\` are backed up to `workspace\backups\` first.
+**Launcher updates** are checked automatically shortly after ESYS_OpenLauncher_Free opens. A normal install follows the latest commit on GitHub's `main` branch (preview installs follow `v0-testing`), so new commits are detected even before a tagged Release is published. **Update launcher** downloads the exact commit archive and the current setup script, then updates this install folder in place. ESYS_OpenLauncher_Free closes and starts again after setup. Your `workspace\` and `config.json` are kept. Close E-Sys first. Any edits you made in `names\`, `definitions\` or `data\` are backed up to `workspace\backups\` first.
 
 **Git clones** follow `origin/main` instead of releases:
 - **Update launcher** runs `git pull --ff-only`, then restarts ESYS_OpenLauncher_Free.
@@ -319,17 +318,20 @@ names\                     community names (CC0)          <- contributions go he
 definitions\               contributed definition XMLs (no cheat sheets are shipped)   <- and here
 definitions.json           definitions version + checksums (bumped by GitHub; used by the updater)
 data\                      FP criteria labels, SA option titles, ECU names, reference vehicles (contexts)
-esys\                      bootstrap.js + agent.js + tools.js + cheatsheet.js + backup.js (in E-Sys), decrypt.js (headless), test_agent.js
+esys\                      bootstrap.js + agent.js and the E-Sys tools (tools, cheatsheet, cheataddr, fahelper, dtc, backup,
+                           svt_offline, theme, i18n, splash), decrypt.js (headless), test_agent.js
 ocm\                       Python tools: build_defdb, export_defs, rules, defdb, bc_tool, bc_gui, ...
 docs\                      Backup Editor guide, examples
 assets\                    ESYS_OpenLauncher_Free icon (make_icon.py redraws it)
-installer\                 ESYS_OpenLauncher_Free-Setup.bat + release builder (used by the release workflow)
+lib\flatlaf\                FlatLaf (Apache-2.0): E-Sys color themes on E-Sys versions that don't ship it
+installer\                 ESYS_OpenLauncher_Free-Setup.bat/.ps1, release builder, offline setup EXE builder (Build-EXE.ps1)
 workspace\                 (created locally, git-ignored) DB, decrypted cache, definitions, runtime_cafd, logs, backups
 ```
 
 ## Licence
 Code: MIT ([LICENSE](LICENSE)). Names in `names\`: CC0 ([names/LICENSE](names/LICENSE)), so anyone can reuse them. Files in `definitions\` keep the licence stated in them; otherwise CC0.
 
+## Changelog
 
 **v0.4.0:** Removed the launcher-side TargetSelector lookup and its formatter. Expanded shared UI translations for Korean, English, Japanese, Chinese, Spanish, French, Russian, and German. The E-Sys TargetSelector window itself has not yet been modified by this release.
 
@@ -411,6 +413,8 @@ Code: MIT ([LICENSE](LICENSE)). Names in `names\`: CC0 ([names/LICENSE](names/LI
 
 **v0.8.6:** The Cheat Sheet list follows the sheet's layout: title lines (" ㆍSport Plus mode") and spacer lines, written as codes with no group id, are shown in place in bold, without a check box, above their "├ / └" codes; they are never ticked, applied or reviewed. A title shows when one of its codes fits the open CAFD version (or the filter); searching for a title shows all its codes; a title with no codes under it is a note and shows when no filter is set.
 
+**v0.8.7:** Cheat Sheet **Review** opens a "Cheat Sheet Review" window listing every function of the ticked codes (FDL group and function / Current Value / New Value / Comment); **Apply** writes one blue line per function ("3221 PfFesMaster, 24 > FesSportWorldMode1 |> 02") and then "Done.". The vehicle order trees (Coding > Vehicle Order, VCM > Vehicle Order (File), the FA editor) show each SALAPA option with its title ("1CB - CO2 content"), from `data\fa\codes.tsv.gz` or `data\sa_titles.tsv`; display only, the FA is unchanged.
+
 **v0.8.8:** Launcher updates no longer depend on GitHub's API limit (60 anonymous requests an hour per internet address, shared by an office network): when the API refuses, the update check reads the latest commit and release tags from the repository's git refs, setup downloads the installer from the main commit's raw file and the source zip from codeload.
 
 **v0.8.9:** Coding's SVT Actual / Target "Load" opens an SVT file without a vehicle connected (E-Sys's own load, minus the vehicle update; with a vehicle E-Sys loads as before). E-Sys's SVT trees show what each line is: an ECU as "AAG [0x71] - Trailer module" (title by diagnostic address, German or English by the launcher's language) and each part as "BTLD_00001FFD_007_039_008 > Bootloader NBTEVO (scharfsign.)", the description KIS keeps for that SGBM version, read only from the psdzdata's kiswb in the background and cached in the workspace; without one, what its process class is, in the launcher's language. Display only: the SVT is not changed.
@@ -418,23 +422,25 @@ Code: MIT ([LICENSE](LICENSE)). Names in `names\`: CC0 ([names/LICENSE](names/LI
 **v0.9.0:** An E-Sys started by ESYS_OpenLauncher_Free shows it in its window title: "ESYS_OpenLauncher_Free E-Sys 26.10.01 (64bit)" (put back whenever E-Sys sets its own title again), so it is told apart from an E-Sys started by E-Sys.bat.
 
 **v0.9.1:** E-Sys's vehicle order (FA) tree shows long option titles in full (and as a tooltip). Right-click SALAPA-Element, HO-Wort or E-Wort for "add / remove": every code of that list from ESYS_OpenLauncher_Free's tables, the FA's own ticked, with search and "only for this type key / series"; Apply checks the choice against the tables and puts that list into E-Sys's FA (E-Sys marks it changed; save or write it in E-Sys as usual). The item is greyed out on other nodes. Titles are in English (the tables have no other language).
+
 **v0.9.2:** The launcher's taskbar button (and Alt+Tab) shows the ESYS_OpenLauncher_Free icon instead of Python's: the window gets the icon itself (Tk only set its window class's icon).
+
 **v0.9.3:** Start E-Sys closes the launcher at once. An E-Sys started by the launcher shows the launcher icon and its own start screen (from the very first start: a still picture ships in assets); E-Sys started on its own keeps its icon and splash. New launcher start screen and rounded buttons that follow the theme.
+
 **v0.9.4:** The E-Sys start screen (when started by the launcher) reads "Copyright(C) ESYS_OpenLauncher_Free, powered by Edward".
-**v0.9.12:** Update launcher (and Try the preview / Back to stable) asks in the launcher's own window: no title bar, the blue top line, "Install the new version?", the installed and the new version as badges (the version number at a commit, not the commit code), the install folder, what is kept, and Later / Update. GitHub is gone from the launcher's texts: the Launcher card no longer lists the commit it would install, the status line shows the version number, and update errors say "update server". The window's height follows the page: it fits Home or Settings when the page opens and when a card gets taller or shorter, up to the screen's height; a size set by dragging the window's edge is kept until another page opens. The scrollbar keeps its place while hidden, so a page that just fits no longer shows and hides it in a loop (the page jumped up and down).
-
-**v0.9.11:** Setup and updates use one dark window in the launcher's blue look: a header card with a blue top line, the installed and new version and the percentage, a thin progress bar, a dark log, and green when done or red when it failed. Its texts no longer mention GitHub. The E-Sys color theme now works on E-Sys 3.x, 22.x and 24.x too: they have no FlatLaf of their own, so the launcher ships FlatLaf 3.5.2 (`lib\flatlaf`, Apache 2.0) and adds it when it starts them (the offline EXE includes it). The README has new screenshots of the launcher, setup, the start screen, the Cheat Sheet, FA options and Open Connection.
-
-**v0.9.10:** Every E-Sys version the launcher supports (3.x, 22.x, 24.x, 25.x, 26.x) counts as tested: Cheat Sheet and FA Apply work on all of them without "Try anyway". Home's Additional tools card lists FDL Cheat Address too.
-
-**v0.9.9:** Older E-Sys (3.40, 22.06, 24.06) get every launcher feature: the ESYS_OpenLauncher_Free tools section, the Cheat Sheet window, the FA tree's right-click Options, FA Helper and FA/SVT backup (they now find the open FA), and SVT Load opens files saved by newer E-Sys versions, also without a vehicle. Home's Launch options start open and remember whether you closed them. The update notice reads "Update available." with "Available:" on its own line.
-
-**v0.9.8:** The FDL editor's Filter now has the Storage Info check box in older E-Sys versions too (3.40 and 22.06 to 25.10; it was skipped there). Open Connection writes "// Series = F01, ..." after each target.
-
-**v0.9.7:** Fixed the launcher closing when its window was dragged (right after a tooltip showed). Home is simpler: no series tag or play symbols, and the definitions update row is gone (the header's download icon checks and updates them; their installed date is at the bottom of the Launcher card). Settings has the Home look: an E-Sys card with the version, folder tiles, theme and chassis lookup side by side, and the advanced options as switch cards.
-
-**v0.9.6:** New blue look: blue theme (the new default) and blue icon; the launcher and E-Sys start screens in a new design. Home shows the launch options as switch cards. Settings is grouped into sections with a section list, saves every change at once, and no longer has the main series and reference vehicle fields. The offline setup program is one page and, on a PC where the launcher is installed, offers Reinstall / Update and Remove; its Programs and Features entry shows install date and size. The Storage Info filter box is also in E-Sys 22.06 to 25.10 and 3.40.
 
 **v0.9.5:** The E-Sys tools (Compare NCD, FA Helper, DTC, tool names, the FA tree right-click item) follow the launcher language and change with it live. Option titles in 7 languages in the FA Helper and the Options window (which has its own title language). The FA tree shows titles for HO-Wort and E-Wort codes too; the FA tree and Vehicle Profile stay English.
 
-**v0.8.7:** Cheat Sheet **Review** opens a "Cheat Sheet Review" window listing every function of the ticked codes (FDL group and function / Current Value / New Value / Comment); **Apply** writes one blue line per function ("3221 PfFesMaster, 24 > FesSportWorldMode1 |> 02") and then "Done.". The vehicle order trees (Coding > Vehicle Order, VCM > Vehicle Order (File), the FA editor) show each SALAPA option with its title ("1CB - CO2 content"), from `data\fa\codes.tsv.gz` or `data\sa_titles.tsv`; display only, the FA is unchanged.
+**v0.9.6:** New blue look: blue theme (the new default) and blue icon; the launcher and E-Sys start screens in a new design. Home shows the launch options as switch cards. Settings is grouped into sections with a section list, saves every change at once, and no longer has the main series and reference vehicle fields. The offline setup program is one page and, on a PC where the launcher is installed, offers Reinstall / Update and Remove; its Programs and Features entry shows install date and size. The Storage Info filter box is also in E-Sys 22.06 to 25.10 and 3.40.
+
+**v0.9.7:** Fixed the launcher closing when its window was dragged (right after a tooltip showed). Home is simpler: no series tag or play symbols, and the definitions update row is gone (the header's download icon checks and updates them; their installed date is at the bottom of the Launcher card). Settings has the Home look: an E-Sys card with the version, folder tiles, theme and chassis lookup side by side, and the advanced options as switch cards.
+
+**v0.9.8:** The FDL editor's Filter now has the Storage Info check box in older E-Sys versions too (3.40 and 22.06 to 25.10; it was skipped there). Open Connection writes "// Series = F01, ..." after each target.
+
+**v0.9.9:** Older E-Sys (3.40, 22.06, 24.06) get every launcher feature: the ESYS_OpenLauncher_Free tools section, the Cheat Sheet window, the FA tree's right-click Options, FA Helper and FA/SVT backup (they now find the open FA), and SVT Load opens files saved by newer E-Sys versions, also without a vehicle. Home's Launch options start open and remember whether you closed them. The update notice reads "Update available." with "Available:" on its own line.
+
+**v0.9.10:** Every E-Sys version the launcher supports (3.x, 22.x, 24.x, 25.x, 26.x) counts as tested: Cheat Sheet and FA Apply work on all of them without "Try anyway". Home's Additional tools card lists FDL Cheat Address too.
+
+**v0.9.11:** Setup and updates use one dark window in the launcher's blue look: a header card with a blue top line, the installed and new version and the percentage, a thin progress bar, a dark log, and green when done or red when it failed. Its texts no longer mention GitHub. The E-Sys color theme now works on E-Sys 3.x, 22.x and 24.x too: they have no FlatLaf of their own, so the launcher ships FlatLaf 3.5.2 (`lib\flatlaf`, Apache 2.0) and adds it when it starts them (the offline EXE includes it). The README has new screenshots of the launcher, setup, the start screen, the Cheat Sheet, FA options and Open Connection.
+
+**v0.9.12:** Update launcher (and Try the preview / Back to stable) asks in the launcher's own window: no title bar, the blue top line, "Install the new version?", the installed and the new version as badges (the version number at a commit, not the commit code), the install folder, what is kept, and Later / Update. GitHub is gone from the launcher's texts: the Launcher card no longer lists the commit it would install, the status line shows the version number, and update errors say "update server". The window's height follows the page: it fits Home or Settings when the page opens and when a card gets taller or shorter, up to the screen's height; a size set by dragging the window's edge is kept until another page opens. The scrollbar keeps its place while hidden, so a page that just fits no longer shows and hides it in a loop (the page jumped up and down).
