@@ -6,7 +6,13 @@ from tkinter import font as tkfont
 from tkinter import ttk
 
 PALETTES = {
-    # default: charcoal with an orange accent, flat and simple
+    # default: blue-black with a blue accent (the launcher's blue "E")
+    "blue": {
+        "bg":"#0f1218","side":"#0a0d13","card":"#141a24","card2":"#1c2330","border":"#263042",
+        "text":"#eef2f8","muted":"#a3adbc","faint":"#697586","accent":"#2f7bff","accent_hi":"#4d8dff",
+        "accent_lo":"#1f4fa3","ok":"#39c98a","warn":"#f2b84b","bad":"#ff6b76","log":"#0b0e14",
+    },
+    # charcoal with an orange accent (the default up to v0.9.5)
     "carbon": {
         "bg":"#121212","side":"#0b0b0b","card":"#1a1a1a","card2":"#242424","border":"#2b2b2b",
         "text":"#f2f2f2","muted":"#a6a6a6","faint":"#6e6e6e","accent":"#ff7a1a","accent_hi":"#ff9a4d",
@@ -84,7 +90,7 @@ PALETTES = {
     },
 }
 THEME_NAMES = {
-    "carbon":"Carbon", "system":"System default", "light":"Light", "dark":"Dark", "midnight":"Midnight",
+    "blue":"Blue", "carbon":"Carbon", "system":"System default", "light":"Light", "dark":"Dark", "midnight":"Midnight",
     "graphite":"Graphite", "ocean":"Ocean", "forest":"Forest", "violet":"Violet", "rose":"Rose",
     "sunset":"Sunset", "nord":"Nord", "contrast":"High contrast", "sky":"Sky (light)", "mint":"Mint (light)",
     "sand":"Sand (light)",
@@ -380,7 +386,61 @@ def apply(root, theme="dark"):
                  lightcolor=C["accent"],darkcolor=C["accent"],thickness=3)
     _recolor_widgets(root,old)
     root._esys_checkbox_imgs=ci
+    for redraw in list(_REDRAW):          # hand-drawn widgets (switches, ...) repaint in the new colours
+        try:
+            redraw()
+        except tk.TclError:
+            _REDRAW.remove(redraw)
     return f
+
+
+_REDRAW = []   # repaint callbacks of hand-drawn widgets, run after a theme change
+
+
+class Switch(tk.Canvas):
+    """An on/off switch (a pill with a sliding knob) bound to a BooleanVar. Click or Space toggles it."""
+
+    def __init__(self, parent, variable, command=None, bg=None):
+        k = max(1.0, parent.winfo_fpixels("1i") / 96)
+        self.w, self.h = int(38 * k), int(20 * k)
+        super().__init__(parent, width=self.w, height=self.h, highlightthickness=0, bd=0,
+                         bg=bg or C["card"], cursor="hand2", takefocus=1)
+        self.var, self.command, self.enabled = variable, command, True
+        self.bind("<Button-1>", lambda e: self.toggle())
+        self.bind("<space>", lambda e: self.toggle())
+        variable.trace_add("write", lambda *_: self.draw())
+        _REDRAW.append(self.draw)
+        self.draw()
+
+    def toggle(self):
+        if not self.enabled:
+            return
+        self.var.set(not self.var.get())
+        if self.command:
+            self.command()
+
+    def set_enabled(self, on):
+        self.enabled = bool(on)
+        self.configure(cursor="hand2" if on else "arrow")
+        self.draw()
+
+    def draw(self):
+        self.delete("all")
+        on, w, h = bool(self.var.get()), self.w, self.h
+        r = h / 2
+        track = C["accent"] if on else C["card2"]
+        knob = "#ffffff" if on else C["muted"]
+        if not self.enabled:
+            track, knob = (C["accent_lo"] if on else C["card2"]), C["faint"]
+        edge = track if on else C["border"]
+        for x0 in (0, w - h):
+            self.create_oval(x0, 0, x0 + h - 1, h - 1, fill=track, outline=edge)
+        self.create_rectangle(r, 0, w - r, h - 1, fill=track, outline="")
+        self.create_line(r, 0, w - r, 0, fill=edge)
+        self.create_line(r, h - 1, w - r, h - 1, fill=edge)
+        pad = max(3, h // 6)
+        cx = w - r if on else r
+        self.create_oval(cx - r + pad, pad, cx + r - pad, h - pad, fill=knob, outline="")
 
 
 _SCROLLERS = []   # (canvas, inner) of every scrollable page, for the mouse wheel

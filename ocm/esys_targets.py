@@ -3,7 +3,7 @@ r"""Vehicle chassis, CAFD/FP main series and E-Sys connection targets, from psdz
 Three different groupings, often mixed up (issue #15):
   chassis            what the car is: F82
   main series        the series code in the CAFDs' vehicle profile (FP), which OpenLauncher builds definitions for
-                     (Settings > Main series): F030 for an F82
+                     (config.json "series"): F030 for an F82
   E-Sys target       the I-step series E-Sys connects with (F020-23-07-550): F020 for an F82, shown as F20 in E-Sys
 
 data\fa\typekeys.tsv.gz (ocm\fa_tables.py, from psdzdata's KIS and the ISTA database) gives every type key its
@@ -69,7 +69,7 @@ def explain(chassis):
     """Settings' chassis lookup: the two codes BMW gives a chassis. They often look alike (F82: main series F030,
     E-Sys target F020) or not at all (G20: G020 and S18A), and they're used in different places."""
     ms, t = CHASSIS_SERIES.get(chassis), CHASSIS_TARGET.get(chassis)
-    parts = ([f"Main series (setting above): {ms}"] if ms else []) + \
+    parts = ([f"Main series: {ms}"] if ms else []) + \
             ([f"E-Sys connection target: {target_label(t)}, the start of the car's I-step"] if t else [])
     return "   \u00b7   ".join(parts) or "Not in psdzdata's tables"
 

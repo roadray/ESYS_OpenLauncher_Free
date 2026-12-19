@@ -6,11 +6,18 @@
 // The window fades out once E-Sys's main window is showing. E-Sys started any other way never runs this.
 (function () {
   var System = java.lang.System, Awt = java.awt, Sw = javax.swing, File = java.io.File;
-  var DESIGN = "2";                         // bump when the picture changes: the launcher looks for this name
+  var DESIGN = "3";                         // bump when the picture changes: the launcher looks for this name
   var W = 560, H = 315;
-  var ORANGE = new Awt.Color(0xFF, 0x7A, 0x1A), ORANGE_SOFT = new Awt.Color(0xFF, 0x9A, 0x4D);
-  var BG = new Awt.Color(0x0F, 0x10, 0x12), TEXT = new Awt.Color(0xF3, 0xF3, 0xF3), MUTED = new Awt.Color(0x8B, 0x8F, 0x96),
-      FAINT = new Awt.Color(0x4A, 0x4D, 0x52), TRACK = new Awt.Color(255, 255, 255, 20);
+  // same picture as the launcher's start screen (ocm/appicon.py show_splash)
+  var BLUE = new Awt.Color(0x2F, 0x7B, 0xFF), BLUE_SOFT = new Awt.Color(0x7F, 0xB0, 0xFF);
+  var BG = new Awt.Color(0x0F, 0x12, 0x18), CHECK = new Awt.Color(0x15, 0x1A, 0x22), TEXT = new Awt.Color(0xEE, 0xF2, 0xF8),
+      MUTED = new Awt.Color(0xA3, 0xAD, 0xBC), FAINT = new Awt.Color(0x69, 0x75, 0x86), TRACK = new Awt.Color(0x1C, 0x23, 0x30),
+      EDGE = new Awt.Color(0x26, 0x30, 0x42), STRIPE_BLUE = new Awt.Color(47, 123, 255, 224), STRIPE_GRAY = new Awt.Color(86, 98, 122, 191);
+  var checkPaint = (function () {
+    var tile = new Awt.image.BufferedImage(8, 8, Awt.image.BufferedImage.TYPE_INT_RGB), tg = tile.createGraphics();
+    tg.setColor(BG); tg.fillRect(0, 0, 8, 8); tg.setColor(CHECK); tg.fillRect(0, 0, 4, 4); tg.fillRect(4, 4, 4, 4); tg.dispose();
+    return new Awt.TexturePaint(tile, new Awt.geom.Rectangle2D.Double(0, 0, 8, 8));
+  })();
 
   function note(msg) {
     try {
@@ -51,46 +58,49 @@
   // drawString named outright: with a fractional y Nashorn can't choose between its (int, int) and (float, float) forms
   function text(g, s, x, y) { g["drawString(java.lang.String,float,float)"](s, x, y); }
 
+  function stripe(g, pts, dx, color) {
+    var path = new Awt.geom.Path2D.Double();
+    path.moveTo(pts[0] - dx, pts[1]);
+    for (var i = 2; i < pts.length; i += 2) path.lineTo(pts[i] - dx, pts[i + 1]);
+    path.closePath();
+    g.setColor(color); g.fill(path);
+  }
+  function centred(g, s, cx, y) { text(g, s, cx - g.getFontMetrics().stringWidth(s) / 2, y); }
+
   // one frame at t seconds; still = the picture Java shows before this script runs (no moving parts)
   function paint(g, t, still) {
     hints(g);
-    g.setColor(BG); g.fillRect(0, 0, W, H);
-    // a soft orange light drifting behind the logo
-    var gx = 92 + Math.cos(t * 0.5) * 30, gy = H / 2 - 8;
-    g.setPaint(new Awt.RadialGradientPaint(gx, gy, 260, floats([0, 1]),
-               Java.to([new Awt.Color(255, 122, 26, 34), new Awt.Color(255, 122, 26, 0)], "java.awt.Color[]")));
-    g.fillRect(0, 0, W, H);
-    // logo with a ring around it; the bright arc runs round it
-    var cx = 92, cy = H / 2 - 8, r = 42;
-    g.setStroke(new Awt.BasicStroke(3, Awt.BasicStroke.CAP_ROUND, Awt.BasicStroke.JOIN_ROUND));
-    g.setColor(TRACK); g.drawOval(cx - r, cy - r, 2 * r, 2 * r);
-    if (!still) {
-      var start = -(t * 190) % 360, len = 70 + 40 * Math.sin(t * 1.7);
-      g.setColor(ORANGE); g.draw(new Awt.geom.Arc2D.Double(cx - r, cy - r, 2 * r, 2 * r, start, len, Awt.geom.Arc2D.OPEN));
-    }
-    var s = still ? 52 : 52 * (1 + 0.02 * Math.sin(t * 2.2));
-    if (logo) g.drawImage(logo, Math.round(cx - s / 2), Math.round(cy - s / 2), Math.round(s), Math.round(s), null);
+    g.setPaint(checkPaint); g.fillRect(0, 0, W, H);
+    // two stripes leaning forward behind the mark, sliding in from the left
+    var slide = still ? 0 : Math.pow(1 - Math.min(1, t / 0.55), 3) * 60;
+    stripe(g, [170, 200, 225, 36, 265, 36, 210, 200], slide, STRIPE_BLUE);
+    stripe(g, [228, 200, 283, 36, 301, 36, 246, 200], slide, STRIPE_GRAY);
+    var s = 104;
+    if (logo) g.drawImage(logo, 336 - s / 2, 118 - s / 2, s, s, null);
     // name, version, what's going on
-    g.setColor(TEXT); g.setFont(new Awt.Font("Segoe UI", Awt.Font.BOLD, 30)); text(g, "E-Sys", 160, H / 2 - 14);
-    g.setColor(ORANGE_SOFT); g.setFont(new Awt.Font("Segoe UI", Awt.Font.PLAIN, 14));
-    text(g, (esysVersion ? esysVersion + "  ·  " : "") + "ESYS_OpenLauncher_Free", 161, H / 2 + 10);
-    g.setColor(MUTED); g.setFont(new Awt.Font(uiFont, Awt.Font.PLAIN, 12));
-    // (not on the shipped picture, which has no E-Sys version and serves every launcher language)
-    if (!still || esysVersion) text(g, steps[still ? 0 : Math.min(steps.length - 1, Math.floor(t / 4))], 161, H / 2 + 36);
+    var mid = W / 2;
+    g.setColor(TEXT); g.setFont(new Awt.Font("Segoe UI", Awt.Font.BOLD, 24));
+    centred(g, "E-Sys" + (esysVersion ? " " + esysVersion : ""), mid, 234);
+    g.setColor(BLUE_SOFT); g.setFont(new Awt.Font("Segoe UI", Awt.Font.PLAIN, 12));
+    centred(g, "ESYS_OpenLauncher_Free", mid, 254);
     // progress line: a light gliding along a thin track
-    var bx = 32, by = H - 42, bw = W - 64;
+    var bx = mid - 120, by = 266, bw = 240;
     g.setColor(TRACK); g.fill(new Awt.geom.RoundRectangle2D.Double(bx, by, bw, 3, 3, 3));
     if (!still) {
-      var p = (t * 0.45) % 1, lw = bw * 0.28, lx = bx + (bw + lw) * p - lw;
+      var p = (t * 0.45) % 1, lw = bw * 0.3, lx = bx + (bw + lw) * p - lw;
       var clip = g.getClip();
       g.clipRect(bx, by - 1, bw, 5);
       g.setPaint(new Awt.LinearGradientPaint(lx, 0, lx + lw, 0, floats([0, 0.5, 1]),
-                 Java.to([new Awt.Color(255, 122, 26, 0), ORANGE, new Awt.Color(255, 122, 26, 0)], "java.awt.Color[]")));
+                 Java.to([new Awt.Color(47, 123, 255, 0), BLUE, new Awt.Color(47, 123, 255, 0)], "java.awt.Color[]")));
       g.fillRect(Math.floor(lx), by, Math.ceil(lw), 3);
       g.setClip(clip);
     }
-    g.setColor(FAINT); g.setFont(new Awt.Font("Segoe UI", Awt.Font.PLAIN, 11));
-    text(g, "Copyright(C) ESYS_OpenLauncher_Free, powered by Edward", 32, H - 16);
+    g.setColor(MUTED); g.setFont(new Awt.Font(uiFont, Awt.Font.PLAIN, 12));
+    // (not on the shipped picture, which has no E-Sys version and serves every launcher language)
+    if (!still || esysVersion) centred(g, steps[still ? 0 : Math.min(steps.length - 1, Math.floor(t / 4))], mid, 286);
+    g.setColor(FAINT); g.setFont(new Awt.Font("Segoe UI", Awt.Font.PLAIN, 10));
+    centred(g, "Copyright(C) ESYS_OpenLauncher_Free, powered by Edward", mid, H - 10);
+    g.setColor(EDGE); g.drawRect(0, 0, W - 1, H - 1);
   }
 
   // the still picture for the launcher's -splash, one per design and E-Sys version

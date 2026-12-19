@@ -96,6 +96,14 @@ class CheatSheetLocalization(unittest.TestCase):
         self.assertIn('var tag = siShown() && !nodesInUse ? storageInfoTag(value) : null', agent)
         self.assertIn('tree.getClientProperty("ocm.siTagState") !== tagState', agent)
 
+    def test_storage_info_box_in_every_e_sys_filter_panel(self):
+        # E-Sys 26.x: CafViewerOperationPanel; E-Sys 3.x and 22.x to 25.x: CafFileNamePanel (other getter name)
+        agent = (Path(__file__).resolve().parents[1] / "esys" / "agent.js").read_text(encoding="utf-8")
+        self.assertIn('"com.bmw.esys.gui.caf.view.CafViewerOperationPanel": "getCheckBoxDeliveryValue"', agent)
+        self.assertIn('"com.bmw.esys.gui.caf.CafFileNamePanel": "getJCheckBoxAnlieferungswert"', agent)
+        self.assertIn("SI_FILTER_PANELS.hasOwnProperty(String(comp.getClass().getName()))", agent)
+        self.assertIn("try { dv = panel[getter](); }", agent)
+
     def test_cheat_sheet_docks_next_to_e_sys_fdl_editor(self):
         root = Path(__file__).resolve().parents[1]
         cheat = (root / "esys" / "cheatsheet.js").read_text(encoding="utf-8")

@@ -202,7 +202,7 @@ print("Generated:", appicon.ICO)
     Remove-Item -LiteralPath $SetupRoot -Recurse -Force -ErrorAction SilentlyContinue
     New-Item -ItemType Directory -Path $SetupRoot -Force | Out-Null
     Copy-Item -LiteralPath $Zip -Destination (Join-Path $SetupRoot 'payload.zip')
-    Copy-Item -LiteralPath (Join-Path $Root 'assets\openlauncher-40.png') -Destination (Join-Path $SetupRoot 'logo.png')
+    Copy-Item -LiteralPath (Join-Path $Root 'assets\openlauncher.png') -Destination (Join-Path $SetupRoot 'logo.png')
     (@{ version = $Version } | ConvertTo-Json) | Set-Content -LiteralPath (Join-Path $SetupRoot 'setup_info.json') -Encoding UTF8
     $SetupName = "$AppName-Setup-$Version"
     $SetupArgs = @(

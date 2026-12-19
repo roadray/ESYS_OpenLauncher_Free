@@ -33,10 +33,8 @@ i18n.install()  # language is selected in Settings and shared with E-Sys tools
 FIELDS = [  # key, label, kind, help
     ("esys_dir", "E-Sys folder", "dir", "contains E-Sys.bat, jre\\ and lib\\"),
     ("psdzdata_dir", "psdzdata folder", "dir", "empty = the one E-Sys is set up with"),
-    ("series", "Main series", "series",
-     "Your car's main series (F030 for an F82). Value labels and their option codes are worked out for it; names "
-     "don't depend on it. Not the E-Sys target: see the lookup below"),
-    ("context", "Reference vehicle", "context", "shortens value labels to what matters for this vehicle class"),
+    # the main series and the reference vehicle (config "series", "context") are not settings any more: E-Sys
+    # labels the connected car's own main series on demand, and both keep their config.json / default values
     ("esys_ui_scale", "E-Sys UI scale", "uiscale", "Auto follows Windows display scaling and monitor changes; choose a fixed scale only if needed"),
     ("esys_language", "E-Sys language", "esyslang", "E-Sys's menus and messages, for E-Sys started by ESYS_OpenLauncher_Free"),
     ("esys_theme", "E-Sys color theme", "esystheme",
@@ -86,11 +84,15 @@ pythonw = esys.pythonw
 
 # Segoe Fluent Icons (Windows 11) / Segoe MDL2 Assets (Windows 10) glyphs; plain symbols if neither font is there
 _ICON_GLYPHS = {"home": "\uE80F", "settings": "\uE713", "activity": "\uE81C", "download": "\uE896",
-                "refresh": "\uE72C", "help": "\uE897", "folder": "\uE838", "play": "\uE768", "edit": "\uE70F"}
+                "refresh": "\uE72C", "help": "\uE897", "folder": "\uE838", "play": "\uE768", "edit": "\uE70F",
+                "tag": "\uE8EC", "tools": "\uE90F", "save": "\uE74E", "warn": "\uE7BA"}
 _ICON_PLAIN = {"home": "\u2302", "settings": "\u2699", "activity": "\u2261", "download": "\u2193",
-               "refresh": "\u21bb", "help": "?", "folder": "\u25a4", "play": "\u25b6", "edit": "\u270e"}
+               "refresh": "\u21bb", "help": "?", "folder": "\u25a4", "play": "\u25b6", "edit": "\u270e",
+               "tag": "#", "tools": "\u2692", "save": "\u2193", "warn": "!"}
 ICON_FONT = None
 ICONS = dict(_ICON_PLAIN)
+OPTION_ICONS = {"launch_labels": "tag", "launch_on_demand": "refresh", "launch_tools": "tools",
+                "launch_backup": "save"}   # the icon on each launch option's card
 
 
 def _pick_icon_font(root):
@@ -130,7 +132,7 @@ class OpenLauncher(tk.Tk):
         self.geometry(f"{min(1120, sw - 40)}x{min(780, sh - 90)}")
         self.minsize(min(980, sw - 40), min(480, sh - 90))
         self.cfg = config.load()
-        self.f = ui.apply(self, self.cfg.get("ui_theme", "carbon"))
+        self.f = ui.apply(self, self.cfg.get("ui_theme", "blue"))
         _pick_icon_font(self)
         self.vars = {}
         self.busy = False
@@ -359,49 +361,43 @@ class OpenLauncher(tk.Tk):
 
     def _build_home(self, page):
         # launch tiles: E-Sys and the BimmerCode Backup Editor, each a card with its version and a play button --
-        tiles = ttk.Frame(page)
-        tiles.pack(fill="x")
-        tiles.columnconfigure(0, weight=3, uniform="tile")
-        tiles.columnconfigure(1, weight=2, uniform="tile")
-        hero = ui.card(tiles, padding=(20, 10))
-        hero.outer.grid(row=0, column=0, sticky="nsew", padx=(0, 7))
+        # the E-Sys card, across the page: a blue line on top, the version, Start on the right, launch options under it
+        hero = ui.card(page, padding=(22, 12))
+        hero.outer.pack(fill="x")
+        tk.Frame(hero.outer, bg=ui.C["accent"], height=3).place(x=0, y=0, relwidth=1)
         top = ttk.Frame(hero, style="Card.TFrame")
         top.pack(fill="x")
-        ttk.Label(top, text="E-Sys", style="CardMuted.TLabel").pack(side="left")
+        words = ttk.Frame(top, style="Card.TFrame")
+        words.pack(side="left", fill="x", expand=True)
+        tag_row = ttk.Frame(words, style="Card.TFrame")
+        tag_row.pack(anchor="w")
+        ttk.Label(tag_row, text="E-Sys", style="CardMuted.TLabel").pack(side="left")
         self.esys_info = tk.StringVar()
-        ttk.Label(top, textvariable=self.esys_info, style="TileTag.TLabel").pack(side="right")
+        ttk.Label(tag_row, textvariable=self.esys_info, style="TileTag.TLabel").pack(side="left", padx=(8, 0))
         self.tile_version = tk.StringVar(value="-")
-        ttk.Label(hero, textvariable=self.tile_version, style="TileVer.TLabel").pack(anchor="w", pady=(2, 0))
+        ttk.Label(words, textvariable=self.tile_version, style="TileVer.TLabel").pack(anchor="w", pady=(2, 0))
         self.launch_sub = tk.StringVar(value="Launch E-Sys or BimmerCode Backup Editor")   # E-Sys version: refresh_status
-        ttk.Label(hero, textvariable=self.launch_sub, style="CardMuted.TLabel").pack(anchor="w", pady=(0, 10))
-        row = ttk.Frame(hero, style="Card.TFrame")
-        row.pack(fill="x")
-        self.btn_esys = ttk.Button(row, text="▶  Start E-Sys", style="Hero.TButton", command=self.start_esys)
-        self.btn_esys.pack(side="left")
+        ttk.Label(words, textvariable=self.launch_sub, style="CardMuted.TLabel").pack(anchor="w")
+        self.btn_esys = ttk.Button(top, text="▶  Start E-Sys", style="Hero.TButton", command=self.start_esys)
+        self.btn_esys.pack(side="right", anchor="center")
         self._build_launch_options(hero)
-
-        bc = ui.card(tiles, padding=(20, 10))
-        bc.outer.grid(row=0, column=1, sticky="nsew", padx=(7, 0))
-        ttk.Label(bc, text="BimmerCode", style="CardMuted.TLabel").pack(anchor="w")
-        ttk.Label(bc, text="Backup Editor", style="TileName.TLabel").pack(anchor="w", pady=(2, 0))
-        bl = ttk.Label(bc, text="Edit a BimmerCode backup with readable names", style="CardMuted.TLabel",
-                       justify="left")
-        bl.pack(anchor="w", pady=(0, 10))
-        ui.autowrap(bl, bc, reserve=lambda: 42)
-        ttk.Button(bc, text="▶  Open", style="Accent.TButton", command=self.start_bc).pack(anchor="w")
 
         # status cards ------------------------------------------------------------
         stats = ttk.Frame(page)
         stats.pack(fill="x", pady=8)
         hidden = ttk.Label(page)                   # E-Sys's own card is the launch tile above
         self.stat = {"esys": (tk.StringVar(), tk.StringVar(), hidden)}
+        self.stat_dot = {}
         for i, (key, title) in enumerate((("psdz", "PSDZDATA"), ("defs", "E-SYS LABELS"), ("db", "BACKUP EDITOR"))):
             c = ui.card(stats, padding=(16, 10))
             c.outer.grid(row=0, column=i, sticky="nsew", padx=(0 if i == 0 else 7, 0 if i == 2 else 7))
             stats.columnconfigure(i, weight=1, uniform="stat")
-            tl = ttk.Label(c, text=title, style="CardMuted.TLabel", justify="left")
-            tl.pack(anchor="w")
-            ui.autowrap(tl, c, reserve=lambda: 34)
+            head = ttk.Frame(c, style="Card.TFrame")
+            head.pack(fill="x")
+            dot = tk.Canvas(head, width=10, height=10, bg=ui.C["card"], highlightthickness=0, bd=0)
+            dot.pack(side="left", padx=(0, 7))
+            tl = ttk.Label(head, text=title, style="CardMuted.TLabel", justify="left")
+            tl.pack(side="left", anchor="w")
             v, d = tk.StringVar(), tk.StringVar()
             vl = ttk.Label(c, textvariable=v, style="Stat.TLabel", justify="left")
             vl.pack(anchor="w", pady=(2, 0))
@@ -410,30 +406,37 @@ class OpenLauncher(tk.Tk):
             dl.pack(anchor="w")
             ui.autowrap(dl, c, reserve=lambda: 34)   # the card's padding (16 + 16) and border
             self.stat[key] = (v, d, dl)
+            self.stat_dot[key] = dot
 
         # definitions + updates ---------------------------------------------------
+        # BimmerCode Backup Editor, definitions and updates side by side
         cols = ttk.Frame(page)
         cols.pack(fill="x")
-        cols.columnconfigure(0, weight=1, uniform="col")
-        cols.columnconfigure(1, weight=1, uniform="col")
+        for i in range(3):
+            cols.columnconfigure(i, weight=1, uniform="col")
+        bc = ui.card(cols)
+        bc.outer.grid(row=0, column=0, sticky="nsew", padx=(0, 7))
+        ttk.Label(bc, text="BimmerCode", style="CardMuted.TLabel").pack(anchor="w")
+        ttk.Label(bc, text="Backup Editor", style="TileName.TLabel").pack(anchor="w", pady=(2, 0))
+        bl = ttk.Label(bc, text="Edit a BimmerCode backup with readable names", style="CardMuted.TLabel",
+                       justify="left")
+        bl.pack(anchor="w", pady=(0, 10))
+        ui.autowrap(bl, bc, reserve=lambda: 42)
+        ttk.Button(bc, text="▶  Open", style="Accent.TButton", command=self.start_bc).pack(anchor="w")
         d = ui.card(cols)
-        d.outer.grid(row=0, column=0, sticky="nsew", padx=(0, 7))
+        d.outer.grid(row=0, column=1, sticky="nsew", padx=7)
         ttk.Label(d, text="Definitions", style="CardH.TLabel").pack(anchor="w", pady=(0, 4))
         self.btns = []
         for text, step, tip in (("Build definitions", "build", "Not needed: E-Sys and the BC Backup Editor build on demand"),
                                 ("Apply names", "names", "After editing names"),
                                 ("Check contributions", "check", "Before you contribute")):
-            r = ttk.Frame(d, style="Card.TFrame")
-            r.pack(fill="x", pady=3)
-            w = ttk.Button(r, text=text, width=20, command=lambda s=step: self.run_step(s))
-            w.pack(side="left")
-            tl = ttk.Label(r, text=tip, style="CardMuted.TLabel", justify="left")
-            tl.pack(side="left", padx=10)
-            ui.autowrap(tl, r, reserve=lambda w=w: w.winfo_width() + 22)
+            w = ttk.Button(d, text=text, width=22, command=lambda s=step: self.run_step(s))
+            w.pack(anchor="w", pady=(4, 0))
+            ui.tooltip(w, i18n.tr(tip))           # a third of the page: the hint shows on hover
             self.btns.append(w)
 
         u = ui.card(cols)
-        u.outer.grid(row=0, column=1, sticky="nsew", padx=(7, 0))
+        u.outer.grid(row=0, column=2, sticky="nsew", padx=(7, 0))
         ttk.Label(u, text="Updates", style="CardH.TLabel").pack(anchor="w", pady=(0, 4))
         # each button has three states: "Check for updates" -> "Update now" | "... up to date"
         ttk.Label(u, text="DEFINITIONS (NAMES)", style="CardMuted.TLabel").pack(anchor="w")
@@ -496,55 +499,71 @@ class OpenLauncher(tk.Tk):
         self._last_box.bind("<Configure>", lambda e: self._fit_last())
 
     def _build_launch_options(self, parent):
-        """Collapsible drop-down section for E-Sys launch options."""
+        """Collapsible section of the E-Sys card: one card per launch option (icon, name, what it does, a switch)
+        and the clean boot row under them."""
+        C = ui.C
         self.opt_vars = {k: tk.BooleanVar(value=esys.option(self.cfg, k)) for k in esys.OPTION_LABELS}
+        tk.Frame(parent, bg=C["border"], height=1).pack(fill="x", pady=(12, 0))
         row = ttk.Frame(parent, style="Card.TFrame")
-        row.pack(fill="x", anchor="w", pady=(8, 0))
+        row.pack(fill="x", anchor="w", pady=(6, 0))
         self.opt_open = False
-        self.opt_toggle = ttk.Button(row, text="▸  Launch options", style="Ghost.TButton",
-                                     command=self._toggle_launch_options)
         head_row = ttk.Frame(row, style="Card.TFrame")
         head_row.pack(fill="x", anchor="w")
-        self.opt_toggle.pack(in_=head_row, side="left")
-        self.opt_toggle.lift(head_row)                 # created before head_row: keep it drawn above it
-        self.opt_summary = ttk.Label(head_row, style="CardMuted.TLabel")
-        self.opt_summary.pack(side="left", padx=(10, 0))
+        self.opt_toggle = ttk.Button(head_row, text="▸  Launch options", style="Ghost.TButton",
+                                     command=self._toggle_launch_options)
+        self.opt_toggle.pack(side="left")
+        self.opt_summary = tk.Label(head_row, bg=C["card2"], fg=C["accent_hi"], font=self.f["small"], padx=8, pady=1)
+        self.opt_summary.pack(side="left", padx=(8, 0))
+        self.opt_all = ttk.Button(head_row, text="Turn all features on", style="Ghost.TButton",
+                                  command=self._all_options_on)
         self.opt_panel = ttk.Frame(row, style="Card.TFrame")
-        panel_header = ttk.Frame(self.opt_panel, style="Card.TFrame")
-        panel_header.pack(fill="x", pady=(8, 4))
-        ttk.Button(panel_header, text="Turn all features on", style="Ghost.TButton",
-                   command=self._all_options_on).pack(side="right")
-        self.opt_checks = {}
-        for key, label, help_text in esys.LAUNCH_OPTIONS:
-            line = ttk.Frame(self.opt_panel, style="Card.TFrame")
-            line.pack(fill="x", anchor="w", pady=2)
-            check = ttk.Checkbutton(line, text=label, variable=self.opt_vars[key],
-                                    onvalue=True, offvalue=False, style="Card.TCheckbutton",
-                                    command=lambda k=key: self._set_option(k))
-            check.pack(side="left", anchor="w")
-            hl = ttk.Label(line, text=help_text, style="CardMuted.TLabel", justify="left")
-            hl.pack(side="left", padx=(10, 0))
-            ui.autowrap(hl, line, reserve=lambda c=check: c.winfo_width() + 12)
-            self.opt_checks[key] = check
-        clean_line = ttk.Frame(self.opt_panel, style="Card.TFrame")
-        clean_line.pack(fill="x", anchor="w", pady=(4, 2))
-        clean = ttk.Checkbutton(clean_line, text="Clean boot (troubleshooting)",
-                                variable=self.opt_vars["launch_clean"], onvalue=True, offvalue=False,
-                                style="Card.TCheckbutton",
-                                command=lambda: self._set_option("launch_clean"))
-        clean.pack(side="left", anchor="w")
-        ttk.Label(clean_line, text="Start E-Sys.bat as-is, without launcher features",
-                  style="CardMuted.TLabel").pack(side="left", padx=(10, 0))
-        self.opt_checks["launch_clean"] = clean
+        grid = ttk.Frame(self.opt_panel, style="Card.TFrame")
+        grid.pack(fill="x", pady=(8, 0))
+        grid.columnconfigure(0, weight=1, uniform="opt")
+        grid.columnconfigure(1, weight=1, uniform="opt")
+        self.opt_cards = {}
+        for i, (key, label, help_text) in enumerate(esys.LAUNCH_OPTIONS):
+            self.opt_cards[key] = self._option_card(grid, key, label, help_text, OPTION_ICONS.get(key, "edit"))
+            self.opt_cards[key]["outer"].grid(row=i // 2, column=i % 2, sticky="nsew",
+                                              padx=(0 if i % 2 == 0 else 5, 5 if i % 2 == 0 else 0), pady=(0, 10))
+        self.opt_cards["launch_clean"] = self._option_card(self.opt_panel, "launch_clean", "Clean boot (troubleshooting)",
+                                                           "Start E-Sys.bat as-is, without launcher features", "warn",
+                                                           warn=True)
+        self.opt_cards["launch_clean"]["outer"].pack(fill="x", pady=(0, 2))
         self._sync_options()
+
+    def _option_card(self, parent, key, title, text, icon, warn=False):
+        """One launch option: a bordered card with an icon tile, its name and help, and a switch."""
+        C = ui.C
+        outer = tk.Frame(parent, bg=C["border"])
+        body = tk.Frame(outer, bg=C["bg"], padx=12, pady=10)
+        body.pack(fill="both", expand=True, padx=1, pady=1)
+        tile = tk.Label(body, text=ICONS.get(icon, "•"), font=(ICON_FONT, 13) if ICON_FONT else self.f["bold"],
+                        bg=C["card2"], fg=C["accent_hi"], width=3, pady=4)
+        tile.pack(side="left", anchor="n" if not warn else "center")
+        sw = ui.Switch(body, self.opt_vars[key], command=lambda k=key: self._set_option(k), bg=C["bg"])
+        sw.pack(side="right", padx=(10, 0))
+        words = tk.Frame(body, bg=C["bg"])
+        words.pack(side="left", fill="x", expand=True, padx=(12, 0))
+        name = tk.Label(words, text=title, bg=C["bg"], fg=C["warn"] if warn else C["text"], font=self.f["bold"],
+                        anchor="w", justify="left")
+        name.pack(fill="x")
+        desc = tk.Label(words, text=text, bg=C["bg"], fg=C["muted"], font=self.f["small"], anchor="w", justify="left")
+        desc.pack(fill="x")
+        desc.bind("<Configure>", lambda e, d=desc: d.configure(wraplength=max(80, e.width - 4)))
+        for w in (body, words, name, desc, tile):
+            w.bind("<Button-1>", lambda e, s=sw: s.toggle())
+        return {"outer": outer, "tile": tile, "name": name, "desc": desc, "switch": sw, "warn": warn}
 
     def _toggle_launch_options(self):
         self.opt_open = not self.opt_open
         if self.opt_open:
             self.opt_panel.pack(fill="x", pady=(2, 0))
+            self.opt_all.pack(side="right")
             self.opt_toggle.configure(text="▾  Launch options")
         else:
             self.opt_panel.pack_forget()
+            self.opt_all.pack_forget()
             self.opt_toggle.configure(text="▸  Launch options")
 
     def _all_options_on(self):
@@ -563,79 +582,200 @@ class OpenLauncher(tk.Tk):
                    "(from the next E-Sys start)")
 
     def _sync_options(self):
-        """Disable dependent checkboxes and update the summary and Start button."""
+        """Lock dependent switches, colour each option card by its state, update the summary and Start button."""
+        C = ui.C
         state = {k: bool(v.get()) for k, v in self.opt_vars.items()}
         clean = state["launch_clean"]
-        for key, check in self.opt_checks.items():
-            # Clean boot disables feature options, but must remain toggleable so the user can turn it off.
-            dis = (clean and key != "launch_clean") or (key == "launch_on_demand" and not state["launch_labels"])
-            check.state(["disabled"] if dis else ["!disabled"])
+        for key, card in self.opt_cards.items():
+            # Clean boot locks the feature options, but stays switchable itself so it can be turned off again.
+            locked = (clean and key != "launch_clean") or (key == "launch_on_demand" and not state["launch_labels"])
+            on = state[key] and not locked
+            card["switch"].set_enabled(not locked)
+            if card["warn"]:
+                edge = C["warn"] if state[key] else C["border"]
+                tile_fg = C["warn"]
+            else:
+                edge = C["accent"] if on else C["border"]
+                tile_fg = C["accent_hi"] if on else C["faint"]
+            card["outer"].configure(bg=edge)
+            card["tile"].configure(fg=tile_fg)
+            card["name"].configure(fg=C["warn"] if card["warn"] else (C["text"] if not locked else C["faint"]))
+            card["desc"].configure(fg=C["muted"] if not locked else C["faint"])
         off = esys.options_off(state)
         if clean:
-            self.opt_summary.configure(text="Clean boot: E-Sys.bat as it is, no ESYS_OpenLauncher_Free features",
-                                       style="StatWarn.TLabel")
+            self.opt_summary.configure(text=i18n.tr("Clean boot: E-Sys.bat as it is, no ESYS_OpenLauncher_Free features"),
+                                       fg=C["warn"])
         elif off:
-            self.opt_summary.configure(text="Off: " + ", ".join(off), style="StatWarn.TLabel")
+            self.opt_summary.configure(text=i18n.tr("Off: ") + ", ".join(off), fg=C["warn"])
         else:
-            self.opt_summary.configure(text="All features on", style="CardMuted.TLabel")
+            self.opt_summary.configure(text=i18n.tr("All features on"), fg=C["accent_hi"])
         self.btn_esys.configure(text="▶  Start E-Sys (clean boot)" if clean else "▶  Start E-Sys")
 
     def _build_settings(self, page):
-        s = ui.card(page, padding=(22, 18))
-        s.outer.pack(fill="x")
-        ttk.Label(s, text="Paths", style="CardH.TLabel").grid(row=0, column=0, columnspan=3, sticky="w", pady=(0, 10))
-        contexts = ["none"] + sorted(os.path.basename(p) for p in glob.glob(os.path.join(config.DATA, "contexts", "*.xml")))
-        for i, (key, label, kind, hlp) in enumerate(FIELDS):
-            r = 1 + i * 2
-            ttk.Label(s, text=label, style="CardBold.TLabel").grid(row=r, column=0, sticky="w", padx=(0, 18))
-            v = self.vars[key] = tk.StringVar(value=str(self.cfg.get(key) or ""))
-            if kind == "context":
-                w = ttk.Combobox(s, textvariable=v, values=contexts, state="readonly")
-            elif kind == "series":            # editable: the list, or any other code typed in
-                v.set(series_label(v.get()))
-                w = ttk.Combobox(s, textvariable=v, values=[series_label(c) for c in series_choices()], height=16)
+        """Settings: a list of sections on the left (a click scrolls to it) and a card per section. Every change is
+        saved at once (a path when you leave its field), so there is no Save button."""
+        C = ui.C
+        self._settings_page = page
+        # the section list stays put while the cards scroll: it sits beside the page's scrolling canvas
+        holder = getattr(page, "outer", None)
+        canvas = page.master
+        if holder is not None:
+            nav = ui.card(holder, padding=(6, 6))
+            nav.outer.pack(side="left", anchor="n", padx=(0, 12), before=canvas)
+        else:
+            nav = ui.card(page, padding=(6, 6))
+            nav.outer.pack(side="left", anchor="n", padx=(0, 12))
+        body = ttk.Frame(page)
+        body.pack(fill="both", expand=True)
+        self._settings_cards = {}
+        self._settings_nav = {}
+        sections = (("esys", "E-Sys"), ("folders", "Folders"), ("look", "Appearance"),
+                    ("chassis", "Chassis lookup"), ("advanced", "Advanced"))
+        for key, title in sections:
+            item = tk.Label(nav, text=i18n.tr(title), bg=C["card"], fg=C["muted"], font=self.f["body"], anchor="w",
+                            padx=12, pady=6, width=16, cursor="hand2")
+            item.pack(fill="x", pady=1)
+            item.bind("<Button-1>", lambda e, k=key: self._settings_jump(k))
+            self._settings_nav[key] = item
+        self._settings_mark("esys")
 
-                def _fill_series(_e=None, v=v):      # a code typed in gets its vehicle series too: F001 -> F001 // F01, ...
-                    v.set(series_label(v.get()))
-                for ev in ("<<ComboboxSelected>>", "<FocusOut>", "<Return>"):
-                    w.bind(ev, _fill_series, add="+")
-            elif kind == "uiscale":           # the choices, or a number typed in
+        def card(key, title, badge=None):
+            c = ui.card(body, padding=(20, 14))
+            c.outer.pack(fill="x", pady=(0 if not self._settings_cards else 12, 0))
+            head = ttk.Frame(c, style="Card.TFrame")
+            head.pack(fill="x", pady=(0, 8))
+            ttk.Label(head, text=title, style="CardH.TLabel").pack(side="left")
+            if badge is not None:
+                badge.pack(in_=head, side="right")
+                badge.lift(head)
+            self._settings_cards[key] = c.outer
+            return c
+
+        label_w = int(150 * max(1.0, self.winfo_fpixels("1i") / 96))   # one label column width in every card
+
+        def field_row(parent, key, row):
+            parent.columnconfigure(0, minsize=label_w)
+            _, label, kind, hlp = next(f for f in FIELDS if f[0] == key)
+            ttk.Label(parent, text=label, style="CardBold.TLabel").grid(row=row, column=0, sticky="nw",
+                                                                        padx=(0, 16), pady=(4, 0))
+            v = self.vars[key] = tk.StringVar(value=str(self.cfg.get(key) or ""))
+            if kind == "uiscale":           # the choices, or a number typed in
                 v.set(esys.ui_scale_label(v.get()))
-                w = ttk.Combobox(s, textvariable=v, values=[lbl for _, lbl in esys.UI_SCALES])
+                w = ttk.Combobox(parent, textvariable=v, values=[lbl for _, lbl in esys.UI_SCALES])
             elif kind == "esystheme":
                 v.set(esys.esys_theme_label(v.get()))
-                w = ttk.Combobox(s, textvariable=v, values=[lbl for _, lbl in esys.ESYS_THEMES],
+                w = ttk.Combobox(parent, textvariable=v, values=[lbl for _, lbl in esys.ESYS_THEMES],
                                  state="readonly", height=16)
-                w.bind("<<ComboboxSelected>>", lambda _e: self.save(quiet=True))   # applied at once, like the launcher's
             elif kind == "esyslang":
                 v.set(esys.esys_language_label(v.get()))
-                w = ttk.Combobox(s, textvariable=v, values=[lbl for _, lbl in esys.ESYS_LANGUAGES],
+                w = ttk.Combobox(parent, textvariable=v, values=[lbl for _, lbl in esys.ESYS_LANGUAGES],
                                  state="readonly")
             else:
-                w = ttk.Entry(s, textvariable=v)
-            w.grid(row=r, column=1, sticky="we")
+                w = ttk.Entry(parent, textvariable=v)
+            w.grid(row=row, column=1, sticky="we")
+            if isinstance(w, ttk.Combobox):
+                w.bind("<<ComboboxSelected>>", lambda _e: self._autosave(), add="+")
+            for ev in ("<FocusOut>", "<Return>"):
+                w.bind(ev, lambda _e: self._autosave(), add="+")
             if kind in ("dir", "file"):
-                ttk.Button(s, text="Browse", style="Ghost.TButton",
-                           command=lambda k=key, t=kind: self.browse(k, t)).grid(row=r, column=2, padx=(8, 0))
-            hl = ttk.Label(s, text=hlp[:1].upper() + hlp[1:], style="CardMuted.TLabel")
-            hl.grid(row=r + 1, column=1, sticky="w", pady=(1, 8))
-            hl.configure(justify="left")
-            ui.autowrap(hl, w, reserve=lambda: 8)   # as wide as the field above it (column 1), which follows the window
-            if key == "ista_db":              # live: decrypted (usable) or encrypted / not a DiagDocDb
-                self.ista_status = hl
-                v.trace_add("write", lambda *_: self._ista_status())
-                self._ista_status()
-        s.columnconfigure(1, weight=1)
+                ttk.Button(parent, text="Browse", style="Ghost.TButton",
+                           command=lambda k=key, t=kind: self.browse(k, t)).grid(row=row, column=2, padx=(8, 0))
+            hl = ttk.Label(parent, text=hlp[:1].upper() + hlp[1:], style="CardMuted.TLabel", justify="left")
+            hl.grid(row=row + 1, column=1, sticky="w", pady=(1, 8))
+            ui.autowrap(hl, w, reserve=lambda: 8)
+            return w
 
-        target = ui.card(page, padding=(22, 16))
-        target.outer.pack(fill="x", pady=(14, 0))
-        ttk.Label(target, text="Chassis lookup: main series and E-Sys connection target", style="CardH.TLabel"
-                  ).pack(anchor="w", pady=(0, 4))
-        intro = ttk.Label(target, text="BMW gives every chassis two codes that often look alike. The main series (setting "
-                               "above) is what ESYS_OpenLauncher_Free works out value labels for. The E-Sys connection target is "
+        # E-Sys ---------------------------------------------------------------
+        d = self.cfg.get("esys_dir") or ""
+        ver = esys.esys_version(d) if os.path.exists(os.path.join(d, "lib", "esysGui.jar")) else ""
+        self.esys_badge = tk.Label(body, text=ver or i18n.tr("Not found"), bg=C["card2"],
+                                   fg=C["ok"] if ver else C["bad"], font=self.f["small"], padx=8, pady=1)
+        e = card("esys", "E-Sys", self.esys_badge)
+        grid = ttk.Frame(e, style="Card.TFrame")
+        grid.pack(fill="x")
+        grid.columnconfigure(1, weight=1)
+        for i, key in enumerate(("esys_dir", "psdzdata_dir", "esys_language", "esys_ui_scale", "esys_theme")):
+            field_row(grid, key, i * 2)
+
+        # folders -------------------------------------------------------------
+        f = card("folders", "Folders")
+        grid = ttk.Frame(f, style="Card.TFrame")
+        grid.pack(fill="x")
+        grid.columnconfigure(1, weight=1)
+        field_row(grid, "workspace", 0)
+        ttk.Label(f, text="Optional", style="CardMuted.TLabel").pack(anchor="w", pady=(4, 4))
+        tiles = ttk.Frame(f, style="Card.TFrame")
+        tiles.pack(fill="x")
+        self._path_tiles = {}
+        for i, key in enumerate(("bimmercode_backups_dir", "cheat_sheets_dir", "ista_db")):
+            tiles.columnconfigure(i, weight=1, uniform="tile")
+            _, label, kind, hlp = next(fl for fl in FIELDS if fl[0] == key)
+            self.vars[key] = tk.StringVar(value=str(self.cfg.get(key) or ""))
+            outer = tk.Frame(tiles, bg=C["border"])
+            outer.grid(row=0, column=i, sticky="nsew", padx=(0 if i == 0 else 5, 0 if i == 2 else 5))
+            inner = tk.Frame(outer, bg=C["bg"], padx=12, pady=10, cursor="hand2")
+            inner.pack(fill="both", expand=True, padx=1, pady=1)
+            name = tk.Label(inner, text=i18n.tr(label), bg=C["bg"], fg=C["text"], font=self.f["bold"], anchor="w")
+            name.pack(fill="x")
+            state = tk.Label(inner, bg=C["bg"], fg=C["muted"], font=self.f["small"], anchor="w", justify="left")
+            state.pack(fill="x")
+            state.bind("<Configure>", lambda ev, l=state: l.configure(wraplength=max(80, ev.width - 4)))
+            btns = tk.Frame(inner, bg=C["bg"])
+            btns.pack(fill="x", pady=(8, 0))
+            ttk.Button(btns, text="Browse", style="Ghost.TButton",
+                       command=lambda k=key, t=kind: self.browse(k, t)).pack(side="left")
+            clear = ttk.Button(btns, text="Clear", style="Ghost.TButton",
+                               command=lambda k=key: (self.vars[k].set(""), self._autosave()))
+            for w in (inner, name, state):
+                w.bind("<Button-1>", lambda ev, k=key, t=kind: self.browse(k, t))
+            ui.tooltip(name, i18n.tr(hlp[:1].upper() + hlp[1:]))
+            self._path_tiles[key] = {"outer": outer, "state": state, "clear": clear, "help": hlp}
+            self.vars[key].trace_add("write", lambda *_a, k=key: self._path_tile(k))
+            self._path_tile(key)
+
+        # appearance and language ---------------------------------------------
+        o = card("look", "Appearance")
+        theme_row = ttk.Frame(o, style="Card.TFrame")
+        theme_row.pack(fill="x", pady=(0, 10))
+        ttk.Label(theme_row, text="Color theme", style="CardBold.TLabel").pack(side="left", anchor="n", pady=(4, 0))
+        self.theme_var = tk.StringVar(value=i18n.tr(ui.THEME_NAMES.get(self.cfg.get("ui_theme", "blue"), "Blue")))
+        sw_box = ttk.Frame(theme_row, style="Card.TFrame")
+        sw_box.pack(side="left", padx=(16, 0), fill="x", expand=True)
+        self._swatches = {}
+        for i, key in enumerate(ui.THEME_NAMES):
+            pal = ui.PALETTES.get(key) or ui.PALETTES["dark"]
+            frame = tk.Frame(sw_box, bg=C["border"], cursor="hand2")
+            frame.grid(row=i // 9, column=i % 9, padx=(0, 6), pady=(0, 6))
+            cv = tk.Canvas(frame, width=34, height=22, highlightthickness=0, bd=0, bg=pal["bg"], cursor="hand2")
+            cv.pack(padx=2, pady=2)
+            if key == "system":          # half light, half dark
+                cv.create_rectangle(0, 0, 17, 22, fill=ui.PALETTES["light"]["bg"], outline="")
+                cv.create_rectangle(17, 0, 34, 22, fill=ui.PALETTES["dark"]["bg"], outline="")
+            else:
+                cv.create_rectangle(18, 6, 30, 16, fill=pal["accent"], outline="")
+            for w in (frame, cv):
+                w.bind("<Button-1>", lambda ev, k=key: self._pick_theme(k))
+            ui.tooltip(cv, i18n.tr(ui.THEME_NAMES[key]))
+            self._swatches[key] = frame
+        self.theme_name = ttk.Label(sw_box, textvariable=self.theme_var, style="CardMuted.TLabel")
+        self.theme_name.grid(row=(len(ui.THEME_NAMES) - 1) // 9 + 1, column=0, columnspan=9, sticky="w")
+        self._sync_swatches()
+        lang_row = ttk.Frame(o, style="Card.TFrame")
+        lang_row.pack(fill="x")
+        ttk.Label(lang_row, text="UI language", style="CardBold.TLabel").pack(side="left")
+        self.ui_language_var = tk.StringVar(value=i18n.SUPPORTED_LANGUAGES.get(self.cfg.get("ui_language", "ko"), "한국어"))
+        lang_box = ttk.Combobox(lang_row, textvariable=self.ui_language_var, state="readonly",
+                                width=18, values=list(i18n.SUPPORTED_LANGUAGES.values()))
+        lang_box.pack(side="left", padx=(16, 8))
+        lang_box.bind("<<ComboboxSelected>>", self.change_ui_language)
+
+        # chassis lookup ------------------------------------------------------
+        target = card("chassis", "Chassis lookup: main series and E-Sys connection target")
+        intro = ttk.Label(target, text="BMW gives every chassis two codes that often look alike. The main series is what "
+                               "ESYS_OpenLauncher_Free works out value labels for. The E-Sys connection target is "
                                "what you select when connecting in E-Sys, the start of the car's I-step.",
                   style="CardMuted.TLabel", justify="left")
-        ui.autowrap(intro, target, reserve=lambda: 48)
+        ui.autowrap(intro, target, reserve=lambda: 44)
         intro.pack(anchor="w", pady=(0, 8))
         row = ttk.Frame(target, style="Card.TFrame")
         row.pack(fill="x")
@@ -643,55 +783,129 @@ class OpenLauncher(tk.Tk):
         chassis.pack(side="left")
         target_help = ttk.Label(row, text=("Choose your chassis code" if CHASSIS_TARGET else
                                            "No chassis list yet: Check for updates brings data\\fa"),
-                                style="CardMuted.TLabel", justify="left")
+                                style="TileTag.TLabel", justify="left")
         target_help.pack(side="left", padx=(12, 0))
         ui.autowrap(target_help, row, reserve=lambda: chassis.winfo_width() + 14)
         chassis.bind("<<ComboboxSelected>>",
                      lambda _: target_help.configure(text=explain(chassis.get())))
 
-
-        o = ui.card(page, padding=(22, 16))
-        o.outer.pack(fill="x", pady=(14, 0))
-        ttk.Label(o, text="Appearance", style="CardH.TLabel").pack(anchor="w", pady=(0, 6))
-        theme_row = ttk.Frame(o, style="Card.TFrame")
-        theme_row.pack(fill="x", pady=(0, 12))
-        ttk.Label(theme_row, text="Color theme", style="CardBold.TLabel").pack(side="left")
-        self.theme_var = tk.StringVar(value=ui.THEME_NAMES.get(self.cfg.get("ui_theme", "carbon"), "Carbon"))
-        theme_box = ttk.Combobox(theme_row, textvariable=self.theme_var, state="readonly", width=18,
-                                 values=list(ui.THEME_NAMES.values()))
-        theme_box.pack(side="left", padx=(14, 8))
-        theme_box.bind("<<ComboboxSelected>>", self.change_theme)
-        applies = ttk.Label(theme_row, text="Applies immediately and is saved automatically.",
-                            style="CardMuted.TLabel", justify="left")
-        applies.pack(side="left")
-        ui.autowrap(applies, theme_row, reserve=lambda: theme_box.winfo_x() + theme_box.winfo_width() + 12)
-        lang_row = ttk.Frame(o, style="Card.TFrame")
-        lang_row.pack(fill="x", pady=(0, 10))
-        ttk.Label(lang_row, text="UI language", style="CardBold.TLabel").pack(side="left")
-        self.ui_language_var = tk.StringVar(value=i18n.SUPPORTED_LANGUAGES.get(self.cfg.get("ui_language", "ko"), "한국어"))
-        lang_box = ttk.Combobox(lang_row, textvariable=self.ui_language_var, state="readonly",
-                                width=18, values=list(i18n.SUPPORTED_LANGUAGES.values()))
-        lang_box.pack(side="left", padx=(14, 8))
-        lang_box.bind("<<ComboboxSelected>>", self.change_ui_language)
-        ttk.Label(o, text="Options", style="CardH.TLabel").pack(anchor="w", pady=(0, 8))
+        # advanced (folded) ---------------------------------------------------
+        adv = card("advanced", "Advanced")
         self.all_versions = tk.BooleanVar(value=bool(self.cfg.get("export_all_versions")))
-        ttk.Checkbutton(o, text="Export every CAFD version (bigger; otherwise the newest 3 plus the versions in your "
-                                "BimmerCode backups)", variable=self.all_versions,
-                        style="Card.TCheckbutton").pack(anchor="w", pady=2)
         self.try_untested = tk.BooleanVar(value=bool(self.cfg.get("try_untested_esys")))
-        ttk.Checkbutton(o, text="Try anyway: allow Cheat Sheet Apply on E-Sys versions ESYS_OpenLauncher_Free wasn't tested "
-                                "with (tested: 25.x)", variable=self.try_untested,
-                        style="Card.TCheckbutton").pack(anchor="w", pady=2)
         self.experimental17 = tk.BooleanVar(value=bool(self.cfg.get("experimental_java17")))
-        ttk.Checkbutton(o, text="Experimental: E-Sys 26.x (Java 17)", variable=self.experimental17,
-                        style="Card.TCheckbutton").pack(anchor="w", pady=2)
-        exp_note = ttk.Label(o, text="Enables Java 17 support using OpenJDK standalone Nashorn. This is experimental; "
-                          "verify coding changes in E-Sys before writing them to the vehicle.",
-                  style="CardMuted.TLabel", justify="left")
-        ui.autowrap(exp_note, o, reserve=lambda: 70)
-        exp_note.pack(anchor="w", padx=(22, 0), pady=(0, 4))
-        # under the options, not beside them: on a narrow window it would cut their text off
-        ttk.Button(o, text="Save settings", style="Accent.TButton", command=self.save).pack(anchor="e", pady=(10, 0))
+        adv_toggle = ttk.Button(adv, style="Ghost.TButton")
+        adv_toggle.pack(anchor="w")
+        adv_panel = ttk.Frame(adv, style="Card.TFrame")
+        for var, text, note in (
+                (self.all_versions, "Export every CAFD version (bigger; otherwise the newest 3 plus the versions in your "
+                                    "BimmerCode backups)", None),
+                (self.try_untested, "Try anyway: allow Cheat Sheet Apply on E-Sys versions ESYS_OpenLauncher_Free wasn't "
+                                    "tested with (tested: 25.x)", None),
+                (self.experimental17, "Experimental: E-Sys 26.x (Java 17)",
+                 "Enables Java 17 support using OpenJDK standalone Nashorn. This is experimental; "
+                 "verify coding changes in E-Sys before writing them to the vehicle.")):
+            line = tk.Frame(adv_panel, bg=C["card"])
+            line.pack(fill="x", pady=(8, 0))
+            ui.Switch(line, var, command=self._autosave, bg=C["card"]).pack(side="right", padx=(12, 0), anchor="n")
+            words = tk.Frame(line, bg=C["card"])
+            words.pack(side="left", fill="x", expand=True)
+            for t, fg, fnt in ((text, C["text"], self.f["body"]), (note, C["muted"], self.f["small"])):
+                if not t:
+                    continue
+                lbl = tk.Label(words, text=t, bg=C["card"], fg=fg, font=fnt, anchor="w", justify="left")
+                lbl.pack(fill="x")
+                lbl.bind("<Configure>", lambda ev, l=lbl: l.configure(wraplength=max(120, ev.width - 4)))
+        summary = " · ".join(i18n.tr(t) for t in ("Export every CAFD version", "Try anyway", "E-Sys 26.x (Java 17)"))
+
+        def fold(open_=None):
+            show = not adv_panel.winfo_ismapped() if open_ is None else open_
+            if show:
+                adv_panel.pack(fill="x")
+                adv_toggle.configure(text="▾  " + i18n.tr("Hide"))
+            else:
+                adv_panel.pack_forget()
+                adv_toggle.configure(text="▸  " + summary)
+        adv_toggle.configure(command=fold)
+        fold(False)
+
+        # saved state ---------------------------------------------------------
+        foot = tk.Frame(body, bg=C["bg"])
+        foot.pack(fill="x", pady=(12, 0))
+        self._saved_dot = tk.Canvas(foot, width=10, height=10, bg=C["bg"], highlightthickness=0, bd=0)
+        self._saved_dot.pack(side="left", padx=(4, 8))
+        self.saved_label = tk.Label(foot, bg=C["bg"], fg=C["muted"], font=self.f["small"], anchor="w")
+        self.saved_label.pack(side="left")
+        self._show_saved(True, "Saved automatically to config.json")
+
+    # ---------------------------------------------------------------- settings helpers
+    def _settings_mark(self, key):
+        for k, item in self._settings_nav.items():
+            on = k == key
+            item.configure(bg=ui.C["card2"] if on else ui.C["card"], fg=ui.C["text"] if on else ui.C["muted"])
+
+    def _settings_jump(self, key):
+        """Scroll Settings to a section's card."""
+        self._settings_mark(key)
+        page, card_ = self._settings_page, self._settings_cards.get(key)
+        try:
+            canvas = page.master
+            self.update_idletasks()
+            total = max(1, page.winfo_height())
+            y = card_.winfo_rooty() - page.winfo_rooty()
+            canvas.yview_moveto(max(0.0, min(1.0, y / total)))
+        except (tk.TclError, AttributeError):
+            pass
+
+    def _path_tile(self, key):
+        """An optional path's tile: what is set (or not), coloured by whether it can be used."""
+        C = ui.C
+        tile = self._path_tiles[key]
+        value = self.vars[key].get().strip()
+        if key == "ista_db":
+            level, text = config.ista_db_status(value)
+            if not value:
+                level, text = "muted", i18n.tr("Not set: the shipped option titles are used")
+        elif value:
+            ok = os.path.isdir(value)
+            level, text = ("ok" if ok else "bad"), (value if ok else i18n.tr("Folder not found") + ": " + value)
+        else:
+            level, text = "muted", i18n.tr("Not set")
+        tile["state"].configure(text=text, fg={"ok": C["ok"], "bad": C["bad"]}.get(level, C["muted"]))
+        tile["outer"].configure(bg=C["accent"] if level == "ok" else (C["bad"] if level == "bad" else C["border"]))
+        if value:
+            tile["clear"].pack(side="left", padx=(6, 0))
+        else:
+            tile["clear"].pack_forget()
+
+    def _sync_swatches(self):
+        current = self.cfg.get("ui_theme", "blue")
+        for key, frame in getattr(self, "_swatches", {}).items():
+            frame.configure(bg=ui.C["accent"] if key == current else ui.C["border"])
+        if hasattr(self, "theme_var"):
+            self.theme_var.set(i18n.tr(ui.THEME_NAMES.get(current, "Blue")))
+
+    def _pick_theme(self, key):
+        self.theme_var.set(i18n.tr(ui.THEME_NAMES[key]))
+        self.change_theme()
+
+    def _show_saved(self, ok, text):
+        try:
+            self._saved_dot.delete("all")
+            self._saved_dot.create_oval(1, 1, 9, 9, outline="", fill=ui.C["ok"] if ok else ui.C["bad"])
+            self.saved_label.configure(text=i18n.tr(text), fg=ui.C["muted"] if ok else ui.C["bad"])
+        except (tk.TclError, AttributeError):
+            pass
+
+    def _autosave(self):
+        """Save Settings after a change (paths when their field is left); only when something changed."""
+        if getattr(self, "_autosaving", False):
+            return
+        self._autosaving = True
+        try:
+            self.save(quiet=True)
+        finally:
+            self._autosaving = False
 
     def _build_activity(self, page):
         bar = ttk.Frame(page)
@@ -720,11 +934,6 @@ class OpenLauncher(tk.Tk):
         inner.columnconfigure(0, weight=1)
 
     # ---------------------------------------------------------------- settings
-    def _ista_status(self):
-        level, text = config.ista_db_status(self.vars["ista_db"].get())
-        self.ista_status.configure(text=text, style={"ok": "StatOk.TLabel", "bad": "StatBad.TLabel"}.get(
-            level, "CardMuted.TLabel"))
-
     def browse(self, key, kind):
         cur = self.vars[key].get()
         if kind == "dir":
@@ -734,6 +943,7 @@ class OpenLauncher(tk.Tk):
                                            filetypes=[("SQLite", "*.sqlite *.db"), ("All", "*.*")])
         if p:
             self.vars[key].set(os.path.normpath(p))
+            self._autosave()
 
     def _selected_ui_language_code(self):
         """Resolve the combobox label even when Tk's i18n wrapper translated its display value."""
@@ -744,10 +954,8 @@ class OpenLauncher(tk.Tk):
         return "ko"
 
     def change_ui_language(self, _event=None):
-        """Track the pending choice; Save settings commits and applies it."""
-        self._ui_language_selection_changed = (
-            self._selected_ui_language_code() != self.cfg.get("ui_language", "ko")
-        )
+        """Saved and applied at once: the window is rebuilt in the new language."""
+        self._autosave()
 
     def _switch_language(self, lang, quiet=False):
         self.apply_language(lang)
@@ -807,6 +1015,9 @@ class OpenLauncher(tk.Tk):
             self.log.tag_configure("head", foreground=ui.C["accent_hi"])
             self.log.tag_configure("ok", foreground=ui.C["ok"])
             self.log.tag_configure("err", foreground=ui.C["bad"])
+        self._sync_options()                    # option cards, swatches and status dots are coloured by hand
+        self._sync_swatches()
+        self.refresh_status()
         self.write(f"Appearance theme changed: {ui.THEME_NAMES[selected]}")
 
     def save(self, quiet=False):
@@ -814,7 +1025,7 @@ class OpenLauncher(tk.Tk):
         selected_ui_language = self._selected_ui_language_code()
         for key, *_ in FIELDS:
             self.cfg[key] = self.vars[key].get().strip()
-        self.cfg["series"] = series_code(self.cfg["series"]) or "G020"
+        self.cfg["series"] = series_code(self.cfg.get("series", "")) or "G020"
         self.cfg["esys_ui_scale"] = esys.ui_scale_value(self.cfg["esys_ui_scale"])
         self.cfg["esys_language"] = esys.esys_language_value(self.cfg["esys_language"])
         self.cfg["esys_theme"] = esys.esys_theme_value(self.cfg["esys_theme"])
@@ -825,14 +1036,19 @@ class OpenLauncher(tk.Tk):
         try:
             config.save(self.cfg)
         except (OSError, TypeError, ValueError) as exc:
+            self._show_saved(False, "Could not save settings to config.json")
             messagebox.showerror("Settings", "Could not save settings to config.json:\n" + str(exc))
             return
+        self._show_saved(True, "Saved automatically to config.json")
         self.cfg = config.load()
         self.vars["workspace"].set(self.cfg["workspace"])
-        self.vars["series"].set(series_label(self.cfg["series"]))
         self.vars["esys_ui_scale"].set(esys.ui_scale_label(self.cfg["esys_ui_scale"]))
         self.vars["esys_language"].set(esys.esys_language_label(self.cfg["esys_language"]))
         self.vars["esys_theme"].set(esys.esys_theme_label(self.cfg["esys_theme"]))
+        d = self.cfg.get("esys_dir") or ""
+        ver = esys.esys_version(d) if os.path.exists(os.path.join(d, "lib", "esysGui.jar")) else ""
+        if hasattr(self, "esys_badge"):
+            self.esys_badge.configure(text=ver or i18n.tr("Not found"), fg=ui.C["ok"] if ver else ui.C["bad"])
         self.refresh_status()
         language_changed = selected_ui_language != previous_ui_language
         if language_changed:
@@ -855,6 +1071,10 @@ class OpenLauncher(tk.Tk):
         v, d, dl = self.stat[key]
         v.set(value)
         d.set(detail)
+        dot = getattr(self, "stat_dot", {}).get(key)
+        if dot is not None:                      # green ready, amber check, red missing
+            dot.delete("all")
+            dot.create_oval(1, 1, 9, 9, outline="", fill=ui.C[{"ok": "ok", "warn": "warn", "bad": "bad"}.get(level, "faint")])
         dl.configure(style={"ok": "StatOk.TLabel", "warn": "StatWarn.TLabel", "bad": "StatBad.TLabel",
                             "muted": "CardMuted.TLabel"}[level])
 

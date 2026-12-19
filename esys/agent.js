@@ -1585,6 +1585,10 @@
     }
   }
   // "Storage Info" check box in front of "Default Values" in the FDL editor's Filter group (E-Sys 3.x had one).
+  // The Filter group lives in CafViewerOperationPanel (E-Sys 26.x, getCheckBoxDeliveryValue) or, in E-Sys 3.x and
+  // 22.x to 25.x, in CafFileNamePanel (getJCheckBoxAnlieferungswert): both get the box.
+  var SI_FILTER_PANELS = { "com.bmw.esys.gui.caf.view.CafViewerOperationPanel": "getCheckBoxDeliveryValue",
+                           "com.bmw.esys.gui.caf.CafFileNamePanel": "getJCheckBoxAnlieferungswert" };
   function siCheckBoxText(like) {
     try {   // E-Sys's own text for it (messages_en: "Storage Info"), in the language E-Sys runs in
       var rb = java.util.ResourceBundle.getBundle("com.bmw.esys.gui.messages", java.util.Locale.getDefault(),
@@ -1596,8 +1600,8 @@
   }
   function installStorageInfoFilter(panel) {
     if (!SI_NODES || panel.getClientProperty("ocm.siFilter")) return;
-    var dv = null;
-    try { dv = panel.getCheckBoxDeliveryValue(); } catch (eDv2) { return; }
+    var dv = null, getter = SI_FILTER_PANELS[String(panel.getClass().getName())] || "getCheckBoxDeliveryValue";
+    try { dv = panel[getter](); } catch (eDv2) { return; }
     var box = dv ? dv.getParent() : null;
     if (!box) return;
     var cb = new javax.swing.JCheckBox(siCheckBoxText(panel), siShown());
@@ -1623,7 +1627,7 @@
     if (comp instanceof javax.swing.JList) {
       try { if (isTargetList(comp)) installTargetListRenderer(comp); } catch (eTl) { log("Open Connection list: " + eTl); }
     }
-    if (SI_NODES && comp.getClass().getName() === "com.bmw.esys.gui.caf.view.CafViewerOperationPanel") {
+    if (SI_NODES && SI_FILTER_PANELS.hasOwnProperty(String(comp.getClass().getName()))) {
       try { installStorageInfoFilter(comp); } catch (eSf) { log("Storage info filter: " + eSf); }
     }
     if (comp instanceof JTree) {

@@ -87,6 +87,16 @@ class SetupProgram(unittest.TestCase):
             self.assertIsNone(S.folder_problem(os.path.join(d, "new")))
             self.assertEqual(S.folder_problem(d), "not_empty")   # someone else's folder: never cleared
 
+    def test_setup_compares_versions_for_update(self):
+        sys.path.insert(0, str(ROOT / "installer"))
+        import setup_gui as S
+        self.assertGreater(S.version_key("v0.9.10"), S.version_key("0.9.9"))
+        self.assertEqual(S.version_key("v0.9.5"), S.version_key("0.9.5"))
+        self.assertLess(S.version_key(""), S.version_key("0.0.1"))
+        src = (ROOT / "installer" / "setup_gui.py").read_text(encoding="utf-8")
+        for value in ("InstallDate", "EstimatedSize", "Publisher", "DisplayIcon", "--uninstall"):
+            self.assertIn(value, src)          # what Programs and Features shows, and its Uninstall
+
     def test_every_setup_text_has_eight_languages(self):
         sys.path.insert(0, str(ROOT / "installer"))
         import setup_gui as S

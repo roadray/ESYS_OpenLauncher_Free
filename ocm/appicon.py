@@ -19,7 +19,7 @@ PNG = os.path.join(ASSETS, "openlauncher.png")
 SMALL_PNG = os.path.join(ASSETS, "openlauncher-40.png")
 
 
-ICON_STYLE = "2"   # bump when the mark below changes: installed assets are redrawn once
+ICON_STYLE = "3"   # bump when the mark below changes: installed assets are redrawn once
 
 
 def _mix(a, b, t):
@@ -46,10 +46,10 @@ def _mark(u, v):
 
 
 def _monogram(size):
-    """Charcoal rounded square with an orange "E" (2x2 supersampled for smooth edges)."""
+    """Blue-black rounded square with a blue "E" (2x2 supersampled for smooth edges)."""
     pixels = bytearray(size * size * 4)
-    top_bg, bottom_bg, edge = (38, 38, 40), (14, 14, 15), (58, 58, 62)
-    top_mark, bottom_mark = (255, 160, 80), (255, 106, 0)
+    top_bg, bottom_bg, edge = (30, 37, 50), (10, 13, 19), (48, 60, 82)
+    top_mark, bottom_mark = (121, 170, 255), (36, 112, 255)
     inset, radius = 0.035, 0.22
     offs = (0.25, 0.75)
     for y in range(size):
@@ -228,12 +228,24 @@ def _splash_language():
         return "ko"
 
 
+# the start screens' look (launcher: show_splash below; E-Sys: esys/splash.js draws the same picture in Java)
+SPLASH_BG, SPLASH_CHECK = (0x0F, 0x12, 0x18), (0x15, 0x1A, 0x22)
+SPLASH_BLUE, SPLASH_BLUE_SOFT, SPLASH_GRAY = (0x2F, 0x7B, 0xFF), (0x7F, 0xB0, 0xFF), (0x56, 0x62, 0x7A)
+SPLASH_TRACK, SPLASH_EDGE = (0x1C, 0x23, 0x30), (0x26, 0x30, 0x42)
+
+
+def _logo_photo(tk, size):
+    """The launcher mark as a Tk image of size x size (drawn now, so it is sharp at any size)."""
+    import base64
+    return tk.PhotoImage(data=base64.b64encode(_png(size)).decode("ascii"), format="png")
+
+
 def show_splash(root, duration=2100):
-    """The launcher's start screen while its window is built: the launcher mark with a light running round it, a
-    light gliding along a thin line, fading in and out (same design as E-Sys's start screen, esys/splash.js)."""
+    """The launcher's start screen while its window is built: a fine check pattern, two diagonal stripes sliding in
+    behind the large launcher mark, the name, and a light gliding along a thin line; fading in and out (same picture as
+    E-Sys's start screen, esys/splash.js)."""
     import tkinter as tk
 
-    bg, orange, track = (0x0F, 0x10, 0x12), (0xFF, 0x7A, 0x1A), (0x24, 0x26, 0x2A)
     lang = _splash_language()
     subtitle, steps = SPLASH_TEXTS[lang]
     ui_font = "Malgun Gothic" if lang == "ko" else "Segoe UI"
@@ -249,53 +261,63 @@ def show_splash(root, duration=2100):
     x = max(0, (splash.winfo_screenwidth() - width) // 2)
     y = max(0, (splash.winfo_screenheight() - height) // 2)
     splash.geometry(f"{width}x{height}+{x}+{y}")
-    splash.configure(bg=_hex(bg))
+    splash.configure(bg=_hex(SPLASH_BG))
     splash.attributes("-topmost", True)
     try:
         splash.attributes("-alpha", 0.0)
     except tk.TclError:
         pass
-    canvas = tk.Canvas(splash, width=width, height=height, bg=_hex(bg), highlightthickness=0)
+    canvas = tk.Canvas(splash, width=width, height=height, bg=_hex(SPLASH_BG), highlightthickness=0)
     canvas.pack(fill="both", expand=True)
 
-    # soft orange light behind the mark: rings of colour stepping out to the background
-    cx, cy = width // 2, 112
-    for i in range(26, 0, -1):
-        r = 30 + i * 9
-        canvas.create_oval(cx - r, cy - r * 0.8, cx + r, cy + r * 0.8, outline="",
-                           fill=_hex(_mix(bg, (0x2A, 0x19, 0x0E), (1 - i / 26) ** 1.6)))
-    ring_r = 46
-    canvas.create_oval(cx - ring_r, cy - ring_r, cx + ring_r, cy + ring_r, outline=_hex(track), width=3)
-    arc = canvas.create_arc(cx - ring_r, cy - ring_r, cx + ring_r, cy + ring_r, start=90, extent=-80,
-                            style="arc", outline=_hex(orange), width=3)
+    # fine check pattern: one 8x8 tile repeated over the whole window
     try:
-        logo = tk.PhotoImage(file=PNG)
-        factor = max(1, logo.width() // 56)
-        logo = logo.subsample(factor, factor)
+        tile = tk.PhotoImage(width=8, height=8)
+        tile.put(_hex(SPLASH_BG), to=(0, 0, 8, 8))
+        tile.put(_hex(SPLASH_CHECK), to=(0, 0, 4, 4))
+        tile.put(_hex(SPLASH_CHECK), to=(4, 4, 8, 8))
+        texture = tk.PhotoImage(width=width, height=height)
+        texture.tk.call(texture, "copy", tile, "-to", 0, 0, width, height)
+        canvas.create_image(0, 0, image=texture, anchor="nw")
+        splash._esys_texture = (tile, texture)
+    except tk.TclError:
+        pass
+    # two stripes leaning forward behind the mark (they slide in from the left)
+    blue_pts = [170, 200, 225, 36, 265, 36, 210, 200]
+    gray_pts = [228, 200, 283, 36, 301, 36, 246, 200]
+    stripes = [(canvas.create_polygon(*blue_pts, fill=_hex(_mix(SPLASH_BG, SPLASH_BLUE, 0.88)), outline=""), blue_pts),
+               (canvas.create_polygon(*gray_pts, fill=_hex(_mix(SPLASH_BG, SPLASH_GRAY, 0.75)), outline=""), gray_pts)]
+    cx, cy, logo_size = 336, 118, 104
+    try:
+        logo = _logo_photo(tk, logo_size)
         canvas.create_image(cx, cy, image=logo)
         splash._esys_logo = logo
     except tk.TclError:
         pass
-    canvas.create_text(cx, 196, text="ESYS_OpenLauncher_Free", fill="#f3f3f3", font=("Segoe UI", -24, "bold"))
-    canvas.create_text(cx, 224, text=subtitle, fill="#8b8f96", font=(ui_font, -13))
+    mid = width // 2
+    canvas.create_text(mid, 226, text="ESYS_OpenLauncher_Free", fill="#eef2f8", font=("Segoe UI", -24, "bold"))
+    canvas.create_text(mid, 250, text=subtitle, fill=_hex(SPLASH_BLUE_SOFT), font=(ui_font, -12))
     # progress line: a thin track and a light gliding along it (segments shading out to both ends)
-    bx0, bx1, by = cx - 130, cx + 130, 256
-    canvas.create_line(bx0, by, bx1, by, fill=_hex(track), width=3, capstyle="round")
+    bx0, bx1, by = mid - 120, mid + 120, 272
+    canvas.create_line(bx0, by, bx1, by, fill=_hex(SPLASH_TRACK), width=3, capstyle="round")
     glide = []
     for k in range(18):
-        glide.append(canvas.create_line(0, by, 0, by, width=3,
-                                        fill=_hex(_mix(track, orange, math.sin(math.pi * (k + 0.5) / 18) ** 1.4))))
-    status = canvas.create_text(cx, 284, text=steps[0], fill="#6f737a", font=(ui_font, -12))
+        glide.append(canvas.create_line(0, by, 0, by, width=3, fill=_hex(
+            _mix(SPLASH_TRACK, SPLASH_BLUE, math.sin(math.pi * (k + 0.5) / 18) ** 1.4))))
+    status = canvas.create_text(mid, 292, text=steps[0], fill="#a3adbc", font=(ui_font, -12))
     if version:
-        canvas.create_text(width - 14, height - 12, text=version, anchor="e", fill="#4a4d52", font=("Segoe UI", -11))
+        canvas.create_text(width - 14, height - 12, text=version, anchor="e", fill="#697586", font=("Segoe UI", -11))
+    canvas.create_rectangle(0, 0, width - 1, height - 1, outline=_hex(SPLASH_EDGE))
     state = {"frame": 0, "closed": False, "alpha": 0.0, "fading": False}
 
     def animate():
         if state["closed"]:
             return
         f = state["frame"]
-        t = f * 0.016 * 2       # ~33 ms a frame
-        canvas.itemconfigure(arc, start=90 - (t * 200) % 360, extent=-(70 + 40 * math.sin(t * 1.7)))
+        t = f * 0.033       # ~33 ms a frame
+        slide = (1 - min(1.0, t / 0.55)) ** 3 * 60          # stripes: 60 px to the left, easing into place
+        for item, pts in stripes:
+            canvas.coords(item, *[v - slide if i % 2 == 0 else v for i, v in enumerate(pts)])
         span = bx1 - bx0
         lw = span * 0.3
         lx = bx0 + (span + lw) * ((t * 0.45) % 1) - lw

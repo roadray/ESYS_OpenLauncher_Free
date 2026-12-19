@@ -31,7 +31,8 @@ DEFAULTS = {
     "cheat_sheets_dir": "",      # optional: folder of FDL cheat-sheet XMLs to import (kept local, never committed)
     "ista_db": "",               # optional: decrypted ISTA DiagDocDb sqlite (SA option titles in labels)
     "bimmercode_backups_dir": "",  # optional: folder with BimmerCode .cod / .dat backups
-    "ui_theme": "carbon",        # carbon (default), system, light, dark, ... (THEME_NAMES in ocm/ui_theme.py)
+    "ui_theme": "blue",          # blue (default), carbon, system, light, dark, ... (THEME_NAMES in ocm/ui_theme.py)
+    "ui_theme_rev": 2,             # 2: blue became the default; a config still on the old default (carbon) moves to it once
     "ui_language": "ko",          # shared launcher + E-Sys Cheat Sheet language: ko, en, ja, zh, es, fr, ru, de
 }
 
@@ -49,7 +50,11 @@ def load():
     cfg = dict(DEFAULTS)
     if os.path.exists(CONFIG_FILE):
         with open(CONFIG_FILE, encoding="utf-8") as f:
-            cfg.update(json.load(f))
+            saved = json.load(f)
+        if saved.get("ui_theme_rev", 1) < 2 and saved.get("ui_theme", "carbon") == "carbon":
+            saved["ui_theme"] = "blue"            # the old default theme: the new default takes its place, once
+        saved["ui_theme_rev"] = 2
+        cfg.update(saved)
     if not cfg["esys_dir"]:
         cfg["esys_dir"] = guess_esys_dir()
     if not cfg["workspace"]:
