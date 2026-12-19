@@ -1,7 +1,7 @@
 ﻿$ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
-# Installer script revision: v0.9.9
-$SetupVersion = 'v0.9.9'
+# Installer script revision: v0.9.10
+$SetupVersion = 'v0.9.10'
 # Shows a setup window (folder, shortcuts, versions, progress, log) in the Windows display language. Without a desktop
 # (CI) or with OCM_SETUP_NOGUI=1 it runs in the console. Environment: OCM_SETUP_DIR, OCM_SETUP_QUIET (update: no
 # questions), OCM_SETUP_ZIP, OCM_SETUP_TAG, OCM_SETUP_COMMIT + OCM_SETUP_BRANCH, OCM_SETUP_NO_SHORTCUTS,

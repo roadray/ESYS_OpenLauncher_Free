@@ -2,7 +2,7 @@
 
 **ESYS_OpenLauncher_Free** is a free, open-source launcher for BMW E-Sys. It restores readable coding names in F- and G-chassis CAFDs using your own psdzdata and community-maintained definitions, and adds a set of useful tools directly inside E-Sys.
 
-**Version:** `v0.9.9` · **Source / latest updates:** [GitHub main branch](https://github.com/roadray/ESYS_OpenLauncher_Free/tree/main) · **Releases:** [GitHub Releases](https://github.com/roadray/ESYS_OpenLauncher_Free/releases)
+**Version:** `v0.9.10` · **Source / latest updates:** [GitHub main branch](https://github.com/roadray/ESYS_OpenLauncher_Free/tree/main) · **Releases:** [GitHub Releases](https://github.com/roadray/ESYS_OpenLauncher_Free/releases)
 
 **v0.1.4 maintenance update:** preserves Java 9+ module-access options from the installed `E-Sys.bat` when launching newer E-Sys / Java runtimes. The setup PowerShell script is saved with a UTF-8 BOM for Windows PowerShell 5.1 Korean text, and setup errors now return a non-zero exit code.
 
@@ -363,6 +363,8 @@ Code: MIT ([LICENSE](LICENSE)). Names in `names\`: CC0 ([names/LICENSE](names/LI
 **v0.9.2:** The launcher's taskbar button (and Alt+Tab) shows the ESYS_OpenLauncher_Free icon instead of Python's: the window gets the icon itself (Tk only set its window class's icon).
 **v0.9.3:** Start E-Sys closes the launcher at once. An E-Sys started by the launcher shows the launcher icon and its own start screen (from the very first start: a still picture ships in assets); E-Sys started on its own keeps its icon and splash. New launcher start screen and rounded buttons that follow the theme.
 **v0.9.4:** The E-Sys start screen (when started by the launcher) reads "Copyright(C) ESYS_OpenLauncher_Free, powered by Edward".
+**v0.9.10:** Every E-Sys version the launcher supports (3.x, 22.x, 24.x, 25.x, 26.x) counts as tested: Cheat Sheet and FA Apply work on all of them without "Try anyway". Home's Additional tools card lists FDL Cheat Address too.
+
 **v0.9.9:** Older E-Sys (3.40, 22.06, 24.06) get every launcher feature: the ESYS_OpenLauncher_Free tools section, the Cheat Sheet window, the FA tree's right-click Options, FA Helper and FA/SVT backup (they now find the open FA), and SVT Load opens files saved by newer E-Sys versions, also without a vehicle. Home's Launch options start open and remember whether you closed them. The update notice reads "Update available." with "Available:" on its own line.
 
 **v0.9.8:** The FDL editor's Filter now has the Storage Info check box in older E-Sys versions too (3.40 and 22.06 to 25.10; it was skipped there). Open Connection writes "// Series = F01, ..." after each target.
