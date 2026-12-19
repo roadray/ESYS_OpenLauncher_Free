@@ -258,7 +258,10 @@ class FaOptionsMenu(unittest.TestCase):
         agent = self.read("agent.js")
         # E-Sys's own FA tree menu, once per view, through what fahelper.js registers
         self.assertIn('/\\.FalView$/.test(String(v.getClass().getName()))', agent)
-        self.assertIn('if (old && old.getClientProperty("ocm.menuVersion") === FA_MENU_VERSION) return;', agent)
+        self.assertIn('if (v.getClientProperty("ocm.faOptionsVersion") === FA_MENU_VERSION) return;', agent)
+        # E-Sys 3.x's FA tree takes only an Action in its right-click menu (no addContextMenu(JMenuItem))
+        self.assertIn('v.getClass().getMethod("addContextMenu", javax.swing.JMenuItem.class); takesItem = true;', agent)
+        self.assertIn("if (act) view.addContextMenu(act); else view.addContextMenu(item);", agent)
         # the item fits the right-clicked list (SALAPA / HO-Wort / E-Wort) and is greyed out anywhere else
         self.assertIn('if (/\\$SaCodes$/.test(cn) || /^SALAPA/i.test(s)) return "sa";', agent)
         self.assertIn('if (/\\$HoCodes$/.test(cn) || /^HO-?Wort/i.test(s)) return "ho";', agent)
@@ -360,7 +363,7 @@ class SvtOfflineLoad(unittest.TestCase):
         self.assertIn("if (!call(M.infoMissing, logic)) { ctl.open(file); return; }", js)
         # E-Sys's other checks stay: bit5/bit6 entries and smart actuators
         for step in ("call(M.bit5, null, [file, frame]);", "call(M.bit6, null, [file, frame]);",
-                     "if (!call(M.smac, null, [logic, frame])) return;"):
+                     "if (OPT.smac && !call(OPT.smac, null, [logic, frame])) return;"):
             self.assertIn(step, js)
         # E-Sys's controller is put back after the Load action, whatever happens
         self.assertIn("finally { F.controller.set(support, ctl); }", js)
@@ -396,7 +399,16 @@ class SvtOfflineLoad(unittest.TestCase):
     def test_missing_e_sys_internals_leave_e_sys_alone(self):
         js = self.read("svt_offline.js")
         self.assertIn('log("SVT offline load off: this E-Sys "', js)
-        self.assertIn("return { tick: function () {} };", js)
+        self.assertIn("return { tick: function () { try { relaxSvtSchema(); } catch (eRx) {} } };", js)
+
+    def test_older_e_sys_open_svt_files_of_newer_versions(self):
+        # E-Sys 3.40 refused an SVT with pdxInfos programmingProtectionLevel ([C087]): its SVT reader's schema is taken off
+        js = self.read("svt_offline.js")
+        self.assertIn('var md = method(c, "getMarshallData").invoke(logic);', js)
+        self.assertIn("u.setSchema(null);", js)
+        # SvtTargetInMemory and the smart-actuator / HW-ID helpers are optional (E-Sys 3.x lacks them)
+        self.assertIn("if (!actual && inMemorySet) call(inMemorySet, null, [file]);", js)
+        self.assertNotIn('inMemory: cls("com.bmw.esys.gui.SvtTargetInMemory")', js)
 
 
 class ESysStartupSplash(unittest.TestCase):

@@ -76,9 +76,17 @@
   function esysFrame() {
     var ctl = cls("com.bmw.esys.gui.control.EsysController");
     var inst = field(null, ctl, "instance").get(null);
-    var m = ctl.getDeclaredMethod("getEsysFrame");
-    m.setAccessible(true);
-    return m.invoke(inst);
+    try {
+      var m = ctl.getDeclaredMethod("getEsysFrame");
+      m.setAccessible(true);
+      return m.invoke(inst);
+    } catch (eNoGetter) {   // E-Sys 3.x: no getEsysFrame(), only the (static) field esysFrame
+      return field(inst, ctl, "esysFrame").get(inst);
+    }
+  }
+  // E-Sys's left bar: OutlookBarPanel from E-Sys 22.x on, JOutlookBar (same addBar / removeBar / bars) in E-Sys 3.x
+  function outlookClass() {
+    return cls("com.bmw.esys.gui.outlookbar.OutlookBarPanel") || cls("com.bmw.esys.gui.outlookbar.JOutlookBar");
   }
 
   // Show a tool's view in E-Sys's content area, exactly as E-Sys swaps module views.
@@ -526,7 +534,7 @@
 
   var outlook = null;   // E-Sys's OutlookBarPanel, once found
   function selectOurBar() {
-    try { outlook.setVisibleBar(field(outlook, cls("com.bmw.esys.gui.outlookbar.OutlookBarPanel"), "bars").get(outlook).size() - 1); }
+    try { outlook.setVisibleBar(field(outlook, outlookClass(), "bars").get(outlook).size() - 1); }
     catch (e) {}
   }
 
@@ -729,7 +737,7 @@
   var installed = false, gaveUp = false, tries = 0;
   function install() {
     if (installed || gaveUp) return;
-    var OBP = cls("com.bmw.esys.gui.outlookbar.OutlookBarPanel");
+    var OBP = outlookClass();
     if (!OBP) { gaveUp = true; log("ESYS_OpenLauncher_Free section: this E-Sys has no outlook bar, tools not added"); return; }
     var wins = Awt.Window.getWindows();
     for (var i = 0; i < wins.length; i++) {

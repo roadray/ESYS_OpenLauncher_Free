@@ -34,7 +34,7 @@ class ToolsFollowLauncherLanguage(unittest.TestCase):
         self.assertIn("var I = h.i18n || null;", dtc)
         self.assertIn("var I = h.i18n || null;", fa)
         self.assertIn('System.getProperties().get("ocm.i18n")', agent)
-        self.assertIn('var FA_MENU_VERSION = "3";', agent)
+        self.assertIn('var FA_MENU_VERSION = "4";', agent)
         # nothing left that puts up fixed English on these screens
         for js in (dtc, fa):
             self.assertNotIn("status.setText(\"", js)

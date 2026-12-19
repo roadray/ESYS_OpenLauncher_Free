@@ -77,7 +77,7 @@ DOCS_FILE = os.path.join(ROOT, "README.md")   # Help > Documentation opens the c
 
 PAGES = {  # key: (nav button, title, subtitle)
     "home": ("⌂   Home", "Home", "Start E-Sys, build definitions, stay up to date"),
-    "settings": ("⚙   Settings", "Settings", "Paths and options, saved to config.json"),
+    "settings": ("⚙   Settings", "Settings", "Paths and options"),
     "activity": ("≡   Activity", "Activity", "Everything ESYS_OpenLauncher_Free did this session"),
 }
 VERSION = "v" + config.app_version() if config.app_version() else ""   # '' for a source checkout
@@ -526,6 +526,8 @@ class OpenLauncher(tk.Tk):
                                                            warn=True)
         self.opt_cards["launch_clean"]["outer"].pack(fill="x", pady=(0, 2))
         self._sync_options()
+        if self.cfg.get("launch_options_open", True):   # open after install; afterwards as the user left it
+            self._toggle_launch_options(save=False)
 
     def _option_card(self, parent, key, title, text, icon, warn=False):
         """One launch option: a bordered card with an icon tile, its name and help, and a switch."""
@@ -550,8 +552,11 @@ class OpenLauncher(tk.Tk):
             w.bind("<Button-1>", lambda e, s=sw: s.toggle())
         return {"outer": outer, "tile": tile, "name": name, "desc": desc, "switch": sw, "warn": warn}
 
-    def _toggle_launch_options(self):
+    def _toggle_launch_options(self, save=True):
         self.opt_open = not self.opt_open
+        if save:
+            self.cfg["launch_options_open"] = self.opt_open
+            config.save(self.cfg)
         if self.opt_open:
             self.opt_panel.pack(fill="x", pady=(2, 0))
             self.opt_all.pack(side="right")
@@ -1234,7 +1239,7 @@ class OpenLauncher(tk.Tk):
         else:
             cur = updater.launcher_installed()
             text = (f"Installed launcher: {('v' + cur) if cur else 'source checkout'}"
-                    + (f"     Available: {available}" if available and state == "available" else ""))
+                    + (f"\nAvailable: {available}" if available and state == "available" else ""))
         if state == "available":
             text = "Update available. " + text
         self.launcher_label.set(text + (f"     ({why})" if why else ""))

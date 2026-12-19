@@ -78,6 +78,7 @@
       } else if (C.tree.isInstance(o)) {
         var lg = null;
         try { lg = o.getLogic(); } catch (eL) {}
+        if (!lg) lg = getField(o, C.tree, "logic");        // getLogic() is protected up to E-Sys 24.x
         if (lg && kindOf(lg)) out.push({ logic: lg, fh: getField(o, C.tree, "fileHandling"), where: o.getClass().getSimpleName() });
       }
       if (e.d >= 3) continue;

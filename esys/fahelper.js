@@ -231,6 +231,7 @@
       if (Tree.isInstance(o)) {
         var lg = null;
         try { lg = o.getLogic(); } catch (eL) {}
+        if (!lg) lg = getField(o, Tree, "logic");          // getLogic() is protected up to E-Sys 24.x
         if (lg && FalLogic.isInstance(lg) && out.indexOf(lg) < 0) {
           out.push(lg);
           var fh = getField(o, Tree, "fileHandling");      // E-Sys's file handling for that editor (shows the model)

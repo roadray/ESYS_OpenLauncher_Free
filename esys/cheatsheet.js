@@ -332,12 +332,23 @@
   // The controller whose setValue(AttributeWrapper, value) sets a value like an edit by hand: the FDL module's
   // FDLController up to E-Sys 25.x (getFDLController()); from 26.04 on, the FdlTreeController the FDL module
   // (FdlEditorController) keeps in its private field fdlTreeController, with the same setValue.
+  // E-Sys 3.x has no getCachedModules() / getCurrentModule(): the same maps and names are its fields cacheModules and
+  // currentModule.
+  function cachedModules(inst) {
+    if (typeof inst.getCachedModules === "function") return inst.getCachedModules();
+    return h.field(inst, inst.getClass(), "cacheModules").get(inst);
+  }
+  function currentModule(inst) {
+    if (typeof inst.getCurrentModule === "function") return String(inst.getCurrentModule());
+    return String(h.field(inst, inst.getClass(), "currentModule").get(inst));
+  }
   function fdlController() {
     var ctl = h.cls("com.bmw.esys.gui.control.EsysController");
     var inst = h.field(null, ctl, "instance").get(null);
-    var mc = inst.getCachedModules().get("FDLEditor");
+    var mc = cachedModules(inst).get("FDLEditor");
     if (!mc) return null;
     if (typeof mc.getFDLController === "function") return mc.getFDLController();
+    if (typeof mc.setValue === "function") return mc;   // E-Sys 3.x: the FDL module is the FDLController itself
     for (var c = mc.getClass(); c !== null; c = c.getSuperclass()) {
       try {
         var f = c.getDeclaredField("fdlTreeController");
@@ -836,7 +847,7 @@
     var frame = h.esysFrame();
     var curField = h.field(null, h.cls("com.bmw.esys.gui.control.EsysFrame"), "currentView");
     var fdl = null;
-    try { var mc = inst.getCachedModules().get("FDLEditor"); fdl = mc ? mc.getView() : null; } catch (eM) {}
+    try { var mc = cachedModules(inst).get("FDLEditor"); fdl = mc ? mc.getView() : null; } catch (eM) {}
     return { ctlClass: ctlClass, inst: inst, frame: frame, curField: curField, fdl: fdl, shown: curField.get(frame) };
   }
   // Put the cheat code pane next to the FDL Editor view that is on screen (view): E-Sys's view moves into our split.
@@ -872,7 +883,7 @@
     // Is E-Sys's FDL editor view (or our split around it) what's on screen? E-Sys's "current module" isn't enough: one
     // of our tool views (FA Helper, DTC, ...) can be showing while E-Sys still has FDLEditor as its module.
     if (st.shown !== split && (!st.fdl || st.shown !== st.fdl)) {
-      if (st.fdl && String(st.inst.getCurrentModule()) === "FDLEditor") {
+      if (st.fdl && currentModule(st.inst) === "FDLEditor") {
         // E-Sys is still in its FDL Editor, only covered by one of our views: put its view back as it is (re-opening
         // the module would exit it first and could drop the NCD that's open in it)
         Java.type("com.bmw.esys.gui.AbstractView").replace(st.shown, st.fdl);
@@ -918,7 +929,7 @@
       var shown = st.shown;
       if (!shown || shown === split) return;
       var mod = "";
-      try { mod = String(st.inst.getCurrentModule()); } catch (eM) {}
+      try { mod = currentModule(st.inst); } catch (eM) {}
       var cname = cn(shown);
       var isFdl = (st.fdl && shown === st.fdl) || /fdl/i.test(mod) || /fdl/i.test(cname);
       var filter = hasSiFilter(shown, 0);

@@ -1196,19 +1196,25 @@
   }
   // "Options..." in the right-click menu of E-Sys's FA tree (its FalView's own addContextMenu): every option code,
   // the FA's own ticked, to add or remove (esys/fahelper.js, which registers ocm.faOptions).
-  var FA_MENU_VERSION = "3";   // bump when the menu item changes, so a hot reload swaps the one already in the menu
+  var FA_MENU_VERSION = "4";   // bump when the menu item changes, so a hot reload swaps the one already in the menu
   function addFaOptionsMenu(tree) {
     var v = tree.getParent(), n = 0;
     while (v && n < 6 && !(typeof v.addContextMenu === "function" && /\.FalView$/.test(String(v.getClass().getName())))) { v = v.getParent(); n++; }
     if (!v || n >= 6) return;
+    if (v.getClientProperty("ocm.faOptionsVersion") === FA_MENU_VERSION) return;
     var old = v.getClientProperty("ocm.faOptionsMenu");
-    if (old && old.getClientProperty("ocm.menuVersion") === FA_MENU_VERSION) return;
-    if (old) {   // an item from an earlier agent.js (hot reload): take it out of the view's menu list
-      try {
-        var f = Java.type("com.bmw.esys.gui.AbstractTreeView").class.getDeclaredField("contextMenuItems");
-        f.setAccessible(true); f.get(v).remove(old);
-      } catch (eOld) { log("FA options menu: old item stays: " + eOld); }
+    if (old) {   // an item or action from an earlier agent.js (hot reload): take it out of the view's menu lists
+      ["contextMenuItems", "contextMenuActions"].forEach(function (name) {
+        try {
+          var f = Java.type("com.bmw.esys.gui.AbstractTreeView").class.getDeclaredField(name);
+          f.setAccessible(true); f.get(v).remove(old);
+        } catch (eOld) {}
+      });
     }
+    // E-Sys 22.x on take a menu item (addContextMenu(JMenuItem)); E-Sys 3.x only an Action, whose menu item E-Sys
+    // makes each time the menu opens (its name, tooltip and enabled state are kept in step below)
+    var takesItem = false;
+    try { v.getClass().getMethod("addContextMenu", javax.swing.JMenuItem.class); takesItem = true; } catch (eSig) {}
     var view = v;
     var item = new javax.swing.JMenuItem("Options... (add / remove)"), kind = null;
     var LABEL = { sa: "Options (SALAPA)", ho: "HO-Wort", e: "E-Wort" };
@@ -1234,30 +1240,42 @@
       }
       return null;
     }
-    function update() {
-      kind = kindAt();
-      item.setEnabled(!!kind);
-      item.setText(kind ? tr("{0}... add / remove", kind === "sa" ? tr(LABEL[kind]) : LABEL[kind])
-                        : tr("Options... (right-click SALAPA-Element, HO-Wort or E-Wort)"));
-      item.setToolTipText(tr("ESYS_OpenLauncher_Free: every code of this list, with this FA's ticked; tick to add, untick to remove"));
-    }
-    update();
-    tree.addTreeSelectionListener(function () { try { update(); } catch (eS) {} });
-    item.addActionListener(function () {
+    function run() {
       update();
       if (!kind) return;
       var fn = System.getProperties().get("ocm.faOptions");
       if (fn) fn(view, tree, kind);
       else javax.swing.JOptionPane.showMessageDialog(tree, tr("The FA tables aren't loaded (data\\fa): use Check for updates in ESYS_OpenLauncher_Free."));
-    });
-    item.putClientProperty("ocm.menuVersion", FA_MENU_VERSION);
-    view.addContextMenu(item);
-    view.putClientProperty("ocm.faOptionsMenu", item);
+    }
+    var act = takesItem ? null : new (Java.extend(javax.swing.AbstractAction))({ actionPerformed: function () { run(); } });
+    function update() {
+      kind = kindAt();
+      var text = kind ? tr("{0}... add / remove", kind === "sa" ? tr(LABEL[kind]) : LABEL[kind])
+                      : tr("Options... (right-click SALAPA-Element, HO-Wort or E-Wort)");
+      var tip = tr("ESYS_OpenLauncher_Free: every code of this list, with this FA's ticked; tick to add, untick to remove");
+      item.setEnabled(!!kind); item.setText(text); item.setToolTipText(tip);
+      if (act) {
+        act.putValue(javax.swing.Action.NAME, text);
+        act.putValue(javax.swing.Action.SHORT_DESCRIPTION, tip);
+        act.setEnabled(!!kind);
+      }
+    }
+    update();
+    tree.addTreeSelectionListener(function () { try { update(); } catch (eS) {} });
+    item.addActionListener(function () { run(); });
+    if (act) view.addContextMenu(act); else view.addContextMenu(item);
+    view.putClientProperty("ocm.faOptionsMenu", act || item);
+    view.putClientProperty("ocm.faOptionsVersion", FA_MENU_VERSION);
     log("\"Options...\" added to the FA tree's right-click menu");
   }
   var FA_TITLE_VERSION = "4";   // bump when the tree's titles change, so a hot reload puts the new renderer in
   function installFaTitleRenderer(tree) {
-    try { addFaOptionsMenu(tree); } catch (eMenu) { log("FA options menu: " + eMenu); }
+    try { addFaOptionsMenu(tree); } catch (eMenu) {   // once per tree, not on every scan
+      if (tree.getClientProperty("ocm.faMenuError") !== String(eMenu)) {
+        tree.putClientProperty("ocm.faMenuError", String(eMenu));
+        log("FA options menu: " + eMenu);
+      }
+    }
     var base = tree.getCellRenderer();
     if (base && base === tree.getClientProperty("ocm.faTitleRenderer") &&
         String(tree.getClientProperty("ocm.faTitleVersion") || "") !== FA_TITLE_VERSION) {

@@ -29,11 +29,35 @@
     utils: cls("com.bmw.esys.gui.svt.SvtFileUtils"),
     logic: cls("com.bmw.esys.domain.svt.SvtLogicExtended"),
     psdz: cls("com.bmw.esys.domain.psdz.PsdzConnection"),
-    inMemory: cls("com.bmw.esys.gui.SvtTargetInMemory"),
     messages: cls("com.bmw.esys.gui.Messages"),
     ep: cls("com.bmw.esys.gui.commons.ExtensionPoint")
   };
   var File = java.io.File, Frame = java.awt.Frame;
+
+  // Older E-Sys (3.x) check an SVT file against their own, older schema and refuse the whole file for one attribute
+  // a newer E-Sys writes (pdxInfos programmingProtectionLevel: "corrupt or not of type XML" [C087]). JAXB itself skips
+  // attributes it doesn't know, so without the schema such a file opens. Only the cached unmarshaller of E-Sys's SVT
+  // reader is changed; once the main window is up (creating SvtLogic earlier could load E-Sys's texts too early).
+  var svtRelaxed = false;
+  function relaxSvtSchema() {
+    if (svtRelaxed || !cls("com.bmw.esys.gui.control.EsysFrame")) return;
+    var frame = null;
+    try { frame = field(cls("com.bmw.esys.gui.control.EsysFrame"), "instance").get(null); } catch (eF) {}
+    if (!frame || !frame.isShowing()) return;
+    svtRelaxed = true;
+    ["com.bmw.esys.domain.svt.SvtLogic", "com.bmw.esys.domain.svt.SvtLogicExtended"].forEach(function (n) {
+      var c = cls(n);
+      if (!c) return;
+      try {
+        var logic = c.getDeclaredConstructor().newInstance();
+        var md = method(c, "getMarshallData").invoke(logic);
+        var u = field(md.getClass(), "unmarshaller").get(md);
+        if (u.getSchema() == null) return;
+        u.setSchema(null);
+        log("SVT files: " + c.getSimpleName() + " no longer refuses items of newer E-Sys versions");
+      } catch (eR) { log("SVT files: schema stays on for " + n + ": " + eR); }
+    });
+  }
 
   function method(c, name, types) {
     while (c) {
@@ -54,16 +78,12 @@
     M.isConnected = method(C.psdz, "isConnected");
     M.bit5 = method(C.utils, "removeBit5EntriesFromFile", [File.class, Frame.class]);
     M.bit6 = method(C.utils, "removeBit6EntriesFromFile", [File.class, Frame.class]);
-    M.smac = method(C.utils, "areSmacValuesValid", [C.logic, Frame.class]);
     M.logicOpen = method(C.logic, "open", [File.class]);
     M.infoMissing = method(C.logic, "isSvtEcuInfoMissing");
     M.doOpen = method(C.dfh, "doOpen", [File.class]);
     M.buildModel = method(C.svtFh, "buildModel", [java.lang.Object.class]);
     M.showInView = method(C.svtFh, "showInView", [java.lang.Object.class]);
-    M.copyHw = method(C.svtFh, "shouldCopyHwIdsFromSvtActual");
     M.setCurrentFile = method(C.dfh, "setCurrentFile", [File.class]);
-    M.setCurrentDesc = method(C.dfh, "setCurrentFileUsingDescription", [java.lang.String.class]);
-    M.inMemory = method(C.inMemory, "setSvtTargetInMemoryAsFile", [File.class]);
     M.postOpen = method(C.dfh, "postOpen");
     M.postExecute = method(C.dfh, "postExecute", [java.lang.Object.class]);
     M.getString = method(C.messages, "getString", [java.lang.String.class]);
@@ -73,12 +93,21 @@
     F.supportOfAction = field(C.openAction, "this$0");
     F.epOpen = field(C.ep, "EP_PARAM_EXECUTE_OPEN");
   }
+  // SVT Target kept in memory (E-Sys 25.x on): older versions have no such store, the open works without it
+  var IN_MEMORY = cls("com.bmw.esys.gui.SvtTargetInMemory");
+  // E-Sys 3.x also lacks the smart-actuator check and the "HW-IDs copied from SVT Actual" note: skipped there
+  var OPT = {
+    smac: C.utils ? method(C.utils, "areSmacValuesValid", [C.logic, Frame.class]) : null,
+    copyHw: C.svtFh ? method(C.svtFh, "shouldCopyHwIdsFromSvtActual") : null,
+    setCurrentDesc: C.dfh ? method(C.dfh, "setCurrentFileUsingDescription", [java.lang.String.class]) : null
+  };
+  var inMemorySet = IN_MEMORY ? method(IN_MEMORY, "setSvtTargetInMemoryAsFile", [File.class]) : null;
   var missing = Object.keys(C).filter(function (k) { return !C[k]; })
     .concat(Object.keys(M).filter(function (k) { return !M[k]; }))
     .concat(Object.keys(F).filter(function (k) { return !F[k]; }));
   if (missing.length || !Object.keys(M).length) {
     log("SVT offline load off: this E-Sys " + (System.getProperty("ocm.esysVersion") || "") + " lacks " + missing.join(", "));
-    return { tick: function () {} };
+    return { tick: function () { try { relaxSvtSchema(); } catch (eRx) {} } };
   }
 
   function call(m, obj, args) {
@@ -94,14 +123,15 @@
     var logic = C.logic.getDeclaredConstructor().newInstance();
     call(M.logicOpen, logic, [file]);
     if (!call(M.infoMissing, logic)) { ctl.open(file); return; }         // complete: E-Sys's own open works offline
-    if (!call(M.smac, null, [logic, frame])) return;
+    if (OPT.smac && !call(OPT.smac, null, [logic, frame])) return;
     var model = call(M.doOpen, ctl, [file]);
     var cmp = call(M.buildModel, ctl, [model]);
     call(M.showInView, ctl, [cmp]);
     var actual = !!F.handleActual.get(ctl);
-    if (!actual && call(M.copyHw, ctl)) call(M.setCurrentDesc, ctl, [call(M.getString, null, ["SvtCompareController.svthwcopied"])]);
+    if (!actual && OPT.copyHw && OPT.setCurrentDesc && call(OPT.copyHw, ctl))
+      call(OPT.setCurrentDesc, ctl, [call(M.getString, null, ["SvtCompareController.svthwcopied"])]);
     else call(M.setCurrentFile, ctl, [file]);
-    if (!actual) call(M.inMemory, null, [file]);
+    if (!actual && inMemorySet) call(inMemorySet, null, [file]);
     call(M.postOpen, ctl);
     call(M.postExecute, ctl, [F.epOpen.get(null)]);
     log("SVT offline load: opened " + file + " as SVT " + (actual ? "Actual" : "Target")
@@ -188,6 +218,7 @@
   log("SVT offline load on");
   return {
     tick: function () {
+      try { relaxSvtSchema(); } catch (eRx) {}
       var now = System.currentTimeMillis();
       if (now - last < 2000) return;               // modules build their panels on first use: look again now and then
       last = now;

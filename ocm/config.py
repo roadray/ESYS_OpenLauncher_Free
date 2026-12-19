@@ -26,6 +26,7 @@ DEFAULTS = {
     "esys_theme": "",              # "" = E-Sys's own look; else a theme of ESYS_THEMES in ocm/esys.py (esys/theme.js)
     # Launch options (ESYS_OpenLauncher_Free > Launch options): what E-Sys gets when started by ESYS_OpenLauncher_Free
     "launch_labels": True, "launch_on_demand": True, "launch_tools": True, "launch_backup": True,
+    "launch_options_open": True,   # Home's Launch options panel: open after install, then as the user last left it
     "launch_clean": False,         # True: start E-Sys.bat exactly as it is (troubleshooting), no ESYS_OpenLauncher_Free features
     "export_all_versions": False,  # False: newest 3 versions per CAFD + versions found in your BimmerCode backups
     "cheat_sheets_dir": "",      # optional: folder of FDL cheat-sheet XMLs to import (kept local, never committed)
