@@ -818,7 +818,7 @@ class OpenLauncher(tk.Tk):
                 (self.all_versions, "export", "Export every CAFD version",
                  "Bigger; otherwise the newest 3 plus the versions in your BimmerCode backups"),
                 (self.try_untested, "warn", "Try anyway",
-                 "Allow Cheat Sheet Apply on E-Sys versions ESYS_OpenLauncher_Free wasn't tested with (tested: 25.x)"),
+                 "Allow Cheat Sheet Apply on E-Sys versions ESYS_OpenLauncher_Free wasn't tested with (tested: 3.x, 22.x, 24.x, 25.x, 26.x)"),
                 (self.experimental17, "code", "E-Sys 26.x (Java 17)",
                  "Experimental: OpenJDK standalone Nashorn. Check coding changes in E-Sys before writing them."))):
             grid.columnconfigure(i, weight=1, uniform="adv")

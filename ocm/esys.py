@@ -33,7 +33,9 @@ CP_DIRS = ["3rd-party", "PsdZ", "UUID", "environment", "estcm", "", "fs", "odxch
            os.path.join("odxchecker", "odx201", "lib"), "xml"]
 NO_WINDOW = 0x08000000 if os.name == "nt" else 0
 NASHORN_LAST = 14          # Java's JavaScript runner (Nashorn) was removed in Java 15
-TESTED_ESYS = ("25.",)     # E-Sys versions the in-E-Sys tools were tested on (others: Cheat Sheet Apply needs "Try anyway")
+# E-Sys versions the in-E-Sys tools were made to work with (3.40, 22.06, 24.06, 25.10, 26.10); others: Cheat Sheet /
+# FA Apply needs "Try anyway"
+TESTED_ESYS = ("3.", "22.", "24.", "25.", "26.")
 
 
 def check_esys(cfg):
@@ -445,7 +447,7 @@ def prepare(cfg=None, out=print):
 LAUNCH_OPTIONS = [  # key, label, help
     ("launch_labels", "Name Injection", "Names and value labels in the CAF / FDL trees and the vehicle profile"),
     ("launch_on_demand", "Build labels on demand", "New CAFD versions are labelled in the background"),
-    ("launch_tools", "Additional Utilities", "Compare NCD, Cheat Sheet, FA Helper and DTC in E-Sys's navigation bar"),
+    ("launch_tools", "Additional Utilities", "Compare NCD, Cheat Sheet, FDL Cheat Address, FA Helper and DTC in E-Sys's navigation bar"),
     ("launch_backup", "FA / SVT auto-backup", "Copies every FA / SVT read from the car to FA\\FABak and SVT\\SVTBak"),
 ]
 OPTION_LABELS = {k: label for k, label, _ in LAUNCH_OPTIONS}
