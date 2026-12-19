@@ -2,7 +2,7 @@
 
 **ESYS_OpenLauncher_Free** is a free, open-source launcher for BMW E-Sys. It restores readable coding names in F- and G-chassis CAFDs using your own psdzdata and community-maintained definitions, and adds a set of useful tools directly inside E-Sys.
 
-**Version:** `v0.9.7` · **Source / latest updates:** [GitHub main branch](https://github.com/roadray/ESYS_OpenLauncher_Free/tree/main) · **Releases:** [GitHub Releases](https://github.com/roadray/ESYS_OpenLauncher_Free/releases)
+**Version:** `v0.9.8` · **Source / latest updates:** [GitHub main branch](https://github.com/roadray/ESYS_OpenLauncher_Free/tree/main) · **Releases:** [GitHub Releases](https://github.com/roadray/ESYS_OpenLauncher_Free/releases)
 
 **v0.1.4 maintenance update:** preserves Java 9+ module-access options from the installed `E-Sys.bat` when launching newer E-Sys / Java runtimes. The setup PowerShell script is saved with a UTF-8 BOM for Windows PowerShell 5.1 Korean text, and setup errors now return a non-zero exit code.
 
@@ -363,6 +363,8 @@ Code: MIT ([LICENSE](LICENSE)). Names in `names\`: CC0 ([names/LICENSE](names/LI
 **v0.9.2:** The launcher's taskbar button (and Alt+Tab) shows the ESYS_OpenLauncher_Free icon instead of Python's: the window gets the icon itself (Tk only set its window class's icon).
 **v0.9.3:** Start E-Sys closes the launcher at once. An E-Sys started by the launcher shows the launcher icon and its own start screen (from the very first start: a still picture ships in assets); E-Sys started on its own keeps its icon and splash. New launcher start screen and rounded buttons that follow the theme.
 **v0.9.4:** The E-Sys start screen (when started by the launcher) reads "Copyright(C) ESYS_OpenLauncher_Free, powered by Edward".
+**v0.9.8:** The FDL editor's Filter now has the Storage Info check box in older E-Sys versions too (3.40 and 22.06 to 25.10; it was skipped there). Open Connection writes "// Series = F01, ..." after each target.
+
 **v0.9.7:** Fixed the launcher closing when its window was dragged (right after a tooltip showed). Home is simpler: no series tag or play symbols, and the definitions update row is gone (the header's download icon checks and updates them; their installed date is at the bottom of the Launcher card). Settings has the Home look: an E-Sys card with the version, folder tiles, theme and chassis lookup side by side, and the advanced options as switch cards.
 
 **v0.9.6:** New blue look: blue theme (the new default) and blue icon; the launcher and E-Sys start screens in a new design. Home shows the launch options as switch cards. Settings is grouped into sections with a section list, saves every change at once, and no longer has the main series and reference vehicle fields. The offline setup program is one page and, on a PC where the launcher is installed, offers Reinstall / Update and Remove; its Programs and Features entry shows install date and size. The Storage Info filter box is also in E-Sys 22.06 to 25.10 and 3.40.
