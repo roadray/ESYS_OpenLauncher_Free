@@ -210,6 +210,9 @@ E-Sys started by ESYS_OpenLauncher_Free has an **ESYS_OpenLauncher_Free** sectio
 - **Read-only:** Compare NCD never writes an NCD. To change coding, use the FDL editor as usual.
 
 **Cheat Sheet.** E-Sys's own FDL Editor on the left, cheat sheets on the right.
+
+![Cheat Sheet in E-Sys 26.10: the FDL Editor with a BDC_BODY3 NCD open and its groups named, Storage Info next to Default Values and Parameter in the Filter, and the Available Cheat Codes pane on the right with filters and Apply / Review](docs/images/esys_fdl_cheatsheet.png)
+
 - **The editor is E-Sys's real FDL Editor module:** load, edit, save and code exactly as usual. An NCD you opened with Coding's **Edit NCD** stays open when you switch to Cheat Sheet.
 - **Sources:** the right pane lists every cheat sheet entry for the CAFD that's open: every FDL cheat sheet in `definitions\` (the community sheets and contributed ones) and the sheets in your **Cheat sheets** folder. Values can be value names (`aktiv`), hex (`07`) or byte lists for whole records (`04, 52, 44, ...`).
 - **Each entry is checked against the open CAFD version:**
@@ -225,6 +228,13 @@ E-Sys started by ESYS_OpenLauncher_Free has an **ESYS_OpenLauncher_Free** sectio
 **FA Helper.** A vehicle order (FA / VO) editor: options (SALAPA), HO-words and E-words as tick lists with their titles, checked as you edit.
 
 ![FA Helper in E-Sys: a G20 FA with two conflicts flagged in red (two sound systems, two transmissions) and Check CAFDs listing the CAFDs this psdzdata doesn't have](docs/images/fa_helper.png)
+
+**FA options.** Right-click an FA in E-Sys's FA tree → **Options...**: its options (SALAPA), HO-words and E-words
+with their titles, ticked when they are in the FA, and what each one is for that type key (optional, standard, not
+in that build month). The **Title language** list switches the titles to any launcher language; **Apply to E-Sys FA**
+writes the ticks back into E-Sys's FA. Right-clicking a node that has no options leaves the menu item greyed out.
+
+![FA options in E-Sys: the FA summary (type key, series, model, market, build month), a search box, Only options for the type key and Only options in the FA, the Title language list, and options with their code, English title and status for the type key](docs/images/esys_fa_options.png)
 
 - **Read from E-Sys** takes the FA open in Coding or the FA editor; **Open FA file...** loads one from disk. Your edits stay in the helper until you apply them.
 - **Checked live:**
