@@ -46,6 +46,8 @@ different places:
 
 The **E-Sys Open Connection target lookup** also accepts a full I-step such as `F001_26_03_550_V_004_000_000`, extracts `VehicleInfo=F001`, and always displays the matching Series list from the launcher's FA/KIS reference table. A missing or incomplete local PSdZData path is shown as a separate note and no longer hides the Series result.
 
+![E-Sys 26.10 Open Connection: each TargetSelector line ends with the main series it covers, for example VehicleInfo=F020 // Series = F20, F21, F22, F23, F30, ... F82, F83, F87; the _DIRECT lines have none](docs/images/esys_open_connection.png)
+
 With the wrong main series, E-Sys still shows the same names, but value labels lose their option codes or show
 `[n/a ...]`: labelling one G20 CAFD as `F030` instead of `G020` kept all 3,056 names and changed 1,511 value labels
 (`R_GANG_AKUSTIK_ENABLE`: `aktiv [SA807]` became `aktiv [n/a here]`).
