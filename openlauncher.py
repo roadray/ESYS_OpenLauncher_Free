@@ -1236,7 +1236,7 @@ class OpenLauncher(tk.Tk):
             text = (f"Installed launcher: {('v' + cur) if cur else 'source checkout'}"
                     + (f"     Available: {available}" if available and state == "available" else ""))
         if state == "available":
-            text = "Launcher update available on GitHub. " + text
+            text = "Update available. " + text
         self.launcher_label.set(text + (f"     ({why})" if why else ""))
 
     def launcher_clicked(self):
